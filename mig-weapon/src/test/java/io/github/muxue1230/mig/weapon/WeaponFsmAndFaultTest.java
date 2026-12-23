@@ -482,7 +482,7 @@ class WeaponFsmAndFaultTest {
                 "optic_m68_cco", "optic_su231", "optic_prism_4x32",
                 "optic_lpvo_1_8x24", "optic_sniper_10x42", "optic_pas13"
         );
-        assertEquals(72, MigCanonicalCatalog.allParts().size());
+        assertEquals(73, MigCanonicalCatalog.allParts().size());
         for (String path : expectedPartPaths) {
             ResourceLocation id = ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, path);
             assertTrue(MigCanonicalCatalog.findPart(id).isPresent(), "Missing canonical part: " + id);
@@ -782,5 +782,101 @@ class WeaponFsmAndFaultTest {
         // 7. Fouling sensitivity differs (AKM long-stroke < M4A1 DI)
         WeaponSpec m4a1 = MigCanonicalCatalog.requireWeapon(MigCanonicalCatalog.WEAPON_M4A1);
         assertTrue(akm.handling().foulingSensitivityBp() < m4a1.handling().foulingSensitivityBp());
+
+        // 8. Every magazine-slot weapon has a matching (caliber, capacity) magazine item in catalog
+        for (WeaponSpec w : MigCanonicalCatalog.allWeapons().values()) {
+            if (w.slots().contains(AttachmentSlot.MAGAZINE)) {
+                boolean foundMag = MigCanonicalCatalog.allParts().values().stream().anyMatch(p ->
+                        p.slot() == AttachmentSlot.MAGAZINE
+                                && p.capacity() == w.capacity()
+                                && p.compatibleCalibers().contains(w.caliberId()));
+                assertTrue(foundMag, "Missing matching magazine item for " + w.id()
+                        + " (" + w.caliberId() + ", cap=" + w.capacity() + ")");
+            }
+        }
+
+        // 9. Universal clamp adapter unlocks 1913 optics on bare-receiver weapons; native slot_rail grips fit AKs/PKM
+        PartSpec clamp = MigCanonicalCatalog.findPart(ResourceLocation.fromNamespaceAndPath("mig", "part_adapter_clamp_1913")).orElseThrow();
+        PartSpec grip = MigCanonicalCatalog.findPart(MigCanonicalCatalog.PART_VERTICAL_FOREGRIP).orElseThrow();
+        for (String bareId : List.of("weapon_m1911a1", "weapon_b35_hp", "weapon_pm9", "weapon_m3_grease",
+                "weapon_pps43_9", "weapon_s686_db", "weapon_m91_30", "weapon_k98_sport")) {
+            WeaponSpec bare = MigCanonicalCatalog.requireWeapon(ResourceLocation.fromNamespaceAndPath("mig", bareId));
+            assertFalse(MigCanonicalCatalog.validateOptic(bare, lpvo, AttachmentsData.EMPTY).valid(),
+                    bareId + " without adapter must reject 1913 optic");
+            assertTrue(MigCanonicalCatalog.validateAttachment(bare, AttachmentSlot.RAIL_ADAPTER, clamp, AttachmentsData.EMPTY).valid(),
+                    bareId + " must accept clamp adapter");
+            AttachmentsData clamped = AttachmentsData.EMPTY.withSlot(AttachmentSlot.RAIL_ADAPTER, clamp.id());
+            assertTrue(MigCanonicalCatalog.validateOptic(bare, lpvo, clamped).valid(),
+                    bareId + " with clamp adapter must accept 1913 optic");
+        }
+        for (String akId : List.of("weapon_aks74u", "weapon_an94_hb", "weapon_pkm_762r")) {
+            WeaponSpec w = MigCanonicalCatalog.requireWeapon(ResourceLocation.fromNamespaceAndPath("mig", akId));
+            assertTrue(MigCanonicalCatalog.validateAttachment(w, AttachmentSlot.UNDERBARREL, grip, AttachmentsData.EMPTY).valid(),
+                    akId + " must accept slot_rail grip natively");
+        }
+
+        // 10. Action-appropriate service-part compatibility (no BCG/recoil spring in revolvers/break-actions, no recoil spring in bolts/pumps)
+        ResourceLocation bcg = ResourceLocation.fromNamespaceAndPath("mig", "bolt_carrier_match");
+        ResourceLocation spring = ResourceLocation.fromNamespaceAndPath("mig", "recoil_spring_light");
+        ResourceLocation trigger = ResourceLocation.fromNamespaceAndPath("mig", "trigger_match");
+        WeaponSpec m357 = MigCanonicalCatalog.requireWeapon(MigCanonicalCatalog.WEAPON_M357_SERVICE);
+        WeaponSpec s686 = MigCanonicalCatalog.requireWeapon(ResourceLocation.fromNamespaceAndPath("mig", "weapon_s686_db"));
+        WeaponSpec m24 = MigCanonicalCatalog.requireWeapon(MigCanonicalCatalog.WEAPON_M24);
+        WeaponSpec m870 = MigCanonicalCatalog.requireWeapon(MigCanonicalCatalog.WEAPON_M870);
+        assertFalse(MigCanonicalCatalog.isServicePartCompatible(m357, io.github.muxue1230.mig.api.spec.ServicePartSlot.BOLT_CARRIER, bcg));
+        assertFalse(MigCanonicalCatalog.isServicePartCompatible(m357, io.github.muxue1230.mig.api.spec.ServicePartSlot.RECOIL_SPRING, spring));
+        assertTrue(MigCanonicalCatalog.isServicePartCompatible(m357, io.github.muxue1230.mig.api.spec.ServicePartSlot.TRIGGER_GROUP, trigger));
+        assertFalse(MigCanonicalCatalog.isServicePartCompatible(s686, io.github.muxue1230.mig.api.spec.ServicePartSlot.BOLT_CARRIER, bcg));
+        assertFalse(MigCanonicalCatalog.isServicePartCompatible(s686, io.github.muxue1230.mig.api.spec.ServicePartSlot.RECOIL_SPRING, spring));
+        assertFalse(MigCanonicalCatalog.isServicePartCompatible(m24, io.github.muxue1230.mig.api.spec.ServicePartSlot.RECOIL_SPRING, spring));
+        assertFalse(MigCanonicalCatalog.isServicePartCompatible(m870, io.github.muxue1230.mig.api.spec.ServicePartSlot.RECOIL_SPRING, spring));
+        assertTrue(MigCanonicalCatalog.isServicePartCompatible(m4a1, io.github.muxue1230.mig.api.spec.ServicePartSlot.BOLT_CARRIER, bcg));
+        assertTrue(MigCanonicalCatalog.isServicePartCompatible(m4a1, io.github.muxue1230.mig.api.spec.ServicePartSlot.RECOIL_SPRING, spring));
+
+        // 11. High-RPM burst/auto cycling: M93R (1100 RPM burst) and V45-CRB (1200 RPM burst & auto) fire next round on tick+1
+        WeaponSpec m93r = MigCanonicalCatalog.requireWeapon(ResourceLocation.fromNamespaceAndPath("mig", "weapon_m93r_burst"));
+        WeaponStateData m93Ready = new WeaponStateData(
+                WeaponFsmState.READY, FireMode.BURST, MigCanonicalCatalog.AMMO_9X19_FMJ,
+                MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE
+        );
+        MagazineStateData m93Mag = MagazineOps.createFilled(m93r.caliberId(), 20, MigCanonicalCatalog.AMMO_9X19_FMJ, 10);
+        WeaponFireCoordinator.FireResolution r1 = WeaponFireCoordinator.resolveFire(
+                1, 0, m93r, m93Ready, HiddenFaultData.NONE, m93Mag, OpticStateData.DEFAULT,
+                AttachmentsData.EMPTY, ServicePartsData.EMPTY, new C2SFirePacket(1, 0, 0, 0, false),
+                0, 1_620_000L, 0, 2_000_000L, MigConstants.AMBIENT_TEMP_01K, 8, 20L, 9_999, 1L, false
+        );
+        WeaponFireCoordinator.TickResolution r2 = WeaponFireCoordinator.tickWeapon(
+                1, 0, m93r, r1.fsmResult().state(), HiddenFaultData.NONE, r1.fsmResult().magazine(),
+                OpticStateData.DEFAULT, AttachmentsData.EMPTY, ServicePartsData.EMPTY,
+                0, 1_620_000L, 0, 0, 0, MigConstants.AMBIENT_TEMP_01K, 8, 21L, 9_999, false, false
+        );
+        assertTrue(r2.burstShotFired(), "M93R 1100 RPM burst must fire round 2 on tick+1");
+        WeaponFireCoordinator.TickResolution r3 = WeaponFireCoordinator.tickWeapon(
+                1, 0, m93r, r2.fsmResult().state(), HiddenFaultData.NONE, r2.fsmResult().magazine(),
+                OpticStateData.DEFAULT, AttachmentsData.EMPTY, ServicePartsData.EMPTY,
+                0, 1_620_000L, 0, 0, 0, MigConstants.AMBIENT_TEMP_01K, 8, 22L, 9_999, false, false
+        );
+        assertTrue(r3.burstShotFired(), "M93R 1100 RPM burst must fire round 3 on tick+2");
+        assertEquals(0, r3.fsmResult().state().burstRemaining());
+
+        WeaponSpec v45 = MigCanonicalCatalog.requireWeapon(ResourceLocation.fromNamespaceAndPath("mig", "weapon_v45_crb"));
+        ResourceLocation ammo45 = ResourceLocation.fromNamespaceAndPath("mig", "ammo_45acp_fmj");
+        WeaponStateData v45Auto = new WeaponStateData(
+                WeaponFsmState.READY, FireMode.AUTO, ammo45,
+                MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE
+        );
+        MagazineStateData v45Mag = MagazineOps.createFilled(v45.caliberId(), 25, ammo45, 5);
+        WeaponFireCoordinator.FireResolution v1 = WeaponFireCoordinator.resolveFire(
+                1, 0, v45, v45Auto, HiddenFaultData.NONE, v45Mag, OpticStateData.DEFAULT,
+                AttachmentsData.EMPTY, ServicePartsData.EMPTY, new C2SFirePacket(1, 0, 0, 0, false),
+                0, 1_620_000L, 0, 2_000_000L, MigConstants.AMBIENT_TEMP_01K, 8, 30L, 9_999, 1L, false
+        );
+        WeaponFireCoordinator.TickResolution v2 = WeaponFireCoordinator.tickWeapon(
+                1, 0, v45, v1.fsmResult().state(), HiddenFaultData.NONE, v1.fsmResult().magazine(),
+                OpticStateData.DEFAULT, AttachmentsData.EMPTY, ServicePartsData.EMPTY,
+                0, 1_620_000L, 0, 0, 0, MigConstants.AMBIENT_TEMP_01K, 8, 31L, 9_999, false, false
+        );
+        assertEquals(WeaponFsmState.READY, v2.fsmResult().state().fsmState(),
+                "V45-CRB 1200 RPM AUTO must cycle back to READY on tick+1");
     }
 }

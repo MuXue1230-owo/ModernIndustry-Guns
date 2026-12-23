@@ -74,6 +74,27 @@ public record WeaponStateData(
     }
 
     /**
+     * Returns a copy for server-side {@code ItemStack} persistence with any diagnostic fault tag
+     * stripped to {@link FaultType#NONE}, while preserving server-authoritative {@code cookOffTicks}
+     * and {@code burstRemaining}.
+     */
+    public WeaponStateData forServerStorage() {
+        return new WeaponStateData(
+                fsmState,
+                fireMode,
+                chamberedAmmoId,
+                barrelTemp01K,
+                barrelWearBp,
+                foulingBp,
+                boltLocked,
+                stateTimerTicks,
+                cookOffTicks,
+                FaultType.NONE,
+                burstRemaining
+        );
+    }
+
+    /**
      * Returns a network-safe copy with all hidden fault tags, server cook-off timers, and burst state redacted.
      */
     public WeaponStateData sanitizedForSync() {

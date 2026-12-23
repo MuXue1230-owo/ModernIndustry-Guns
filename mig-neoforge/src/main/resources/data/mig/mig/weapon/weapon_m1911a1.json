@@ -17,6 +17,7 @@
     "failure_to_feed": 10
   },
   "slots": [
+    "optic",
     "muzzle",
     "magazine",
     "rail_adapter"

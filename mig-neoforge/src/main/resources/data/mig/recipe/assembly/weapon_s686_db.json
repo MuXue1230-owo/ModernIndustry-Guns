@@ -25,9 +25,16 @@
     },
     {
       "ingredient": {
+        "item": "mi:brass_plate"
+      },
+      "count": 1,
+      "consumed": true
+    },
+    {
+      "ingredient": {
         "item": "minecraft:oak_planks"
       },
-      "count": 3,
+      "count": 1,
       "consumed": true
     }
   ],

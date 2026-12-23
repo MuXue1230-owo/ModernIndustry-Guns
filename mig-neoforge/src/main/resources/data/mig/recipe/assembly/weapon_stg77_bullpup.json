@@ -22,9 +22,15 @@
     },
     {
       "ingredient": {
-        "item": "mig:polymer_furniture"
+        "item": "mig:trigger_assembly"
       },
       "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mi:polypropylene"
+      },
+      "count": 2
     },
     {
       "ingredient": {

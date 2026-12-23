@@ -68,14 +68,14 @@ public class GunsmithBenchMenu extends AbstractContainerMenu {
             }
         });
 
-        // Player inventory (shifted down for 9-slot + service-part/per-slot unmount buttons)
+        // Player inventory (shifted down for 9-slot + service-part/per-slot unmount buttons + Diag/Wear lines)
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                addSlot(new Slot(playerInv, col + row * 9 + 9, 8 + col * 18, 120 + row * 18));
+                addSlot(new Slot(playerInv, col + row * 9 + 9, 8 + col * 18, 126 + row * 18));
             }
         }
         for (int col = 0; col < 9; col++) {
-            addSlot(new Slot(playerInv, col, 8 + col * 18, 178));
+            addSlot(new Slot(playerInv, col, 8 + col * 18, 184));
         }
 
         // Server-side fault diagnostic status synced only while viewing the bench menu
@@ -178,8 +178,17 @@ public class GunsmithBenchMenu extends AbstractContainerMenu {
 
     private GunsmithBenchCore.OperationResult assembleMatchingWeapon(GunsmithBenchCore core) {
         if (blockEntity == null) return GunsmithBenchCore.OperationResult.fail("no_be");
-        for (ResourceLocation weaponId : GunsmithBenchCore.WEAPON_RECIPES.keySet()) {
-            GunsmithBenchCore.OperationResult res = core.assembleWeapon(blockEntity, weaponId);
+        // Try most-specific recipes first (more distinct items, higher total count) so subsets never shadow supersets.
+        var sorted = new java.util.ArrayList<>(GunsmithBenchCore.WEAPON_RECIPES.values());
+        sorted.sort((a, b) -> {
+            int cmp = Integer.compare(b.inputs().size(), a.inputs().size());
+            if (cmp != 0) return cmp;
+            int sumA = a.inputs().stream().mapToInt(GunsmithBenchCore.ItemReq::count).sum();
+            int sumB = b.inputs().stream().mapToInt(GunsmithBenchCore.ItemReq::count).sum();
+            return Integer.compare(sumB, sumA);
+        });
+        for (GunsmithBenchCore.BenchRecipe recipe : sorted) {
+            GunsmithBenchCore.OperationResult res = core.assembleWeapon(blockEntity, recipe.outputWeaponId());
             if (res.success()) {
                 return res;
             }

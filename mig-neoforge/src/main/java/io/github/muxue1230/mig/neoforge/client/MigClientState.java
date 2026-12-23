@@ -318,7 +318,14 @@ public final class MigClientState {
                         : MigRegistriesNeo.SOUND_FIRE_BATTLE_RIFLE.get();
             }
             if (cal.equals("caliber_9x19") || cal.equals("caliber_45acp") || cal.equals("caliber_57x28") || cal.equals("caliber_357")) {
-                return shooterSpec.barrelMm() >= 170
+                if (action.contains("cylinder")) {
+                    return MigRegistriesNeo.SOUND_FIRE_PISTOL.get();
+                }
+                boolean isSmg = shooterSpec.openBolt()
+                        || shooterSpec.barrelMm() >= 190
+                        || (shooterSpec.fireModes().contains(io.github.muxue1230.mig.api.spec.FireMode.AUTO)
+                        && !cal.equals("caliber_357"));
+                return isSmg
                         ? MigRegistriesNeo.SOUND_FIRE_SMG.get()
                         : MigRegistriesNeo.SOUND_FIRE_PISTOL.get();
             }

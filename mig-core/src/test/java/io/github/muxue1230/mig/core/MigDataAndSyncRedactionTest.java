@@ -30,8 +30,15 @@ class MigDataAndSyncRedactionTest {
                 true,
                 10,
                 35,
-                FaultType.DOUBLE_FEED
+                FaultType.DOUBLE_FEED,
+                2
         );
+
+        // Server storage preserves cookOffTicks & burstRemaining while stripping diagnosticFaultTag
+        WeaponStateData stored = serverFaulted.forServerStorage();
+        assertEquals(FaultType.NONE, stored.diagnosticFaultTag());
+        assertEquals(35, stored.cookOffTicks());
+        assertEquals(2, stored.burstRemaining());
 
         // StreamCodec redaction check
         ByteBuf buf = Unpooled.buffer();
@@ -40,6 +47,7 @@ class MigDataAndSyncRedactionTest {
         assertEquals(WeaponFsmState.FAULTED, decoded.fsmState());
         assertEquals(FaultType.NONE, decoded.diagnosticFaultTag());
         assertEquals(0, decoded.cookOffTicks());
+        assertEquals(0, decoded.burstRemaining());
         assertEquals(4500, decoded.barrelTemp01K());
 
         // Packet redaction check

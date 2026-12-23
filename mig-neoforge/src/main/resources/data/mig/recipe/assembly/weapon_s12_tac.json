@@ -28,6 +28,12 @@
     },
     {
       "ingredient": {
+        "item": "mig:recoil_spring_heavy"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
         "item": "mig:mag_12ga_8"
       },
       "count": 1

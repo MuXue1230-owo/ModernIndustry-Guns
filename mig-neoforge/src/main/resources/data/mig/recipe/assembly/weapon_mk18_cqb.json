@@ -16,7 +16,13 @@
     },
     {
       "ingredient": {
-        "item": "mig:bolt_carrier_group"
+        "item": "mig:bolt_carrier_match"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mig:part_rail_mil_std_1913"
       },
       "count": 1
     },

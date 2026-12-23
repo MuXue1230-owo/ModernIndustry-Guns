@@ -209,18 +209,24 @@ public final class WeaponFsmEngine {
                         int activeRpm = curState.fireMode() == FireMode.BURST
                                 ? weapon.handling().effectiveBurstRpm(weapon.rpm())
                                 : weapon.rpm();
-                        if (curState.fireMode() == FireMode.BURST
+                        boolean fastBurst = curState.fireMode() == FireMode.BURST
                                 && curState.burstRemaining() > 0
-                                && activeRpm >= 1_200
-                                && !weapon.openBolt()
-                                && !curMag.isEmpty()) {
-                            // High-rate mechanical hyper-burst (e.g., 1800 RPM 2-rd) chambers immediately on tick+1
+                                && activeRpm >= 1_050;
+                        boolean fastAuto = curState.fireMode() == FireMode.AUTO && activeRpm >= 1_100;
+                        if ((fastBurst || fastAuto) && !weapon.openBolt() && !curMag.isEmpty()) {
+                            // High-rate mechanical burst (e.g. AN-94 1800 / V45 1200 / M93R 1100 RPM) or 1200 RPM auto chambers on tick+1
                             MagazineOps.PopResult pop = MagazineOps.popTopRound(curMag);
                             curMag = pop.updated();
                             curState = new WeaponStateData(
                                     WeaponFsmState.READY, curState.fireMode(), pop.poppedAmmoId(),
                                     curState.barrelTemp01K(), curState.barrelWearBp(), curState.foulingBp(),
-                                    false, 0, 0, FaultType.NONE, curState.burstRemaining()
+                                    false, 0, 0, FaultType.NONE, fastBurst ? curState.burstRemaining() : 0
+                            );
+                        } else if (fastAuto && weapon.openBolt() && !curMag.isEmpty()) {
+                            curState = new WeaponStateData(
+                                    WeaponFsmState.READY, curState.fireMode(), null,
+                                    curState.barrelTemp01K(), curState.barrelWearBp(), curState.foulingBp(),
+                                    false, 0, 0, FaultType.NONE, 0
                             );
                         } else {
                             curState = withTimer(curState, WeaponFsmState.CYCLING, cycleTicksForRpm(activeRpm));

@@ -50,6 +50,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -91,60 +92,67 @@ public final class MigServerWeaponHandler {
     public static void tickServer(MinecraftServer server) {
         MigProjectileTicker.tick(server);
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            ItemStack held = player.getMainHandItem();
-            if (!(held.getItem() instanceof MigWeaponItem weaponItem)) {
-                continue;
-            }
-            WeaponSpec spec = MigCanonicalCatalog.findWeapon(weaponItem.weaponId()).orElse(null);
-            if (spec == null) continue;
+            tickPlayer(player);
+        }
+    }
 
-            WeaponStateData state = readState(held, spec);
-            HiddenFaultData fault = readHiddenFault(held);
-            MagazineStateData mag = readMag(held, spec);
-            OpticStateData optic = held.getOrDefault(MigRegistriesNeo.OPTIC_STATE.get(), OpticStateData.DEFAULT);
-            AttachmentsData attach = held.getOrDefault(MigRegistriesNeo.ATTACHMENTS.get(), AttachmentsData.EMPTY);
-            ServicePartsData serviceParts = held.getOrDefault(MigRegistriesNeo.SERVICE_PARTS.get(), ServicePartsData.EMPTY);
+    /**
+     * Advances the held firearm FSM, burst follow-up shots, wear, and cook-off state for {@code player}.
+     */
+    public static void tickPlayer(ServerPlayer player) {
+        ItemStack held = player.getMainHandItem();
+        if (!(held.getItem() instanceof MigWeaponItem weaponItem)) {
+            return;
+        }
+        WeaponSpec spec = MigCanonicalCatalog.findWeapon(weaponItem.weaponId()).orElse(null);
+        if (spec == null) return;
 
-            int yaw001 = to001Mrad(player.getYRot());
-            int pitch001 = to001Mrad(-player.getXRot());
-            Vec3 eye = player.getEyePosition();
-            int workmanship = MigDataComponents.readWorkmanship(held);
-            PlayerLeanState serverLean = leanStateFor(player);
-            long gameTick = player.serverLevel().getGameTime();
-            int roll10k = player.serverLevel().getRandom().nextInt(10_000);
+        WeaponStateData state = readState(held, spec);
+        HiddenFaultData fault = readHiddenFault(held);
+        MagazineStateData mag = readMag(held, spec);
+        OpticStateData optic = held.getOrDefault(MigRegistriesNeo.OPTIC_STATE.get(), OpticStateData.DEFAULT);
+        AttachmentsData attach = held.getOrDefault(MigRegistriesNeo.ATTACHMENTS.get(), AttachmentsData.EMPTY);
+        ServicePartsData serviceParts = held.getOrDefault(MigRegistriesNeo.SERVICE_PARTS.get(), ServicePartsData.EMPTY);
 
-            WeaponFireCoordinator.TickResolution res = WeaponFireCoordinator.tickWeapon(
-                    player.getId(), 0, spec, state, fault, mag, optic, attach, serviceParts,
-                    Math.round(eye.x * 1_000_000.0), Math.round(eye.y * 1_000_000.0), Math.round(eye.z * 1_000_000.0),
-                    yaw001, pitch001, MigConstants.AMBIENT_TEMP_01K, workmanship, gameTick,
-                    roll10k, false, serverLean.proneOrBrace()
-            );
+        int yaw001 = to001Mrad(player.getYRot());
+        int pitch001 = to001Mrad(-player.getXRot());
+        Vec3 eye = player.getEyePosition();
+        int workmanship = MigDataComponents.readWorkmanship(held);
+        PlayerLeanState serverLean = leanStateFor(player);
+        long gameTick = player.serverLevel().getGameTime();
+        int roll10k = player.serverLevel().getRandom().nextInt(10_000);
 
-            applyFsmResult(player, held, spec, res.fsmResult(), res.burstShotFired(), true);
-            if ((res.fsmResult().cookOffFired() || res.burstShotFired()) && res.fsmResult().firedAmmoId() != null) {
-                AmmoSpec ammo = MigCanonicalCatalog.findAmmo(res.fsmResult().firedAmmoId()).orElse(null);
-                if (ammo != null && !res.cookOffProjectiles().isEmpty()) {
-                    MigProjectileTicker.spawn(player.serverLevel(), player.getUUID(), ammo, res.cookOffProjectiles());
-                    int v0 = res.cookOffInternalSolution() != null
-                            ? res.cookOffInternalSolution().muzzleVelocityMmS()
-                            : ammo.refVelocityMmS();
-                    double effectiveRadius = Math.max(24.0, ACOUSTIC_RADIUS * (res.soundModBp() / (double) MigConstants.BP_ONE));
-                    broadcastAcousticReport(player, ammo, v0, eye, effectiveRadius, res.suppressed(), res.soundModBp());
-                    for (S2CBallisticEventPacket ev : res.ballisticEvents()) {
-                        if (ev.eventType() == S2CBallisticEventPacket.EventType.TRACER) {
-                            MigPlatform.network().sendToNear(player.serverLevel(), eye.x, eye.y, eye.z, effectiveRadius, ev);
-                        }
+        WeaponFireCoordinator.TickResolution res = WeaponFireCoordinator.tickWeapon(
+                player.getId(), 0, spec, state, fault, mag, optic, attach, serviceParts,
+                Math.round(eye.x * 1_000_000.0), Math.round(eye.y * 1_000_000.0), Math.round(eye.z * 1_000_000.0),
+                yaw001, pitch001, MigConstants.AMBIENT_TEMP_01K, workmanship, gameTick,
+                roll10k, false, serverLean.proneOrBrace()
+        );
+
+        applyFsmResult(player, held, spec, res.fsmResult(), res.burstShotFired() || res.fsmResult().soundClick(), true);
+        if ((res.fsmResult().cookOffFired() || res.burstShotFired()) && res.fsmResult().firedAmmoId() != null) {
+            AmmoSpec ammo = MigCanonicalCatalog.findAmmo(res.fsmResult().firedAmmoId()).orElse(null);
+            if (ammo != null && !res.cookOffProjectiles().isEmpty()) {
+                MigProjectileTicker.spawn(player.serverLevel(), player.getUUID(), ammo, res.cookOffProjectiles());
+                int v0 = res.cookOffInternalSolution() != null
+                        ? res.cookOffInternalSolution().muzzleVelocityMmS()
+                        : ammo.refVelocityMmS();
+                double effectiveRadius = Math.max(24.0, ACOUSTIC_RADIUS * (res.soundModBp() / (double) MigConstants.BP_ONE));
+                broadcastAcousticReport(player, ammo, v0, eye, effectiveRadius, res.suppressed(), res.soundModBp());
+                for (S2CBallisticEventPacket ev : res.ballisticEvents()) {
+                    if (ev.eventType() == S2CBallisticEventPacket.EventType.TRACER) {
+                        MigPlatform.network().sendToNear(player.serverLevel(), eye.x, eye.y, eye.z, effectiveRadius, ev);
                     }
                 }
             }
-            if (res.burstShotFired()
-                    || res.fsmResult().cookOffFired()
-                    || res.fsmResult().state().fsmState() != state.fsmState()
-                    || res.fsmResult().state().chamberedAmmoId() != state.chamberedAmmoId()
-                    || res.fsmResult().state().burstRemaining() != state.burstRemaining()
-                    || gameTick % 10L == 0L) {
-                MigPlatform.network().sendToTrackingAndSelf(player, res.syncPacket());
-            }
+        }
+        if (res.burstShotFired()
+                || res.fsmResult().cookOffFired()
+                || res.fsmResult().state().fsmState() != state.fsmState()
+                || !Objects.equals(res.fsmResult().state().chamberedAmmoId(), state.chamberedAmmoId())
+                || res.fsmResult().state().burstRemaining() != state.burstRemaining()
+                || gameTick % 10L == 0L) {
+            MigPlatform.network().sendToTrackingAndSelf(player, res.syncPacket());
         }
     }
 
@@ -260,18 +268,28 @@ public final class MigServerWeaponHandler {
                     player.getInventory().placeItemBackInInventory(new ItemStack(item, 1)));
         }
 
+        AttachmentsData updatedAttach = null;
         if (res.actionAccepted() && pkt.op() != C2SReloadPacket.ReloadOp.BOLT_LOCK) {
             boolean enteredReload = res.state().fsmState() == WeaponFsmState.RELOADING_TAC
                     || res.state().fsmState() == WeaponFsmState.RELOADING_DRY;
             if (enteredReload) {
                 if (detachable && magSlot >= 0 && res.magazineInserted()) {
                     ItemStack usedMag = player.getInventory().removeItem(magSlot, 1);
-                    if (!usedMag.isEmpty() && res.magazineStripped()) {
+                    if (!usedMag.isEmpty()) {
                         AttachmentsData heldAttach = held.getOrDefault(MigRegistriesNeo.ATTACHMENTS.get(), AttachmentsData.EMPTY);
-                        if (pkt.op() == C2SReloadPacket.ReloadOp.SPEED_RELOAD) {
-                            dropMagazine(player, spec, heldAttach, currentMag);
-                        } else {
-                            returnMagazineToInventory(player, spec, heldAttach, currentMag);
+                        if (res.magazineStripped()) {
+                            if (pkt.op() == C2SReloadPacket.ReloadOp.SPEED_RELOAD) {
+                                dropMagazine(player, spec, heldAttach, currentMag);
+                            } else {
+                                returnMagazineToInventory(player, spec, heldAttach, currentMag);
+                            }
+                        }
+                        if (usedMag.getItem() instanceof MigMagazineItem insertedMagItem) {
+                            updatedAttach = res.attachments().withSlot(
+                                    AttachmentSlot.MAGAZINE,
+                                    insertedMagItem.partId(),
+                                    readPartMeta(usedMag)
+                            );
                         }
                     }
                 } else if (!detachable && replacementMag != null) {
@@ -280,6 +298,9 @@ public final class MigServerWeaponHandler {
             }
         }
         applyFsmResult(player, held, spec, res, true);
+        if (updatedAttach != null) {
+            held.set(MigRegistriesNeo.ATTACHMENTS.get(), updatedAttach);
+        }
         sendSync(player, spec, res);
     }
 
@@ -308,13 +329,22 @@ public final class MigServerWeaponHandler {
                 pkt
         );
 
+        AttachmentsData updatedAttach = null;
         if (res.actionAccepted()) {
+            AttachmentsData heldAttach = held.getOrDefault(MigRegistriesNeo.ATTACHMENTS.get(), AttachmentsData.EMPTY);
             if (res.magazineStripped() && detachable) {
-                AttachmentsData heldAttach = held.getOrDefault(MigRegistriesNeo.ATTACHMENTS.get(), AttachmentsData.EMPTY);
                 returnMagazineToInventory(player, spec, heldAttach, currentMag);
+                updatedAttach = res.attachments().withSlot(AttachmentSlot.MAGAZINE, null);
             }
             if (res.magazineInserted() && magSlot >= 0) {
-                player.getInventory().removeItem(magSlot, 1);
+                ItemStack usedMag = player.getInventory().removeItem(magSlot, 1);
+                if (usedMag.getItem() instanceof MigMagazineItem insertedMagItem) {
+                    updatedAttach = res.attachments().withSlot(
+                            AttachmentSlot.MAGAZINE,
+                            insertedMagItem.partId(),
+                            readPartMeta(usedMag)
+                    );
+                }
             }
             if (res.magCheck() != null) {
                 player.displayClientMessage(Component.literal(
@@ -323,6 +353,9 @@ public final class MigServerWeaponHandler {
             }
         }
         applyFsmResult(player, held, spec, res, true);
+        if (updatedAttach != null) {
+            held.set(MigRegistriesNeo.ATTACHMENTS.get(), updatedAttach);
+        }
         sendSync(player, spec, res);
     }
 
@@ -379,7 +412,7 @@ public final class MigServerWeaponHandler {
             boolean playSounds,
             boolean updateServiceParts
     ) {
-        held.set(MigRegistriesNeo.WEAPON_STATE.get(), res.state().sanitizedForSync());
+        held.set(MigRegistriesNeo.WEAPON_STATE.get(), res.state().forServerStorage());
         held.set(MigRegistriesNeo.HIDDEN_FAULTS.get(), res.hiddenFault());
         held.set(MigRegistriesNeo.MAGAZINE_STATE.get(), res.magazine());
         held.set(MigRegistriesNeo.OPTIC_STATE.get(), res.opticState());
@@ -591,6 +624,7 @@ public final class MigServerWeaponHandler {
                     && magItem.capacity() == oldMag.capacity()) {
                 ItemStack st = new ItemStack(magItem, 1);
                 st.set(MigRegistriesNeo.MAGAZINE_STATE.get(), oldMag);
+                writePartMeta(st, attachments.meta(AttachmentSlot.MAGAZINE));
                 return st;
             }
         }
@@ -614,6 +648,24 @@ public final class MigServerWeaponHandler {
             return st;
         }
         return ItemStack.EMPTY;
+    }
+
+    private static AttachmentsData.PartMeta readPartMeta(ItemStack stack) {
+        return new AttachmentsData.PartMeta(
+                stack.getOrDefault(MigRegistriesNeo.PART_WEAR.get(), 0),
+                MigDataComponents.readWorkmanship(stack),
+                MigDataComponents.readHeatTreatment(stack),
+                MigDataComponents.readTemperature(stack)
+        );
+    }
+
+    private static void writePartMeta(ItemStack stack, AttachmentsData.PartMeta meta) {
+        if (meta.wearBp() > 0) {
+            stack.set(MigRegistriesNeo.PART_WEAR.get(), meta.wearBp());
+        }
+        MigDataComponents.lookup(MigDataComponents.MI_WORKMANSHIP).ifPresent(t -> stack.set(t, meta.workmanship()));
+        MigDataComponents.lookup(MigDataComponents.MI_HEAT_TREATMENT).ifPresent(t -> stack.set(t, meta.heatTreatment()));
+        MigDataComponents.lookup(MigDataComponents.MI_TEMPERATURE).ifPresent(t -> stack.set(t, meta.temperature01K()));
     }
 
     private static void returnMagazineToInventory(ServerPlayer player, WeaponSpec spec, AttachmentsData attachments, MagazineStateData oldMag) {

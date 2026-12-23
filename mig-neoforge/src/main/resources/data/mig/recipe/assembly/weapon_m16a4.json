@@ -22,7 +22,13 @@
     },
     {
       "ingredient": {
-        "item": "mig:polymer_furniture"
+        "item": "mig:trigger_match"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mi:alloy_steel_rod"
       },
       "count": 1
     },

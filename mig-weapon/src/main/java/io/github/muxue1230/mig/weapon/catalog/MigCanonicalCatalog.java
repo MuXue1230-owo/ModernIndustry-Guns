@@ -369,6 +369,17 @@ public final class MigCanonicalCatalog {
             return false;
         }
         if (slot != ServicePartSlot.BARREL) {
+            String action = weapon.feedAction();
+            boolean isRevolver = action.contains("cylinder");
+            boolean isBreakAction = action.contains("break_action");
+            boolean isBoltAction = action.contains("bolt") && !action.contains("open_bolt") && !action.contains("delayed");
+            boolean isPumpOnly = action.equals("tube_pump");
+            if (slot == ServicePartSlot.BOLT_CARRIER) {
+                return !isRevolver && !isBreakAction;
+            }
+            if (slot == ServicePartSlot.RECOIL_SPRING) {
+                return !isRevolver && !isBreakAction && !isBoltAction && !isPumpOnly;
+            }
             return true;
         }
         String p = partId.getPath();

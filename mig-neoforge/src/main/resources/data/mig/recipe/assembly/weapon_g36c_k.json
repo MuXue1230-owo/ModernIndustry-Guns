@@ -22,9 +22,15 @@
     },
     {
       "ingredient": {
-        "item": "mig:polymer_furniture"
+        "item": "mig:recoil_spring_light"
       },
       "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mi:polyethylene"
+      },
+      "count": 2
     },
     {
       "ingredient": {

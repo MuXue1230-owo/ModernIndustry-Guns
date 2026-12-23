@@ -12,7 +12,8 @@
   ],
   "rpm": 700,
   "rail_standards": [
-    "dovetail"
+    "dovetail",
+    "slot_rail"
   ],
   "capacity": 30,
   "base_faults_per_10k": {

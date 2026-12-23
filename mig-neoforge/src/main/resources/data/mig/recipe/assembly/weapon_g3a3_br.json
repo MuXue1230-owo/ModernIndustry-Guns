@@ -28,6 +28,18 @@
     },
     {
       "ingredient": {
+        "item": "mig:recoil_spring_heavy"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mi:bolt"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
         "item": "mig:mag_762x51_20"
       },
       "count": 1

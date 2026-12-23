@@ -16,6 +16,7 @@
     "misfire": 6
   },
   "slots": [
+    "optic",
     "muzzle",
     "rail_adapter"
   ],

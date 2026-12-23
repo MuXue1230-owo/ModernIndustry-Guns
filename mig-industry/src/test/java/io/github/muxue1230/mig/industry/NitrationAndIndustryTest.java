@@ -701,6 +701,57 @@ final class NitrationAndIndustryTest {
         c.setItem(GunsmithBenchCore.SLOT_PART, env.stack("mi:alloy_steel_plate", 1));
         assertTrue(bench.repairAndClean(c).success());
         assertEquals(1_500, adapter.readServiceParts(m4).wearBp(ServicePartSlot.BOLT_CARRIER));
+
+        // 5. All 60 firearm recipes are unique and non-duplicate (zero subset shadowing)
+        Set<Map<ResourceLocation, Integer>> seenRecipes = new java.util.HashSet<>();
+        for (var entry : GunsmithBenchCore.WEAPON_RECIPES.entrySet()) {
+            Map<ResourceLocation, Integer> reqMap = new java.util.HashMap<>();
+            for (var r : entry.getValue().inputs()) {
+                reqMap.put(r.itemId(), r.count());
+            }
+            assertTrue(seenRecipes.add(reqMap), "Duplicate weapon recipe detected for " + entry.getKey());
+        }
+        assertEquals(60, seenRecipes.size());
+
+        // 6. Mounting a loaded 60-round drum onto M4A1 displaces default loaded 30-rd mag and preserves all rounds
+        c.clearContent();
+        ItemStack m4Drum = env.stack("mig:weapon_m4a1", 1);
+        MagazineStateData orig30 = MagazineOps.createFilled(MigCanonicalCatalog.CALIBER_556X45, 30, MigCanonicalCatalog.AMMO_556_M855, 12);
+        adapter.writeMagazineState(m4Drum, orig30);
+        ItemStack drum60 = env.stack("mig:mag_556_60_drum", 1);
+        MagazineStateData loaded45 = MagazineOps.createFilled(MigCanonicalCatalog.CALIBER_556X45, 60, MigCanonicalCatalog.AMMO_556_M855A1, 45);
+        adapter.writeMagazineState(drum60, loaded45);
+        c.setItem(GunsmithBenchCore.SLOT_WEAPON, m4Drum);
+        c.setItem(GunsmithBenchCore.SLOT_PART, drum60);
+        assertTrue(bench.mountAttachment(c).success(), "Mounting loaded 60-round drum must succeed");
+        assertEquals(loaded45, adapter.readMagazineState(m4Drum), "Weapon must adopt drum's capacity & 45 rounds");
+        ItemStack returned30 = c.getItem(GunsmithBenchCore.SLOT_OUTPUT);
+        assertEquals(MigCanonicalCatalog.PART_MAG_M4A1_30, env.itemToId.get(returned30.getItem()));
+        assertEquals(orig30, adapter.readMagazineState(returned30), "Displaced default mag must keep its 12 rounds");
+
+        c.setItem(GunsmithBenchCore.SLOT_OUTPUT, ItemStack.EMPTY);
+        assertTrue(bench.unmountAttachment(c, AttachmentSlot.MAGAZINE).success(), "Unmounting drum must succeed");
+        ItemStack returnedDrum = c.getItem(GunsmithBenchCore.SLOT_OUTPUT);
+        assertEquals(ResourceLocation.fromNamespaceAndPath("mig", "mag_556_60_drum"), env.itemToId.get(returnedDrum.getItem()));
+        assertEquals(loaded45, adapter.readMagazineState(returnedDrum), "Unmounted drum must preserve all 45 rounds");
+        assertTrue(adapter.readMagazineState(m4Drum).isEmpty(), "Weapon mag must be empty after unmounting drum");
+
+        // 7. Hot replacement barrel retains incoming temperature & invalid service parts are rejected
+        c.clearContent();
+        ItemStack hotBarrel = env.stack("mig:barrel_rifle_match", 1);
+        adapter.writeTemperature(hotBarrel, 4_550);
+        c.setItem(GunsmithBenchCore.SLOT_WEAPON, m4Drum);
+        c.setItem(GunsmithBenchCore.SLOT_PART, hotBarrel);
+        assertTrue(bench.swapServicePart(c).success());
+        assertEquals(4_550, adapter.readWeaponState(m4Drum).barrelTemp01K(),
+                "Swapping in a hot barrel must transfer its temperature to the weapon");
+
+        c.clearContent();
+        c.setItem(GunsmithBenchCore.SLOT_WEAPON, env.stack("mig:weapon_m357_service", 1));
+        c.setItem(GunsmithBenchCore.SLOT_PART, env.stack("mig:recoil_spring_light", 1));
+        assertFalse(bench.swapServicePart(c).success(), "Revolver must reject recoil spring");
+        c.setItem(GunsmithBenchCore.SLOT_WEAPON, env.stack("mig:weapon_m24", 1));
+        assertFalse(bench.swapServicePart(c).success(), "Bolt-action rifle must reject recoil spring");
     }
 
     // ---- 8. MunitionsSafetyCondition ----

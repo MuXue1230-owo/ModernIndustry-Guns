@@ -28,6 +28,12 @@
     },
     {
       "ingredient": {
+        "item": "mi:superalloy_plate"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
         "item": "mig:mag_127_5"
       },
       "count": 1

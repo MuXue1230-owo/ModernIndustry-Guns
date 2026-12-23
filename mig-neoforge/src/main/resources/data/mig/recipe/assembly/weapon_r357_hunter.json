@@ -19,6 +19,12 @@
         "item": "mig:trigger_match"
       },
       "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mig:part_rail_mil_std_1913"
+      },
+      "count": 1
     }
   ],
   "item_outputs": [

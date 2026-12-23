@@ -558,16 +558,16 @@ WEAPONS: list[dict[str, Any]] = [
     _w(
         "weapon_m1911a1", "M1911A1", "M1911A1 经典手枪",
         "r1", "mig:caliber_45acp", 127, "box_mag_short_recoil", False, ["semi"], 320,
-        [], 7, {"stovepipe": 9, "failure_to_feed": 10}, ["muzzle", "magazine", "rail_adapter"], 108, 340,
+        [], 7, {"stovepipe": 9, "failure_to_feed": 10}, ["optic", "muzzle", "magazine", "rail_adapter"], 108, 340,
         _h(1105, 640, 160, 400, 31, 10500, 225, 3, 18, 25, 5, 9600, 9500, 7000, "sa_crisp_heavy"),
         "pistol", "parkerized_wood",
         recipe_mag="mig:mag_45acp_7", recipe_barrel="mig:barrel_revolver_r1", recipe_receiver="mig:receiver_revolver",
-        recipe_extra=[("mig:trigger_assembly", 1), ("minecraft:oak_planks", 1)],
+        recipe_extra=[("mig:trigger_assembly", 1), ("mig:recoil_spring_std", 1)],
     ),
     _w(
         "weapon_b35_hp", "B35-HP", "B35-HP 全钢大威力手枪",
         "r2", "mig:caliber_9x19", 118, "box_mag_short_recoil", False, ["semi"], 390,
-        [], 13, {"stovepipe": 7, "failure_to_feed": 7}, ["muzzle", "magazine", "rail_adapter"], 104, 325,
+        [], 13, {"stovepipe": 7, "failure_to_feed": 7}, ["optic", "muzzle", "magazine", "rail_adapter"], 104, 325,
         _h(995, 430, 120, 300, 24, 10600, 245, 3, 17, 23, 5, 9800, 8800, 6600, "steel_classic_9mm"),
         "pistol", "blued_wood",
         recipe_mag="mig:mag_9x19_13", recipe_barrel="mig:barrel_pistol_std", recipe_receiver="mig:receiver_pistol",
@@ -585,7 +585,7 @@ WEAPONS: list[dict[str, Any]] = [
     _w(
         "weapon_pm9", "PM-9", "PM-9 自由枪机手枪",
         "r2", "mig:caliber_9x19", 93, "box_mag_blowback", False, ["semi"], 380,
-        [], 8, {"misfire": 5, "stovepipe": 5}, ["muzzle", "magazine", "rail_adapter"], 132, 260,
+        [], 8, {"misfire": 5, "stovepipe": 5}, ["optic", "muzzle", "magazine", "rail_adapter"], 132, 260,
         _h(730, 520, 175, 650, 27, 10900, 270, 2, 15, 21, 4, 9200, 5200, 5800, "blowback_snappy"),
         "compact_pistol", "blued_bakelite",
         recipe_mag="mig:mag_9x19_8", recipe_barrel="mig:barrel_pistol_std", recipe_receiver="mig:receiver_pistol",
@@ -634,7 +634,7 @@ WEAPONS: list[dict[str, Any]] = [
         _h(1350, 680, 95, 100, 30, 10400, 185, 5, 34, 34, 8, 10800, 2500, 7800, "revolver_precision"),
         "revolver_long", "stainless",
         recipe_barrel="mig:barrel_pistol_match", recipe_receiver="mig:receiver_precision",
-        recipe_extra=[("mig:trigger_match", 1)],
+        recipe_extra=[("mig:trigger_match", 1), ("mig:part_rail_mil_std_1913", 1)],
     ),
     _w(
         "weapon_m93r_burst", "M93R", "M93R 三连发冲锋手枪",
@@ -659,7 +659,7 @@ WEAPONS: list[dict[str, Any]] = [
     _w(
         "weapon_m3_grease", "M3-G", "M3-G 冲压开膛冲锋枪",
         "r1", "mig:caliber_45acp", 203, "box_mag_open_bolt", True, ["auto"], 450,
-        [], 30, {"failure_to_feed": 14, "stovepipe": 8}, ["muzzle", "magazine", "rail_adapter"], 145, 430,
+        [], 30, {"failure_to_feed": 14, "stovepipe": 8}, ["optic", "muzzle", "magazine", "rail_adapter"], 145, 430,
         _h(3700, 390, 220, 1100, 28, 12200, 165, 5, 22, 26, 6, 11500, 4800, 8600, "chug_open_bolt"),
         "smg", "parkerized",
         recipe_mag="mig:mag_45acp_30", recipe_barrel="mig:barrel_shotgun_r1", recipe_receiver="mig:receiver_shotgun",
@@ -668,7 +668,7 @@ WEAPONS: list[dict[str, Any]] = [
     _w(
         "weapon_pps43_9", "PPS-43/9", "PPS-43/9 冲压冲锋枪",
         "r2", "mig:caliber_9x19", 255, "box_mag_open_bolt", True, ["auto"], 650,
-        [], 35, {"failure_to_feed": 9, "stovepipe": 7}, ["muzzle", "magazine", "rail_adapter"], 112, 420,
+        [], 35, {"failure_to_feed": 9, "stovepipe": 7}, ["optic", "muzzle", "magazine", "rail_adapter"], 112, 420,
         _h(3040, 320, 210, 1300, 24, 11800, 185, 5, 21, 25, 6, 11400, 4200, 8000, "stamped_buzz"),
         "smg", "blued_steel",
         recipe_mag="mig:mag_9x19_35", recipe_barrel="mig:barrel_pistol_std", recipe_receiver="mig:receiver_stamped",
@@ -733,11 +733,11 @@ WEAPONS: list[dict[str, Any]] = [
     _w(
         "weapon_s686_db", "S686-DB", "S686-DB 双管立式霰弹枪",
         "r1", "mig:caliber_12ga", 710, "break_action", False, ["semi"], 260,
-        [], 2, {"misfire": 6}, ["muzzle", "rail_adapter"], 95, 560,
+        [], 2, {"misfire": 6}, ["optic", "muzzle", "rail_adapter"], 95, 560,
         _h(3200, 1450, 220, 200, 68, 10500, 130, 7, 18, 22, 5, 11800, 2000, 8800, "break_action_choked"),
         "shotgun_db", "blued_wood",
         recipe_barrel="mig:barrel_shotgun_r1", recipe_receiver="mig:receiver_shotgun",
-        recipe_extra=[("mig:trigger_assembly", 1), ("minecraft:oak_planks", 3)],
+        recipe_extra=[("mig:trigger_assembly", 1), ("mi:brass_plate", 1), ("minecraft:oak_planks", 1)],
     ),
     _w(
         "weapon_m870", "M870", "M870 泵动霰弹枪",
@@ -764,7 +764,7 @@ WEAPONS: list[dict[str, Any]] = [
         _h(3820, 960, 195, 350, 48, 10800, 155, 7, 38, 42, 7, 10600, 7800, 9200, "gas_shotgun_fast"),
         "shotgun", "matte_polymer",
         recipe_barrel="mig:barrel_shotgun_r1", recipe_receiver="mig:receiver_precision",
-        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:polymer_furniture", 1)],
+        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:polymer_furniture", 1), ("mig:recoil_spring_std", 1)],
     ),
     _w(
         "weapon_s12_tac", "S12-TAC", "S12-TAC 弹匣半自动霰弹枪",
@@ -773,7 +773,7 @@ WEAPONS: list[dict[str, Any]] = [
         _h(3600, 1150, 260, 1900, 56, 11200, 140, 8, 26, 34, 7, 10200, 6200, 9400, "mag_shotgun_kick"),
         "shotgun_mag", "matte_steel",
         recipe_mag="mig:mag_12ga_8", recipe_barrel="mig:barrel_shotgun_r1", recipe_receiver="mig:receiver_precision",
-        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:polymer_furniture", 1)],
+        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:polymer_furniture", 1), ("mig:recoil_spring_heavy", 1)],
     ),
     _w(
         "weapon_s12_d", "S12-D", "S12-D 双模式重型战斗霰弹枪",
@@ -789,7 +789,7 @@ WEAPONS: list[dict[str, Any]] = [
     _w(
         "weapon_m91_30", "M91/30", "M91/30 栓动步枪",
         "r1", "mig:caliber_762x54r", 730, "internal_box_bolt", False, ["bolt"], 28,
-        [], 5, {"misfire": 7, "stovepipe": 9}, ["muzzle", "rail_adapter"], 44, 590,
+        [], 5, {"misfire": 7, "stovepipe": 9}, ["optic", "muzzle", "rail_adapter"], 44, 590,
         _h(4000, 1180, 210, 500, 60, 10400, 125, 9, 36, 40, 11, 10400, 3800, 10500, "vintage_heavy_bolt"),
         "bolt_wood", "blued_wood",
         recipe_barrel="mig:barrel_rifle_r1", recipe_receiver="mig:receiver_bolt_action",
@@ -798,11 +798,11 @@ WEAPONS: list[dict[str, Any]] = [
     _w(
         "weapon_k98_sport", "K98", "K98 爪式抽壳栓动步枪",
         "r1", "mig:caliber_762x51", 600, "internal_box_bolt", False, ["bolt"], 32,
-        [], 5, {"misfire": 5, "stovepipe": 4}, ["muzzle", "rail_adapter"], 38, 570,
+        [], 5, {"misfire": 5, "stovepipe": 4}, ["optic", "muzzle", "rail_adapter"], 38, 570,
         _h(3900, 1060, 185, 350, 54, 10300, 138, 8, 34, 38, 10, 10200, 3200, 9800, "claw_bolt_classic"),
         "bolt_wood", "blued_wood",
         recipe_barrel="mig:barrel_rifle_r1", recipe_receiver="mig:receiver_bolt_action",
-        recipe_extra=[("mig:trigger_assembly", 1), ("minecraft:oak_planks", 2)],
+        recipe_extra=[("mig:trigger_assembly", 1), ("minecraft:oak_planks", 1), ("mi:steel_plate", 1)],
     ),
     _w(
         "weapon_m24", "M24", "M24 栓动狙击步枪",
@@ -820,7 +820,7 @@ WEAPONS: list[dict[str, Any]] = [
         _h(3850, 520, 155, 1400, 34, 10600, 175, 7, 30, 34, 7, 10400, 4800, 9200, "tilting_smooth"),
         "rifle_wood", "blued_wood",
         recipe_barrel="mig:barrel_rifle_std", recipe_receiver="mig:receiver_stamped",
-        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:trigger_assembly", 1), ("minecraft:oak_planks", 2)],
+        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:trigger_assembly", 1), ("minecraft:oak_planks", 2), ("mi:steel_rod", 1)],
     ),
     _w(
         "weapon_m14_wood", "M14", "M14 自动步枪",
@@ -829,7 +829,7 @@ WEAPONS: list[dict[str, Any]] = [
         _h(4100, 920, 290, 2400, 52, 11800, 145, 9, 24, 32, 7, 10200, 7400, 10400, "battle_climb"),
         "rifle_wood", "parkerized_wood",
         recipe_mag="mig:mag_762x51_20", recipe_barrel="mig:barrel_rifle_std", recipe_receiver="mig:receiver_stamped",
-        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:trigger_assembly", 1), ("minecraft:oak_planks", 2)],
+        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:trigger_assembly", 1), ("minecraft:oak_planks", 2), ("mig:recoil_spring_heavy", 1)],
     ),
     _w(
         "weapon_l1a1_br", "L1A1", "L1A1 倾斜闭锁战斗步枪",
@@ -838,7 +838,7 @@ WEAPONS: list[dict[str, Any]] = [
         _h(4340, 740, 175, 1100, 44, 11000, 160, 9, 23, 30, 7, 10600, 5800, 10200, "long_tilting_br"),
         "battle_rifle", "parkerized",
         recipe_mag="mig:mag_762x51_20", recipe_barrel="mig:barrel_rifle_std", recipe_receiver="mig:receiver_stamped",
-        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:trigger_assembly", 1)],
+        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:trigger_assembly", 1), ("mi:steel_plate", 1)],
     ),
 
     # ==================== E. Assault Rifles, Battle Rifles & Carbines (14) ====================
@@ -858,16 +858,16 @@ WEAPONS: list[dict[str, Any]] = [
         _h(3400, 390, 145, 2200, 31, 10800, 192, 7, 21, 29, 7, 10400, 4600, 8600, "ak74_flat"),
         "ak_rifle", "matte_polymer",
         recipe_mag="mig:mag_545_30", recipe_barrel="mig:barrel_rifle_std", recipe_receiver="mig:receiver_stamped",
-        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:trigger_assembly", 1)],
+        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:trigger_assembly", 1), ("mi:steel_plate", 1)],
     ),
     _w(
         "weapon_aks74u", "AKS-74U", "AKS-74U 短管突击步枪",
         "r2", "mig:caliber_545x39", 207, "box_mag_long_stroke", False, ["semi", "auto"], 700,
-        ["dovetail"], 30, {"stovepipe": 8, "failure_to_feed": 7}, _SLOTS_RIFLE_FULL, 88, 395,
+        ["dovetail", "slot_rail"], 30, {"stovepipe": 8, "failure_to_feed": 7}, _SLOTS_RIFLE_FULL, 88, 395,
         _h(2700, 510, 245, 3200, 36, 11800, 200, 5, 19, 27, 6, 8800, 6200, 7400, "krink_bouncy"),
         "ak_short", "blued_wood",
         recipe_mag="mig:mag_545_30", recipe_barrel="mig:barrel_rifle_std", recipe_receiver="mig:receiver_stamped",
-        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:trigger_assembly", 1)],
+        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:trigger_assembly", 1), ("minecraft:oak_planks", 1)],
     ),
     _w(
         "weapon_g3a3_br", "G3A3", "G3A3 滚柱延迟战斗步枪",
@@ -876,7 +876,7 @@ WEAPONS: list[dict[str, Any]] = [
         _h(4400, 840, 205, 1800, 50, 12500, 152, 9, 24, 33, 8, 10200, 9800, 10400, "roller_br_heavy"),
         "battle_rifle", "od_parkerized",
         recipe_mag="mig:mag_762x51_20", recipe_barrel="mig:barrel_rifle_std", recipe_receiver="mig:receiver_stamped",
-        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:trigger_assembly", 1)],
+        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:trigger_assembly", 1), ("mig:recoil_spring_heavy", 1), ("mi:bolt", 2)],
     ),
     _w(
         "weapon_m4a1", "M4A1", "M4A1 卡宾枪",
@@ -895,7 +895,7 @@ WEAPONS: list[dict[str, Any]] = [
         _h(3400, 295, 95, 350, 25, 10400, 200, 8, 21, 29, 6, 10800, 11800, 9100, "rifle_di_flat", burst_count=3, burst_rpm=800),
         "ar_long", "matte_steel",
         recipe_mag="mig:mag_m4a1_30", recipe_barrel="mig:barrel_rifle_match", recipe_receiver="mig:receiver_precision",
-        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:polymer_furniture", 1)],
+        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:trigger_match", 1), ("mi:alloy_steel_rod", 1)],
         dossier="match_rifling",
     ),
     _w(
@@ -905,7 +905,7 @@ WEAPONS: list[dict[str, Any]] = [
         _h(2720, 415, 155, 850, 32, 11200, 220, 5, 18, 26, 5, 9100, 14800, 7400, "sbr_snappy"),
         "ar_short", "fde_polymer",
         recipe_mag="mig:mag_m4a1_30", recipe_barrel="mig:barrel_rifle_match", recipe_receiver="mig:receiver_precision",
-        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:polymer_furniture", 1)],
+        recipe_extra=[("mig:bolt_carrier_match", 1), ("mig:part_rail_mil_std_1913", 1), ("mig:polymer_furniture", 1)],
         dossier="match_rifling",
     ),
     _w(
@@ -915,7 +915,7 @@ WEAPONS: list[dict[str, Any]] = [
         _h(3600, 340, 110, 450, 28, 10600, 198, 7, 20, 27, 6, 10900, 6200, 8800, "piston_ar_clean"),
         "ar_rifle", "fde_polymer",
         recipe_mag="mig:mag_m4a1_30", recipe_barrel="mig:barrel_rifle_match", recipe_receiver="mig:receiver_precision",
-        recipe_extra=[("mig:bolt_carrier_match", 1), ("mig:polymer_furniture", 1)],
+        recipe_extra=[("mig:bolt_carrier_match", 1), ("mig:polymer_furniture", 1), ("mig:recoil_spring_heavy", 1)],
         dossier="match_rifling",
     ),
     _w(
@@ -925,7 +925,7 @@ WEAPONS: list[dict[str, Any]] = [
         _h(3600, 325, 115, 500, 27, 10500, 208, 6, 23, 32, 7, 10500, 6600, 7600, "bullpup_balanced"),
         "bullpup_rifle", "od_polymer",
         recipe_mag="mig:mag_m4a1_30", recipe_barrel="mig:barrel_rifle_match", recipe_receiver="mig:receiver_precision",
-        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:polymer_furniture", 1)],
+        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:trigger_assembly", 1), ("mi:polypropylene", 2)],
     ),
     _w(
         "weapon_g36c_k", "G36C-K", "G36C-K 紧凑聚合物卡宾枪",
@@ -934,12 +934,12 @@ WEAPONS: list[dict[str, Any]] = [
         _h(2820, 360, 130, 550, 29, 10700, 215, 5, 19, 26, 5, 8900, 7200, 7500, "polymer_agile", burst_count=2, burst_rpm=750),
         "ar_short", "matte_polymer",
         recipe_mag="mig:mag_m4a1_30", recipe_barrel="mig:barrel_rifle_match", recipe_receiver="mig:receiver_precision",
-        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:polymer_furniture", 1)],
+        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:recoil_spring_light", 1), ("mi:polyethylene", 2)],
     ),
     _w(
         "weapon_an94_hb", "AN-94", "AN-94 双发超射速突击步枪",
         "r3", "mig:caliber_545x39", 405, "box_mag_pulley_delayed", False, ["semi", "burst", "auto"], 600,
-        ["dovetail"], 30, {"stovepipe": 9, "double_feed": 10}, _SLOTS_RIFLE_FULL, 44, 515,
+        ["dovetail", "slot_rail"], 30, {"stovepipe": 9, "double_feed": 10}, _SLOTS_RIFLE_FULL, 44, 515,
         _h(3850, 370, 135, 1600, 28, 6000, 195, 7, 22, 30, 7, 9800, 14200, 9200, "hyper_burst", burst_count=2, burst_rpm=1800),
         "ak_rifle", "matte_polymer",
         recipe_mag="mig:mag_545_30", recipe_barrel="mig:barrel_rifle_match", recipe_receiver="mig:receiver_precision",
@@ -1002,7 +1002,7 @@ WEAPONS: list[dict[str, Any]] = [
         _h(5100, 720, 210, 1600, 42, 11200, 158, 11, 24, 32, 7, 11000, 7000, 11400, "chassis_heavy_dmr"),
         "dmr_ebr", "matte_steel",
         recipe_mag="mig:mag_m110_20", recipe_barrel="mig:barrel_rifle_match", recipe_receiver="mig:receiver_precision",
-        recipe_extra=[("mig:bolt_carrier_match", 1), ("mig:polymer_furniture", 1)],
+        recipe_extra=[("mig:bolt_carrier_match", 1), ("mig:recoil_spring_heavy", 1), ("mi:alloy_steel_plate", 1)],
         dossier="match_rifling",
     ),
     _w(
@@ -1021,7 +1021,7 @@ WEAPONS: list[dict[str, Any]] = [
         ["mil_std_1913"], 5, {"misfire": 4, "stovepipe": 4}, _SLOTS_RIFLE_FULL, 17, 740,
         _h(7500, 740, 100, 50, 37, 10100, 152, 12, 25, 32, 8, 11800, 3400, 12200, "bolt_surgical"),
         "sniper_bolt", "od_polymer",
-        recipe_barrel="mig:barrel_rifle_match", recipe_receiver="mig:receiver_precision",
+        recipe_mag="mig:mag_762x51_5", recipe_barrel="mig:barrel_rifle_match", recipe_receiver="mig:receiver_precision",
         recipe_extra=[("mig:trigger_match", 1), ("mig:polymer_furniture", 1), ("mi:alloy_steel_rod", 2)],
         dossier="match_rifling",
     ),
@@ -1069,7 +1069,7 @@ WEAPONS: list[dict[str, Any]] = [
     _w(
         "weapon_pkm_762r", "PKM", "PKM 通用机枪",
         "r3", "mig:caliber_762x54r", 605, "belt_box_gas_piston", True, ["auto"], 650,
-        ["dovetail"], 100, {"failure_to_feed": 6, "stovepipe": 5}, _SLOTS_LMG, 60, 810,
+        ["dovetail", "slot_rail"], 100, {"failure_to_feed": 6, "stovepipe": 5}, _SLOTS_LMG, 60, 810,
         _h(7500, 620, 230, 1800, 40, 11800, 138, 12, 42, 46, 9, 13500, 4800, 13000, "gpmg_agile_open"),
         "lmg_belt", "parkerized_wood",
         recipe_mag="mig:mag_762x54r_100", recipe_barrel="mig:barrel_rifle_match", recipe_receiver="mig:receiver_precision",
@@ -1105,7 +1105,7 @@ WEAPONS: list[dict[str, Any]] = [
         _h(12500, 2200, 290, 250, 96, 10400, 100, 17, 38, 46, 13, 12600, 4800, 19000, "amr_bullpup_bolt"),
         "amr_bullpup", "matte_steel",
         recipe_mag="mig:mag_127_5", recipe_barrel="mig:barrel_heavy_match", recipe_receiver="mig:receiver_anti_materiel",
-        recipe_extra=[("mig:trigger_match", 1), ("mig:part_muzzle_brake_127", 1)],
+        recipe_extra=[("mig:trigger_match", 1), ("mig:part_muzzle_brake_127", 1), ("mi:superalloy_plate", 1)],
         dossier="tungsten_penetrator",
     ),
     _w(
@@ -1115,7 +1115,7 @@ WEAPONS: list[dict[str, Any]] = [
         _h(10700, 2450, 320, 300, 104, 10400, 104, 15, 36, 44, 12, 11400, 4600, 17200, "amr_bolt_compact"),
         "amr_bullpup", "parkerized",
         recipe_mag="mig:mag_127_5", recipe_barrel="mig:barrel_heavy_match", recipe_receiver="mig:receiver_anti_materiel",
-        recipe_extra=[("mig:trigger_match", 1), ("mig:part_muzzle_brake_127", 1)],
+        recipe_extra=[("mig:trigger_match", 1), ("mig:part_muzzle_brake_127", 1), ("mi:titanium_sponge", 1)],
         dossier="tungsten_penetrator",
     ),
 ]
@@ -1233,7 +1233,7 @@ def _p(
     }
 
 
-# 61 Attachment Parts (19 original + 7 muzzles + 3 underbarrels + 4 stocks + 3 rail adapters + 25 mags)
+# 63 Attachment Parts (19 original + 7 muzzles + 3 underbarrels + 4 stocks + 3 rail adapters + 27 mags)
 PARTS: list[dict[str, Any]] = [
     # ---- Original 3 Rail standards ----
     _p("part_rail_mil_std_1913", "MIL-STD-1913 Rail", "MIL-STD-1913 战术导轨", "r2", "optic", "mil_std_1913", disp=9800),
@@ -1294,6 +1294,7 @@ PARTS: list[dict[str, Any]] = [
     _p("mag_556_60_drum", "5.56x45mm 60-Round Quad/Drum", "5.56x45mm 60发大容量弹鼓", "r3", "magazine", cals=["mig:caliber_556x45"], cap=60, ads=11400, sway=11200),
     _p("mag_556_100_belt", "5.56x45mm 100-Round Belt Box", "5.56x45mm 100发弹链箱", "r3", "magazine", cals=["mig:caliber_556x45"], cap=100),
     _p("mag_762x39_75_drum", "7.62x39mm 75-Round Drum", "7.62x39mm 75发弹鼓", "r3", "magazine", cals=["mig:caliber_762x39"], cap=75, ads=11600, sway=11400),
+    _p("mag_762x51_5", "7.62x51mm 5-Round Bolt-Action Magazine", "7.62x51mm 5发栓动弹匣", "r3", "magazine", cals=["mig:caliber_762x51"], cap=5),
     _p("mag_762x51_20", "7.62x51mm 20-Round Steel Magazine", "7.62x51mm 20发钢制弹匣", "r2", "magazine", cals=["mig:caliber_762x51"], cap=20),
     _p("mag_762x54r_10", "7.62x54mmR 10-Round Magazine", "7.62x54mmR 10发弹匣", "r2", "magazine", cals=["mig:caliber_762x54r"], cap=10),
     _p("mag_762x54r_100", "7.62x54mmR 100-Round Belt Box", "7.62x54mmR 100发弹链箱", "r3", "magazine", cals=["mig:caliber_762x54r"], cap=100),

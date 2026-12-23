@@ -1275,6 +1275,7 @@ def generate_recipes(data_dir: Path) -> None:
         ("mag_556_60_drum", [item_in("mi:alloy_steel_plate", 2), item_in("mig:polymer_furniture", 2)]),
         ("mag_556_100_belt", [item_in("mi:alloy_steel_plate", 2), item_in("mi:steel_plate", 1), item_in("mig:polymer_furniture", 1)]),
         ("mag_762x39_75_drum", [item_in("mi:alloy_steel_plate", 3), item_in("mi:steel_rod", 2)]),
+        ("mag_762x51_5", [item_in("mi:alloy_steel_plate", 1), item_in("mi:steel_rod", 1)]),
         ("mag_762x54r_100", [item_in("mi:alloy_steel_plate", 2), item_in("mi:steel_plate", 2), item_in("mi:bolt", 2)]),
         ("mag_57_20", [item_in("mig:polymer_furniture", 1), item_in("mi:polyethylene", 1)]),
         ("mag_57_50", [item_in("mig:polymer_furniture", 1), item_in("mi:polyethylene", 2), item_in("mi:alloy_steel_rod", 1)]),

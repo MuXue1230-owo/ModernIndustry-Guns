@@ -31,6 +31,12 @@
         "item": "minecraft:oak_planks"
       },
       "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "mi:steel_rod"
+      },
+      "count": 1
     }
   ],
   "item_outputs": [

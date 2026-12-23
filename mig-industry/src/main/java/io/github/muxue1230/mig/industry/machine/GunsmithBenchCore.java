@@ -5,6 +5,7 @@ import io.github.muxue1230.mig.api.component.ArmorPlateData;
 import io.github.muxue1230.mig.api.component.AttachmentsData;
 import io.github.muxue1230.mig.api.component.HiddenFaultData;
 import io.github.muxue1230.mig.api.component.InstalledServicePart;
+import io.github.muxue1230.mig.api.component.MagazineStateData;
 import io.github.muxue1230.mig.api.component.OpticStateData;
 import io.github.muxue1230.mig.api.component.ServicePartsData;
 import io.github.muxue1230.mig.api.component.WeaponStateData;
@@ -19,6 +20,7 @@ import io.github.muxue1230.mig.api.weapon.FaultType;
 import io.github.muxue1230.mig.api.weapon.WeaponFsmState;
 import io.github.muxue1230.mig.weapon.catalog.MigCanonicalCatalog;
 import io.github.muxue1230.mig.weapon.catalog.MigWeaponCatalogGenerated;
+import io.github.muxue1230.mig.weapon.mag.MagazineOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -235,15 +237,40 @@ public final class GunsmithBenchCore {
             return OperationResult.fail("adapter_in_use");
         }
 
+        MagazineStateData incomingMag = null;
+        MagazineStateData currentMag = null;
+        if (targetSlot == AttachmentSlot.MAGAZINE && part != null) {
+            incomingMag = storage.readMagazineState(partStack);
+            if (incomingMag == null) {
+                incomingMag = MagazineOps.createEmpty(weapon.caliberId(), Math.max(1, part.capacity()));
+            }
+            if (!MagazineOps.isCompatible(incomingMag, weapon)) {
+                return OperationResult.fail("incompatible_caliber_incompatible");
+            }
+            currentMag = storage.readMagazineState(weaponStack);
+        }
+
         ResourceLocation previousId = attachments.get(targetSlot);
-        if (previousId != null) {
+        boolean displacingImplicitMag = targetSlot == AttachmentSlot.MAGAZINE
+                && previousId == null
+                && currentMag != null
+                && !currentMag.isEmpty();
+        ResourceLocation returnedId = previousId != null
+                ? previousId
+                : (displacingImplicitMag ? defaultMagazineItemId(weapon, currentMag.capacity()) : null);
+        if (returnedId != null) {
             if (!container.getItem(SLOT_OUTPUT).isEmpty()) {
                 return OperationResult.fail("output_occupied");
             }
-            Optional<Item> prevItem = storage.findItem(previousId);
+            Optional<Item> prevItem = storage.findItem(returnedId);
             if (prevItem.isPresent()) {
                 ItemStack prevOut = new ItemStack(prevItem.get(), 1);
-                writePartMetaToStack(prevOut, attachments.meta(targetSlot));
+                if (previousId != null) {
+                    writePartMetaToStack(prevOut, attachments.meta(targetSlot));
+                }
+                if (targetSlot == AttachmentSlot.MAGAZINE && currentMag != null) {
+                    storage.writeMagazineState(prevOut, currentMag);
+                }
                 container.setItem(SLOT_OUTPUT, prevOut);
             }
         }
@@ -258,6 +285,9 @@ public final class GunsmithBenchCore {
         storage.writeAttachments(weaponStack, nextAttachments);
         if (optic != null) {
             storage.writeOpticState(weaponStack, new OpticStateData(0, optic.zeroMinM(), 5, false));
+        }
+        if (targetSlot == AttachmentSlot.MAGAZINE && incomingMag != null) {
+            storage.writeMagazineState(weaponStack, incomingMag);
         }
 
         partStack.shrink(1);
@@ -295,6 +325,15 @@ public final class GunsmithBenchCore {
         }
         ItemStack out = new ItemStack(item.get(), 1);
         writePartMetaToStack(out, attachments.meta(slot));
+        if (slot == AttachmentSlot.MAGAZINE) {
+            MagazineStateData currentMag = storage.readMagazineState(weaponStack);
+            if (currentMag != null) {
+                storage.writeMagazineState(out, currentMag);
+            }
+            if (weapon != null) {
+                storage.writeMagazineState(weaponStack, MagazineOps.createEmptyForWeapon(weapon));
+            }
+        }
         container.setItem(SLOT_OUTPUT, out);
         storage.writeAttachments(weaponStack, attachments.withSlot(slot, null));
         container.setChanged();
@@ -444,9 +483,10 @@ public final class GunsmithBenchCore {
         storage.writeServiceParts(weaponStack, serviceParts.withPart(slot, installed));
 
         if (slot == ServicePartSlot.BARREL) {
+            int incomingTemp01K = storage.readTemperature(partStack);
             WeaponStateData refreshed = new WeaponStateData(
                     state.fsmState(), state.fireMode(), state.chamberedAmmoId(),
-                    MigConstants.AMBIENT_TEMP_01K, newWear, 0,
+                    incomingTemp01K, newWear, 0,
                     state.boltLocked(), state.stateTimerTicks(), 0, FaultType.NONE, state.burstRemaining()
             );
             storage.writeWeaponState(weaponStack, refreshed);
@@ -655,6 +695,26 @@ public final class GunsmithBenchCore {
             MigCanonicalCatalog.ServicePartSpec sp = MigCanonicalCatalog.findServicePart(req.itemId()).orElse(null);
             if (sp != null && sp.slot() == slot) {
                 return req.itemId();
+            }
+        }
+        return null;
+    }
+
+    private @Nullable ResourceLocation defaultMagazineItemId(WeaponSpec weapon, int capacity) {
+        BenchRecipe recipe = WEAPON_RECIPES.get(weapon.id());
+        if (recipe != null) {
+            for (ItemReq req : recipe.inputs()) {
+                PartSpec p = MigCanonicalCatalog.findPart(req.itemId()).orElse(null);
+                if (p != null && p.slot() == AttachmentSlot.MAGAZINE && p.capacity() == capacity
+                        && p.compatibleCalibers().contains(weapon.caliberId())) {
+                    return req.itemId();
+                }
+            }
+        }
+        for (PartSpec p : MigCanonicalCatalog.allParts().values()) {
+            if (p.slot() == AttachmentSlot.MAGAZINE && p.capacity() == capacity
+                    && p.compatibleCalibers().contains(weapon.caliberId())) {
+                return p.id();
             }
         }
         return null;

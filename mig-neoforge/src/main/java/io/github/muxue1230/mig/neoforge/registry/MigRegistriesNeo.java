@@ -58,7 +58,7 @@ import java.util.function.Supplier;
 
 /**
  * Canonical NeoForge registry definitions for all 8 DataComponents, 7 Blocks, 4 BlockEntities,
- * 240 Items, 20 SoundEvents, 2 MenuTypes, and the {@code mig} CreativeModeTab.
+ * 241 Items, 20 SoundEvents, 2 MenuTypes, and the {@code mig} CreativeModeTab.
  */
 public final class MigRegistriesNeo {
     private MigRegistriesNeo() {}
@@ -246,7 +246,7 @@ public final class MigRegistriesNeo {
         for (ResourceLocation opticId : opticIds) {
             regOptic(opticId.getPath());
         }
-        // 62 Non-optic Parts (rails, adapters, muzzles, underbarrels, stocks, magazines/drums/belts)
+        // 63 Non-optic Parts (rails, adapters, muzzles, underbarrels, stocks, magazines/drums/belts)
         for (PartSpec part : MigCanonicalCatalog.allParts().values()) {
             if (opticIds.contains(part.id())) {
                 continue;

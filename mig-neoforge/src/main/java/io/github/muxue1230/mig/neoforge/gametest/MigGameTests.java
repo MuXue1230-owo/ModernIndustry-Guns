@@ -10,6 +10,8 @@ import io.github.muxue1230.mig.api.component.OpticStateData;
 import io.github.muxue1230.mig.api.component.ServicePartsData;
 import io.github.muxue1230.mig.api.component.WeaponStateData;
 import io.github.muxue1230.mig.api.network.C2SFirePacket;
+import io.github.muxue1230.mig.api.network.C2SMagOpPacket;
+import io.github.muxue1230.mig.api.network.C2SReloadPacket;
 import io.github.muxue1230.mig.api.spec.AttachmentSlot;
 import io.github.muxue1230.mig.api.spec.FireMode;
 import io.github.muxue1230.mig.api.spec.WeaponSpec;
@@ -21,10 +23,12 @@ import io.github.muxue1230.mig.industry.machine.MagLoaderCore;
 import io.github.muxue1230.mig.neoforge.blockentity.GunsmithBenchBlockEntity;
 import io.github.muxue1230.mig.neoforge.blockentity.MagLoaderBlockEntity;
 import io.github.muxue1230.mig.neoforge.registry.MigRegistriesNeo;
+import io.github.muxue1230.mig.neoforge.server.MigServerWeaponHandler;
 import io.github.muxue1230.mig.platform.MigPlatform;
 import io.github.muxue1230.mig.weapon.catalog.MigCanonicalCatalog;
 import io.github.muxue1230.mig.weapon.mag.MagazineOps;
 import io.github.muxue1230.mig.weapon.service.WeaponFireCoordinator;
+import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -32,6 +36,9 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import java.util.UUID;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
@@ -59,15 +66,16 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Live NeoForge GameTests verifying all 240 items, engineering bindings,
+ * Live NeoForge GameTests verifying all 241 items, engineering bindings,
  * modular attachments/adapters/service parts, weapon temperament/burst/suppression,
+ * live server handler persistence (hyper-burst, cook-off, mag sync),
  * and end-to-end {@code mig:ammo_assembly_line} + {@code mig:mag_loader} automation
  * against {@code modern-industry-neoforge-0.7.0.jar}.
  */
 @GameTestHolder(MigConstants.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class MigGameTests {
-    private static final int EXPECTED_MIG_ITEMS = 240;
+    private static final int EXPECTED_MIG_ITEMS = 241;
 
     @GameTest(template = "empty_9x9")
     public static void everyMigItemHasARecipe(GameTestHelper helper) {
@@ -478,6 +486,114 @@ public final class MigGameTests {
         int vssSoundBp = WeaponFireCoordinator.computeEffectiveSoundModBp(vss, MigCanonicalCatalog.AttachmentModifiers.IDENTITY);
         helper.assertTrue(vssSoundBp < WeaponFireCoordinator.SUPPRESSED_SOUND_THRESHOLD_BP,
                 "VSS-9x39 must be integrally suppressed out of the box, got soundModBp=" + vssSoundBp);
+
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty_9x9", timeoutTicks = 100)
+    public static void liveServerWeaponHandlerBurstCookOffAndMagSyncE2E(GameTestHelper helper) {
+        ServerPlayer shooter = FakePlayerFactory.get(
+                helper.getLevel(),
+                new GameProfile(UUID.randomUUID(), "mig_live_tester")
+        );
+        shooter.getInventory().clearContent();
+        shooter.setPos(helper.absolutePos(new BlockPos(4, 2, 4)).getCenter());
+
+        // 1. Live AN-94 hyper-burst persisted through MigServerWeaponHandler.handleFire -> tickPlayer
+        ResourceLocation anId = ResourceLocation.fromNamespaceAndPath("mig", "weapon_an94_hb");
+        ResourceLocation ammo545 = ResourceLocation.fromNamespaceAndPath("mig", "ammo_545x39_ps");
+        ItemStack an94 = new ItemStack(requireItem(anId.toString()), 1);
+        an94.set(MigRegistriesNeo.WEAPON_STATE.get(), new WeaponStateData(
+                WeaponFsmState.READY, FireMode.BURST, ammo545,
+                MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE
+        ));
+        an94.set(MigRegistriesNeo.MAGAZINE_STATE.get(),
+                MagazineOps.createFilled(MigCanonicalCatalog.CALIBER_545X39, 30, ammo545, 5));
+        shooter.setItemInHand(InteractionHand.MAIN_HAND, an94);
+
+        MigServerWeaponHandler.handleFire(shooter, new C2SFirePacket(1, 0, 0, 0, false));
+        WeaponStateData afterShot1 = an94.get(MigRegistriesNeo.WEAPON_STATE.get());
+        helper.assertTrue(afterShot1 != null && afterShot1.burstRemaining() == 1,
+                "Live handleFire on AN-94 BURST must persist burstRemaining=1 on server ItemStack, got: " + afterShot1);
+
+        MigServerWeaponHandler.tickPlayer(shooter);
+        WeaponStateData afterShot2 = an94.get(MigRegistriesNeo.WEAPON_STATE.get());
+        MagazineStateData anMagAfter = an94.get(MigRegistriesNeo.MAGAZINE_STATE.get());
+        helper.assertTrue(afterShot2 != null && afterShot2.burstRemaining() == 0,
+                "Live tickPlayer must consume burstRemaining to 0 after AN-94 shot 2, got: " + afterShot2);
+        helper.assertTrue(anMagAfter != null && anMagAfter.count() == 4,
+                "Live AN-94 hyper-burst must pop & fire round 2 (4 remaining in mag), got: " + anMagAfter);
+
+        // 2. Live reload from mounted 60-rd drum to 30-rd mag must update ATTACHMENTS.MAGAZINE (no drum dupe!)
+        shooter.getInventory().clearContent();
+        ItemStack m4 = new ItemStack(requireItem("mig:weapon_m4a1"), 1);
+        ResourceLocation drumId = ResourceLocation.fromNamespaceAndPath("mig", "mag_556_60_drum");
+        ResourceLocation mag30Id = MigCanonicalCatalog.PART_MAG_M4A1_30;
+        m4.set(MigRegistriesNeo.WEAPON_STATE.get(), new WeaponStateData(
+                WeaponFsmState.READY, FireMode.SEMI, MigCanonicalCatalog.AMMO_556_M855,
+                MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE
+        ));
+        m4.set(MigRegistriesNeo.ATTACHMENTS.get(), AttachmentsData.EMPTY.withSlot(AttachmentSlot.MAGAZINE, drumId));
+        m4.set(MigRegistriesNeo.MAGAZINE_STATE.get(),
+                MagazineOps.createFilled(MigCanonicalCatalog.CALIBER_556X45, 60, MigCanonicalCatalog.AMMO_556_M855, 10));
+        shooter.setItemInHand(InteractionHand.MAIN_HAND, m4);
+
+        ItemStack invMag30 = new ItemStack(requireItem(mag30Id.toString()), 1);
+        invMag30.set(MigRegistriesNeo.MAGAZINE_STATE.get(),
+                MagazineOps.createFilled(MigCanonicalCatalog.CALIBER_556X45, 30, MigCanonicalCatalog.AMMO_556_M855A1, 30));
+        shooter.getInventory().add(invMag30);
+
+        MigServerWeaponHandler.handleReload(shooter, new C2SReloadPacket(2, C2SReloadPacket.ReloadOp.TAC_RELOAD));
+        AttachmentsData m4Att = m4.get(MigRegistriesNeo.ATTACHMENTS.get());
+        helper.assertTrue(m4Att != null && mag30Id.equals(m4Att.get(AttachmentSlot.MAGAZINE)),
+                "Live reload must update ATTACHMENTS.MAGAZINE to inserted mag_m4a1_30 (anti-dupe), got: " + m4Att);
+        helper.assertTrue(containsItem(shooter.getInventory(), requireItem(drumId.toString())),
+                "Ejected 60-round drum must be returned to player inventory");
+
+        // 3. Live M40A5 magazine eject returns mig:mag_762x51_5 with all rounds intact
+        shooter.getInventory().clearContent();
+        ItemStack m40 = new ItemStack(requireItem("mig:weapon_m40a5_bolt"), 1);
+        MagazineStateData mag5 = MagazineOps.createFilled(MigCanonicalCatalog.CALIBER_762X51, 5, MigCanonicalCatalog.AMMO_762X51_M118, 4);
+        m40.set(MigRegistriesNeo.MAGAZINE_STATE.get(), mag5);
+        m40.set(MigRegistriesNeo.WEAPON_STATE.get(), WeaponStateData.DEFAULT);
+        shooter.setItemInHand(InteractionHand.MAIN_HAND, m40);
+
+        MigServerWeaponHandler.handleMagOp(shooter, new C2SMagOpPacket(3, C2SMagOpPacket.MagOp.EJECT_MAG));
+        Item expectedMag5 = requireItem("mig:mag_762x51_5");
+        ItemStack returnedMag5 = ItemStack.EMPTY;
+        for (int i = 0; i < shooter.getInventory().getContainerSize(); i++) {
+            ItemStack st = shooter.getInventory().getItem(i);
+            if (!st.isEmpty() && st.getItem() == expectedMag5) {
+                returnedMag5 = st;
+                break;
+            }
+        }
+        helper.assertTrue(!returnedMag5.isEmpty() && mag5.equals(returnedMag5.get(MigRegistriesNeo.MAGAZINE_STATE.get())),
+                "Ejecting M40A5 mag must return mig:mag_762x51_5 with all 4 rounds intact, got: " + returnedMag5);
+
+        // 4. Live closed-bolt cook-off persists cookOffTicks on server ItemStack and discharges
+        ItemStack hotM4 = new ItemStack(requireItem("mig:weapon_m4a1"), 1);
+        hotM4.set(MigRegistriesNeo.WEAPON_STATE.get(), new WeaponStateData(
+                WeaponFsmState.READY, FireMode.SEMI, MigCanonicalCatalog.AMMO_556_M855,
+                6_000, 0, 0, false, 0, 0, FaultType.NONE
+        ));
+        hotM4.set(MigRegistriesNeo.MAGAZINE_STATE.get(), MagazineOps.createEmpty(MigCanonicalCatalog.CALIBER_556X45, 30));
+        shooter.setItemInHand(InteractionHand.MAIN_HAND, hotM4);
+
+        MigServerWeaponHandler.tickPlayer(shooter);
+        WeaponStateData armed = hotM4.get(MigRegistriesNeo.WEAPON_STATE.get());
+        helper.assertTrue(armed != null && armed.cookOffTicks() > 0,
+                "Hot closed-bolt M4A1 must persist cookOffTicks > 0 on server ItemStack, got: " + armed);
+        boolean cookedOff = false;
+        for (int t = 0; t < 65; t++) {
+            MigServerWeaponHandler.tickPlayer(shooter);
+            WeaponStateData cur = hotM4.get(MigRegistriesNeo.WEAPON_STATE.get());
+            if (cur != null && !cur.hasChamberedRound()) {
+                cookedOff = true;
+                break;
+            }
+        }
+        helper.assertTrue(cookedOff, "Hot closed-bolt M4A1 must discharge chambered round via cook-off");
 
         helper.succeed();
     }

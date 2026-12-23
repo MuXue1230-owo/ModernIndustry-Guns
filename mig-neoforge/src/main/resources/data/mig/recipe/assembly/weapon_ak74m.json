@@ -28,6 +28,12 @@
     },
     {
       "ingredient": {
+        "item": "mi:steel_plate"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
         "item": "mig:mag_545_30"
       },
       "count": 1

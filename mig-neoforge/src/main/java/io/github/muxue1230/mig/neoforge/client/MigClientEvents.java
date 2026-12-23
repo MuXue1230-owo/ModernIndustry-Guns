@@ -65,23 +65,23 @@ public final class MigClientEvents {
         GunsmithBenchScreen(GunsmithBenchMenu menu, Inventory inv, Component title) {
             super(menu, inv, title);
             this.imageWidth = 176;
-            this.imageHeight = 202;
-            this.inventoryLabelY = 108;
+            this.imageHeight = 208;
+            this.inventoryLabelY = 114;
         }
 
         @Override
         protected void init() {
             super.init();
-            addBenchButton(84, 17, 29, 13, "Mount", GunsmithBenchMenu.BTN_MOUNT);
-            addBenchButton(115, 17, 29, 13, "Unmnt", GunsmithBenchMenu.BTN_UNMOUNT);
-            addBenchButton(84, 32, 29, 13, "Barrl", GunsmithBenchMenu.BTN_SWAP_BARREL);
-            addBenchButton(115, 32, 29, 13, "Repr", GunsmithBenchMenu.BTN_REPAIR);
-            addBenchButton(84, 47, 29, 13, "Clear", GunsmithBenchMenu.BTN_CLEAR_FAULT);
-            addBenchButton(115, 47, 29, 13, "Craft", GunsmithBenchMenu.BTN_ASSEMBLE);
-            addBenchButton(146, 47, 24, 13, "Part", GunsmithBenchMenu.BTN_SWAP_SERVICE_PART);
-            addBenchButton(84, 62, 29, 13, "Dossr", GunsmithBenchMenu.BTN_AUTHOR_DOSSIER);
-            addBenchButton(115, 62, 29, 13, "Plate", GunsmithBenchMenu.BTN_INSTALL_PLATE);
-            addBenchButton(146, 62, 24, 13, "-Plt", GunsmithBenchMenu.BTN_REMOVE_PLATE);
+            addBenchButton(84, 17, 29, 13, "Mnt", GunsmithBenchMenu.BTN_MOUNT);
+            addBenchButton(115, 17, 29, 13, "Unm", GunsmithBenchMenu.BTN_UNMOUNT);
+            addBenchButton(84, 32, 29, 13, "Brl", GunsmithBenchMenu.BTN_SWAP_BARREL);
+            addBenchButton(115, 32, 29, 13, "Rep", GunsmithBenchMenu.BTN_REPAIR);
+            addBenchButton(84, 47, 29, 13, "Clr", GunsmithBenchMenu.BTN_CLEAR_FAULT);
+            addBenchButton(115, 47, 29, 13, "Crf", GunsmithBenchMenu.BTN_ASSEMBLE);
+            addBenchButton(146, 47, 24, 13, "Prt", GunsmithBenchMenu.BTN_SWAP_SERVICE_PART);
+            addBenchButton(84, 62, 29, 13, "Dos", GunsmithBenchMenu.BTN_AUTHOR_DOSSIER);
+            addBenchButton(115, 62, 29, 13, "Plt", GunsmithBenchMenu.BTN_INSTALL_PLATE);
+            addBenchButton(146, 62, 24, 13, "-Pl", GunsmithBenchMenu.BTN_REMOVE_PLATE);
             // Per-slot unmount row
             addBenchButton(8, 77, 25, 13, "Opt", GunsmithBenchMenu.BTN_UNMOUNT_OPTIC);
             addBenchButton(35, 77, 25, 13, "Muz", GunsmithBenchMenu.BTN_UNMOUNT_MUZZLE);
@@ -123,13 +123,13 @@ public final class MigClientEvents {
             String diagText = !hasItem ? "Diag: --"
                     : (diag == FaultType.NONE ? "Diag: OK" : "Diag: " + diag.name());
             int diagColor = !hasItem ? 0xFF88909C : (diag == FaultType.NONE ? 0xFF60D080 : 0xFFE86050);
-            gg.drawString(font, diagText, 8, 66, diagColor, false);
+            gg.drawString(font, diagText, 8, 92, diagColor, false);
             if (hasItem) {
                 String wear = "B:" + fmtWear(menu.serviceWearPercent(ServicePartSlot.BARREL))
                         + " G:" + fmtWear(menu.serviceWearPercent(ServicePartSlot.BOLT_CARRIER))
                         + " T:" + fmtWear(menu.serviceWearPercent(ServicePartSlot.TRIGGER_GROUP))
                         + " S:" + fmtWear(menu.serviceWearPercent(ServicePartSlot.RECOIL_SPRING));
-                gg.drawString(font, wear, 8, 94, 0xFFAAB8CC, false);
+                gg.drawString(font, wear, 8, 102, 0xFFAAB8CC, false);
             }
         }
 

@@ -17,6 +17,7 @@
     "stovepipe": 9
   },
   "slots": [
+    "optic",
     "muzzle",
     "rail_adapter"
   ],

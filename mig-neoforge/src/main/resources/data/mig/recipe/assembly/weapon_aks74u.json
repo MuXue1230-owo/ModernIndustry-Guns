@@ -28,6 +28,12 @@
     },
     {
       "ingredient": {
+        "item": "minecraft:oak_planks"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
         "item": "mig:mag_545_30"
       },
       "count": 1

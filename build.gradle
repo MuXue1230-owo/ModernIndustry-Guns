@@ -1,0 +1,366 @@
+import org.apache.tools.ant.filters.FixCrLfFilter
+
+plugins {
+    id 'net.neoforged.moddev' version '2.0.149' apply false
+}
+
+def vanillaModules = [
+        'mig-api',
+        'mig-platform',
+        'mig-core',
+        'mig-ballistics',
+        'mig-weapon',
+        'mig-pose',
+        'mig-industry'
+]
+
+def allowedModuleDeps = [
+        'mig-api'       : [],
+        'mig-platform'  : ['mig-api'],
+        'mig-core'      : ['mig-api', 'mig-platform'],
+        'mig-ballistics': ['mig-api', 'mig-core'],
+        'mig-weapon'    : ['mig-api', 'mig-platform', 'mig-core', 'mig-ballistics'],
+        'mig-pose'      : ['mig-api', 'mig-platform', 'mig-core', 'mig-weapon'],
+        'mig-industry'  : ['mig-api', 'mig-platform', 'mig-core', 'mig-weapon']
+]
+
+subprojects {
+    apply plugin: 'java-library'
+    apply plugin: 'net.neoforged.moddev'
+
+    group = project.mod_group_id
+    version = project.mod_version
+
+    base {
+        archivesName = project.name
+    }
+
+    java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+    repositories {
+        mavenCentral()
+        exclusiveContent {
+            forRepository {
+                maven { url = uri('https://raw.githubusercontent.com/MuXue1230-owo/ModernIndustry/maven') }
+            }
+            filter {
+                includeModule 'io.github.muxue1230.mi', 'mi-api'
+            }
+        }
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+        options.release = 21
+        options.compilerArgs += ['-Xlint:deprecation', '-Xlint:unchecked']
+    }
+
+    dependencies {
+        compileOnly "io.github.muxue1230.mi:mi-api:${mi_api_version}"
+        testImplementation "io.github.muxue1230.mi:mi-api:${mi_api_version}"
+
+        testImplementation platform('org.junit:junit-bom:5.11.4')
+        testImplementation 'org.junit.jupiter:junit-jupiter'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+        testRuntimeOnly 'org.junit.platform:junit-platform-console'
+    }
+
+    tasks.named('test', Test) {
+        useJUnitPlatform()
+    }
+
+    tasks.register('unitTest', JavaExec) {
+        group = 'verification'
+        description = 'Runs all JUnit 5 tests in this module via ConsoleLauncher (Windows-safe) and writes XML reports'
+        dependsOn tasks.named('testClasses')
+        def classes = sourceSets.test.java.classesDirectory
+        def reports = layout.buildDirectory.dir('test-results/unitTest')
+        inputs.files(classes).skipWhenEmpty()
+        outputs.dir(reports)
+        javaLauncher = javaToolchains.launcherFor(java.toolchain)
+        classpath = sourceSets.test.runtimeClasspath
+        mainClass = 'org.junit.platform.console.ConsoleLauncher'
+        args 'execute', '--disable-banner', '--disable-ansi-colors', '--details=summary',
+                '--fail-if-no-tests', '--include-classname=.*',
+                '--config=junit.platform.output.capture.stdout=true',
+                '--config=junit.platform.output.capture.stderr=true',
+                "--scan-class-path=${classes.get().asFile}", "--reports-dir=${reports.get().asFile}"
+    }
+
+    if (project.name in vanillaModules) {
+        neoForge {
+            neoFormVersion = project.neoform_version
+            parchment {
+                mappingsVersion = project.parchment_mappings_version
+                minecraftVersion = project.parchment_minecraft_version
+            }
+            addModdingDependenciesTo(sourceSets.test)
+        }
+    }
+}
+
+// Strict unidirectional DAG wiring for the 7 Vanilla modules
+if (findProject(':mig-platform') != null) {
+    project(':mig-platform') {
+        dependencies {
+            api project(':mig-api')
+        }
+    }
+}
+
+if (findProject(':mig-core') != null) {
+    project(':mig-core') {
+        dependencies {
+            api project(':mig-api')
+            api project(':mig-platform')
+        }
+    }
+}
+
+if (findProject(':mig-ballistics') != null) {
+    project(':mig-ballistics') {
+        dependencies {
+            api project(':mig-api')
+            api project(':mig-core')
+        }
+    }
+}
+
+if (findProject(':mig-weapon') != null) {
+    project(':mig-weapon') {
+        dependencies {
+            api project(':mig-api')
+            api project(':mig-platform')
+            api project(':mig-core')
+            api project(':mig-ballistics')
+        }
+    }
+}
+
+if (findProject(':mig-pose') != null) {
+    project(':mig-pose') {
+        dependencies {
+            api project(':mig-api')
+            api project(':mig-platform')
+            api project(':mig-core')
+            api project(':mig-weapon')
+        }
+    }
+}
+
+if (findProject(':mig-industry') != null) {
+    project(':mig-industry') {
+        dependencies {
+            api project(':mig-api')
+            api project(':mig-platform')
+            api project(':mig-core')
+            api project(':mig-weapon')
+        }
+    }
+}
+
+if (findProject(':mig-neoforge') != null) {
+    project(':mig-neoforge') {
+        def activeVanilla = vanillaModules.findAll { rootProject.findProject(":${it}") != null }
+
+        base {
+            archivesName = 'modern-industry-guns-neoforge'
+        }
+
+        neoForge {
+            version = project.neo_version
+
+            parchment {
+                mappingsVersion = project.parchment_mappings_version
+                minecraftVersion = project.parchment_minecraft_version
+            }
+
+            runs {
+                client {
+                    client()
+                    systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+                }
+                server {
+                    server()
+                    programArgument '--nogui'
+                    systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+                }
+                gameTestServer {
+                    type = 'gameTestServer'
+                    gameDirectory = layout.buildDirectory.dir('gametest-server')
+                    systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+                }
+                configureEach {
+                    systemProperty 'forge.logging.markers', 'REGISTRIES'
+                    logLevel = org.slf4j.event.Level.INFO
+                }
+            }
+
+            addModdingDependenciesTo(sourceSets.test)
+
+            mods {
+                "${mod_id}" {
+                    sourceSet sourceSets.main
+                    activeVanilla.each { m -> sourceSet rootProject.project(":${m}").sourceSets.main }
+                }
+            }
+        }
+
+        dependencies {
+            activeVanilla.each { m -> implementation rootProject.project(":${m}") }
+
+            def miCoreJar = rootProject.file('libs/modern-industry-neoforge-0.7.0.jar')
+            if (miCoreJar.isFile()) {
+                runtimeOnly files(miCoreJar)
+            }
+        }
+
+        def generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+            def templatesDir = file('src/main/templates')
+            onlyIf { templatesDir.exists() }
+            def replaceProperties = [
+                    minecraft_version      : minecraft_version,
+                    minecraft_version_range: minecraft_version_range,
+                    neo_version            : neo_version,
+                    loader_version_range   : loader_version_range,
+                    mod_id                 : mod_id,
+                    mod_name               : mod_name,
+                    mod_license            : mod_license,
+                    mod_version            : mod_version,
+                    mi_version_range       : mi_version_range
+            ]
+            inputs.properties replaceProperties
+            expand replaceProperties
+            from templatesDir
+            into 'build/generated/sources/modMetadata'
+        }
+        sourceSets.main.resources.srcDir generateModMetadata
+        neoForge.ideSyncTask generateModMetadata
+
+        tasks.named('jar', Jar) {
+            includeEmptyDirs = false
+            preserveFileTimestamps = false
+            reproducibleFileOrder = true
+            def textResources = ['**/*.json', '**/*.mcmeta', '**/*.txt', '**/*.toml', 'META-INF/services/*']
+            inputs.property('lfResources', textResources)
+            filteringCharset = 'UTF-8'
+            filesMatching(textResources) {
+                filter([eol: FixCrLfFilter.CrLf.newInstance('lf'), fixlast: false], FixCrLfFilter)
+            }
+            activeVanilla.each { m ->
+                from(rootProject.project(":${m}").sourceSets.main.output)
+            }
+            duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+            exclude 'io/github/muxue1230/mig/neoforge/gametest/**'
+
+            doLast {
+                def jarFile = archiveFile.get().asFile
+                def violations = []
+                zipTree(jarFile).visit { details ->
+                    if (!details.directory) {
+                        def p = details.relativePath.pathString
+                        if (p.startsWith('io/github/muxue1230/mi/')) {
+                            violations << "Embedded mi-api/MI class/resource: ${p}"
+                        }
+                        if (p.startsWith('io/github/muxue1230/mig/neoforge/gametest/')) {
+                            violations << "Leaked gametest class/resource: ${p}"
+                        }
+                    }
+                }
+                if (!violations.isEmpty()) {
+                    throw new GradleException("Distribution JAR boundary check failed:\n" + violations.join('\n'))
+                }
+            }
+        }
+
+        def resetGameTestWorld = tasks.register('resetGameTestWorld', Delete) {
+            delete layout.buildDirectory.dir('gametest-server/world')
+        }
+        tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+            dependsOn resetGameTestWorld
+        }
+    }
+}
+
+tasks.register('checkModuleBoundaries') {
+    group = 'verification'
+    description = 'Verifies Vanilla modules have zero loader imports, zero MI internal imports, and adhere to the unidirectional DAG'
+    def activeVanilla = vanillaModules.findAll { findProject(":${it}") != null }
+    activeVanilla.each { m ->
+        dependsOn project(":${m}").tasks.named('compileJava')
+    }
+    doLast {
+        def errors = []
+        def bannedSourcePatterns = [
+                'net.neoforged.',
+                'net.fabricmc.',
+                'io.github.muxue1230.mi.core',
+                'io.github.muxue1230.mi.platform',
+                'io.github.muxue1230.mi.process',
+                'io.github.muxue1230.mi.multiblock',
+                'io.github.muxue1230.mi.machines',
+                'io.github.muxue1230.mi.logistics',
+                'io.github.muxue1230.mi.material',
+                'io.github.muxue1230.mi.energy',
+                'io.github.muxue1230.mi.plc'
+        ]
+        def bannedBytecodeTokens = [
+                'net/neoforged/',
+                'net/fabricmc/',
+                'io/github/muxue1230/mi/core/',
+                'io/github/muxue1230/mi/platform/',
+                'io/github/muxue1230/mi/process/',
+                'io/github/muxue1230/mi/multiblock/',
+                'io/github/muxue1230/mi/machines/',
+                'io/github/muxue1230/mi/logistics/',
+                'io/github/muxue1230/mi/material/',
+                'io/github/muxue1230/mi/energy/',
+                'io/github/muxue1230/mi/plc/'
+        ]
+
+        activeVanilla.each { modName ->
+            def p = project(":${modName}")
+            def allowed = allowedModuleDeps[modName] as Set
+
+            ['api', 'implementation', 'compileOnly'].each { cfgName ->
+                def cfg = p.configurations.findByName(cfgName)
+                if (cfg != null) {
+                    cfg.dependencies.withType(ProjectDependency).each { dep ->
+                        def targetName = dep.name
+                        if (!(targetName in allowed)) {
+                            errors << "[DAG] ${modName} (${cfgName}) depends on forbidden module '${targetName}' (allowed: ${allowed})"
+                        }
+                    }
+                }
+            }
+
+            def srcDir = p.file('src/main/java')
+            if (srcDir.exists()) {
+                p.fileTree(dir: srcDir, include: '**/*.java').each { f ->
+                    def text = f.getText('UTF-8')
+                    bannedSourcePatterns.each { pat ->
+                        if (text.contains(pat)) {
+                            errors << "[SOURCE] ${modName}/${p.relativePath(f)} references forbidden '${pat}'"
+                        }
+                    }
+                }
+            }
+
+            def clsDir = p.layout.buildDirectory.dir('classes/java/main').get().asFile
+            if (clsDir.exists()) {
+                p.fileTree(dir: clsDir, include: '**/*.class').each { cf ->
+                    def bytesStr = new String(cf.bytes, 'ISO-8859-1')
+                    bannedBytecodeTokens.each { tok ->
+                        if (bytesStr.contains(tok)) {
+                            errors << "[BYTECODE] ${modName}/${p.relativePath(cf)} references forbidden '${tok}'"
+                        }
+                    }
+                }
+            }
+        }
+
+        if (!errors.isEmpty()) {
+            throw new GradleException("Module boundary check failed:\n" + errors.join('\n'))
+        }
+    }
+}

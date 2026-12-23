@@ -1,0 +1,49 @@
+{
+  "id": "mig:weapon_vss_9x39",
+  "display_name": "MI-ARSENAL VSS-9x39",
+  "tier": "r3",
+  "caliber": "mig:caliber_9x39",
+  "barrel_mm": 200,
+  "feed_action": "box_mag_long_stroke",
+  "open_bolt": false,
+  "fire_modes": [
+    "semi",
+    "auto"
+  ],
+  "rpm": 800,
+  "rail_standards": [
+    "dovetail"
+  ],
+  "capacity": 10,
+  "base_faults_per_10k": {
+    "stovepipe": 6,
+    "failure_to_feed": 6
+  },
+  "slots": [
+    "optic",
+    "magazine",
+    "rail_adapter"
+  ],
+  "base_dispersion_001_mrad": 32,
+  "thermal_mass_j_per_k": 420,
+  "handling": {
+    "mass_mg": 2600000,
+    "recoil_pitch_001_mrad": 290,
+    "recoil_yaw_001_mrad": 95,
+    "recoil_bias_bp": 700,
+    "recoil_kick_z_mm": 22,
+    "first_shot_recoil_bp": 10400,
+    "recovery_omega_x10": 210,
+    "ads_time_ticks": 6,
+    "tac_reload_ticks": 20,
+    "dry_reload_ticks": 28,
+    "chamber_ticks": 6,
+    "heat_dissipation_bp": 7800,
+    "fouling_sensitivity_bp": 12200,
+    "base_sound_mod_bp": 4200,
+    "burst_count": 0,
+    "burst_rpm": 0,
+    "ergonomic_sway_bp": 7600,
+    "temperament_tag": "subsonic_whisper"
+  }
+}

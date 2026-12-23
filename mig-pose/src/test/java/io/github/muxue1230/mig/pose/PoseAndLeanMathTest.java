@@ -489,4 +489,34 @@ class PoseAndLeanMathTest {
             PoseTrackLoader.applySnapshot(PoseTrackLoader.Snapshot.EMPTY);
         }
     }
+
+    @Test
+    void springFrequenciesErgonomicSwayAndPoseArchetypesDifferByWeapon() {
+        SpringDamper6D spring = new SpringDamper6D(12.0f, 12.0f);
+        spring.setFrequencies(24.0f, 28.0f);
+        assertEquals(24.0f, spring.omegaPos(), 1e-4f);
+        assertEquals(28.0f, spring.omegaRot(), 1e-4f);
+
+        WeaponSpec m9 = MigCanonicalCatalog.requireWeapon(MigCanonicalCatalog.WEAPON_M9);
+        WeaponSpec m107 = MigCanonicalCatalog.requireWeapon(MigCanonicalCatalog.WEAPON_M107);
+        WeaponSpec k54 = MigCanonicalCatalog.requireWeapon(MigCanonicalCatalog.WEAPON_K54_9);
+        WeaponSpec m870 = MigCanonicalCatalog.requireWeapon(MigCanonicalCatalog.WEAPON_M870);
+        WeaponSpec m40 = MigCanonicalCatalog.requireWeapon(ResourceLocation.fromNamespaceAndPath("mig", "weapon_m40a5_bolt"));
+        WeaponSpec m4a1 = MigCanonicalCatalog.requireWeapon(MigCanonicalCatalog.WEAPON_M4A1);
+
+        assertEquals(ResourceLocation.fromNamespaceAndPath("mig", "default_pistol"), PoseTrackLoader.archetypeForWeapon(m9));
+        assertEquals(ResourceLocation.fromNamespaceAndPath("mig", "default_smg"), PoseTrackLoader.archetypeForWeapon(k54));
+        assertEquals(ResourceLocation.fromNamespaceAndPath("mig", "default_shotgun"), PoseTrackLoader.archetypeForWeapon(m870));
+        assertEquals(ResourceLocation.fromNamespaceAndPath("mig", "default_sniper"), PoseTrackLoader.archetypeForWeapon(m40));
+        assertEquals(ResourceLocation.fromNamespaceAndPath("mig", "default_heavy"), PoseTrackLoader.archetypeForWeapon(m107));
+        assertEquals(ResourceLocation.fromNamespaceAndPath("mig", "default_rifle"), PoseTrackLoader.archetypeForWeapon(m4a1));
+
+        LeanKinematics.LeanPose noLean = AdsSolver.solveLeanFromWallDistance(0L, 1_620_000L, 0L, 0, 0, 2_000_000L);
+        AdsSolver.AdsResult pistolAds = AdsSolver.solve(AdsSolver.AdsInput.of(m9, null, OpticStateData.DEFAULT, noLean, 1.0f, 70.0f, false));
+        AdsSolver.AdsResult amrAds = AdsSolver.solve(AdsSolver.AdsInput.of(m107, null, OpticStateData.DEFAULT, noLean, 1.0f, 70.0f, false));
+        assertTrue(amrAds.swayScale() > pistolAds.swayScale(), "Heavy anti-materiel rifle must sway more than pistol");
+
+        AdsSolver.AdsResult gripped = AdsSolver.solve(AdsSolver.AdsInput.of(m107, null, OpticStateData.DEFAULT, noLean, 1.0f, 70.0f, false), 8_500);
+        assertTrue(gripped.swayScale() < amrAds.swayScale(), "Sway-reducing attachment must lower AdsSolver swayScale");
+    }
 }

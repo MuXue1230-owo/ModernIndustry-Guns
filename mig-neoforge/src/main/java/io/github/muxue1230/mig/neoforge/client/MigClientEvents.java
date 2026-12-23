@@ -1,6 +1,7 @@
 package io.github.muxue1230.mig.neoforge.client;
 
 import io.github.muxue1230.mig.api.MigConstants;
+import io.github.muxue1230.mig.api.spec.ServicePartSlot;
 import io.github.muxue1230.mig.api.weapon.FaultType;
 import io.github.muxue1230.mig.neoforge.menu.GunsmithBenchMenu;
 import io.github.muxue1230.mig.neoforge.menu.MagLoaderMenu;
@@ -64,8 +65,8 @@ public final class MigClientEvents {
         GunsmithBenchScreen(GunsmithBenchMenu menu, Inventory inv, Component title) {
             super(menu, inv, title);
             this.imageWidth = 176;
-            this.imageHeight = 186;
-            this.inventoryLabelY = 92;
+            this.imageHeight = 202;
+            this.inventoryLabelY = 108;
         }
 
         @Override
@@ -77,9 +78,17 @@ public final class MigClientEvents {
             addBenchButton(115, 32, 29, 13, "Repr", GunsmithBenchMenu.BTN_REPAIR);
             addBenchButton(84, 47, 29, 13, "Clear", GunsmithBenchMenu.BTN_CLEAR_FAULT);
             addBenchButton(115, 47, 29, 13, "Craft", GunsmithBenchMenu.BTN_ASSEMBLE);
+            addBenchButton(146, 47, 24, 13, "Part", GunsmithBenchMenu.BTN_SWAP_SERVICE_PART);
             addBenchButton(84, 62, 29, 13, "Dossr", GunsmithBenchMenu.BTN_AUTHOR_DOSSIER);
             addBenchButton(115, 62, 29, 13, "Plate", GunsmithBenchMenu.BTN_INSTALL_PLATE);
             addBenchButton(146, 62, 24, 13, "-Plt", GunsmithBenchMenu.BTN_REMOVE_PLATE);
+            // Per-slot unmount row
+            addBenchButton(8, 77, 25, 13, "Opt", GunsmithBenchMenu.BTN_UNMOUNT_OPTIC);
+            addBenchButton(35, 77, 25, 13, "Muz", GunsmithBenchMenu.BTN_UNMOUNT_MUZZLE);
+            addBenchButton(62, 77, 25, 13, "Und", GunsmithBenchMenu.BTN_UNMOUNT_UNDERBARREL);
+            addBenchButton(89, 77, 25, 13, "Mag", GunsmithBenchMenu.BTN_UNMOUNT_MAGAZINE);
+            addBenchButton(116, 77, 25, 13, "Stk", GunsmithBenchMenu.BTN_UNMOUNT_STOCK);
+            addBenchButton(143, 77, 25, 13, "Adp", GunsmithBenchMenu.BTN_UNMOUNT_ADAPTER);
         }
 
         private void addBenchButton(int relX, int relY, int w, int h, String label, int buttonId) {
@@ -114,7 +123,18 @@ public final class MigClientEvents {
             String diagText = !hasItem ? "Diag: --"
                     : (diag == FaultType.NONE ? "Diag: OK" : "Diag: " + diag.name());
             int diagColor = !hasItem ? 0xFF88909C : (diag == FaultType.NONE ? 0xFF60D080 : 0xFFE86050);
-            gg.drawString(font, diagText, 8, 79, diagColor, false);
+            gg.drawString(font, diagText, 8, 66, diagColor, false);
+            if (hasItem) {
+                String wear = "B:" + fmtWear(menu.serviceWearPercent(ServicePartSlot.BARREL))
+                        + " G:" + fmtWear(menu.serviceWearPercent(ServicePartSlot.BOLT_CARRIER))
+                        + " T:" + fmtWear(menu.serviceWearPercent(ServicePartSlot.TRIGGER_GROUP))
+                        + " S:" + fmtWear(menu.serviceWearPercent(ServicePartSlot.RECOIL_SPRING));
+                gg.drawString(font, wear, 8, 94, 0xFFAAB8CC, false);
+            }
+        }
+
+        private static String fmtWear(int pct) {
+            return pct < 0 ? "--" : (pct + "%");
         }
 
         @Override

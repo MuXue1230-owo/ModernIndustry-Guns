@@ -22,8 +22,30 @@
     "optic",
     "muzzle",
     "underbarrel",
-    "magazine"
+    "magazine",
+    "stock",
+    "rail_adapter"
   ],
   "base_dispersion_001_mrad": 28,
-  "thermal_mass_j_per_k": 1150
+  "thermal_mass_j_per_k": 1150,
+  "handling": {
+    "mass_mg": 13500000,
+    "recoil_pitch_001_mrad": 1850,
+    "recoil_yaw_001_mrad": 310,
+    "recoil_bias_bp": 400,
+    "recoil_kick_z_mm": 88,
+    "first_shot_recoil_bp": 10800,
+    "recovery_omega_x10": 105,
+    "ads_time_ticks": 16,
+    "tac_reload_ticks": 36,
+    "dry_reload_ticks": 44,
+    "chamber_ticks": 11,
+    "heat_dissipation_bp": 11800,
+    "fouling_sensitivity_bp": 7200,
+    "base_sound_mod_bp": 10000,
+    "burst_count": 0,
+    "burst_rpm": 0,
+    "ergonomic_sway_bp": 18500,
+    "temperament_tag": "amr_short_recoil"
+  }
 }

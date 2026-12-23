@@ -1,6 +1,7 @@
 package io.github.muxue1230.mig.neoforge.item;
 
 import io.github.muxue1230.mig.api.MigConstants;
+import io.github.muxue1230.mig.api.component.AttachmentsData;
 import io.github.muxue1230.mig.api.component.WeaponStateData;
 import io.github.muxue1230.mig.api.spec.CaliberSpec;
 import io.github.muxue1230.mig.api.spec.WeaponSpec;
@@ -14,10 +15,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Firearm item backed by {@code mig:weapon_state}, {@code mig:attachments}, {@code mig:optic_state},
- * {@code mig:magazine_state}, and server-only {@code mig:hidden_faults}.
+ * {@code mig:magazine_state}, {@code mig:service_parts}, and server-only {@code mig:hidden_faults}.
  * <p>
  * Strictly obeys the zero-text fault rule: client tooltips NEVER display fault names.
  */
@@ -61,16 +63,24 @@ public class MigWeaponItem extends Item {
                     .orElse(spec.caliberId().getPath());
             tooltip.add(Component.literal(spec.tier().name() + " | " + caliberName + " | " + spec.rpm() + " RPM")
                     .withStyle(ChatFormatting.GRAY));
+            String massKg = String.format(Locale.ROOT, "%.2f kg", spec.handling().massMg() / 1_000_000.0);
+            String extra = spec.handling().isIntegrallySuppressed() ? " | Int.Sup" : "";
+            tooltip.add(Component.literal(massKg + " | " + spec.barrelMm() + " mm | "
+                    + spec.handling().temperamentTag() + extra).withStyle(ChatFormatting.AQUA));
         }
         WeaponStateData state = stack.getOrDefault(MigRegistriesNeo.WEAPON_STATE.get(), WeaponStateData.DEFAULT);
+        AttachmentsData attach = stack.getOrDefault(MigRegistriesNeo.ATTACHMENTS.get(), AttachmentsData.EMPTY);
         int tempC = (state.barrelTemp01K() - MigConstants.ZERO_CELSIUS_01K) / 10;
+        int wearPct = state.barrelWearBp() / 100;
         var mag = stack.get(MigRegistriesNeo.MAGAZINE_STATE.get());
         int magRounds = mag != null ? mag.count() : 0;
         int magCap = mag != null ? mag.capacity() : (spec != null ? spec.capacity() : 0);
         tooltip.add(Component.literal(
                 state.fireMode().name() + " | Mag: " + magRounds + "/" + magCap
-                        + " | Chamber: " + (state.hasChamberedRound() ? "1" : "0")
+                        + " | Ch: " + (state.hasChamberedRound() ? "1" : "0")
                         + " | " + tempC + "°C"
+                        + " | Att: " + attach.attachedParts().size()
+                        + (wearPct > 0 ? " | Wear: " + wearPct + "%" : "")
         ).withStyle(ChatFormatting.DARK_GRAY));
     }
 }

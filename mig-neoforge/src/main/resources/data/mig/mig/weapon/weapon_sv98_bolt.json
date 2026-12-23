@@ -1,0 +1,51 @@
+{
+  "id": "mig:weapon_sv98_bolt",
+  "display_name": "MI-ARSENAL SV-98",
+  "tier": "r3",
+  "caliber": "mig:caliber_762x54r",
+  "barrel_mm": 650,
+  "feed_action": "box_mag_bolt",
+  "open_bolt": false,
+  "fire_modes": [
+    "bolt"
+  ],
+  "rpm": 34,
+  "rail_standards": [
+    "mil_std_1913"
+  ],
+  "capacity": 10,
+  "base_faults_per_10k": {
+    "misfire": 4,
+    "stovepipe": 4
+  },
+  "slots": [
+    "optic",
+    "muzzle",
+    "underbarrel",
+    "magazine",
+    "stock",
+    "rail_adapter"
+  ],
+  "base_dispersion_001_mrad": 19,
+  "thermal_mass_j_per_k": 710,
+  "handling": {
+    "mass_mg": 5800000,
+    "recoil_pitch_001_mrad": 860,
+    "recoil_yaw_001_mrad": 115,
+    "recoil_bias_bp": 100,
+    "recoil_kick_z_mm": 42,
+    "first_shot_recoil_bp": 10200,
+    "recovery_omega_x10": 148,
+    "ads_time_ticks": 11,
+    "tac_reload_ticks": 26,
+    "dry_reload_ticks": 33,
+    "chamber_ticks": 9,
+    "heat_dissipation_bp": 11600,
+    "fouling_sensitivity_bp": 3800,
+    "base_sound_mod_bp": 10000,
+    "burst_count": 0,
+    "burst_rpm": 0,
+    "ergonomic_sway_bp": 11600,
+    "temperament_tag": "bolt_target_heavy"
+  }
+}

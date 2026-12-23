@@ -6,11 +6,17 @@
   "rail_standard": "none",
   "compatible_calibers": [
     "mig:caliber_762x39",
-    "mig:caliber_762x51"
+    "mig:caliber_762x51",
+    "mig:caliber_762x54r"
   ],
   "dispersion_mod_bp": 9800,
   "recoil_mod_bp": 7800,
   "velocity_mod_bp": 10000,
   "sound_mod_bp": 11500,
-  "capacity": 0
+  "capacity": 0,
+  "ads_speed_mod_bp": 10000,
+  "sway_mod_bp": 10000,
+  "heat_mod_bp": 9500,
+  "provides_rail": "none",
+  "tactical_device": false
 }

@@ -15,8 +15,8 @@ public final class SpringDamper6D {
     public static final float DEFAULT_OMEGA_POS = 18.0f;
     public static final float DEFAULT_OMEGA_ROT = 22.0f;
 
-    private final float omegaPos;
-    private final float omegaRot;
+    private float omegaPos;
+    private float omegaRot;
 
     private final float[] pos = new float[6];
     private final float[] vel = new float[6];
@@ -36,6 +36,20 @@ public final class SpringDamper6D {
 
     public float omegaPos() { return omegaPos; }
     public float omegaRot() { return omegaRot; }
+
+    /**
+     * Dynamically adjusts spring angular frequencies (recovery stiffness) when switching firearms.
+     */
+    public void setFrequencies(float omegaPosRadPerSec, float omegaRotRadPerSec) {
+        float safePos = Math.max(1.0f, omegaPosRadPerSec);
+        float safeRot = Math.max(1.0f, omegaRotRadPerSec);
+        if (Math.abs(safePos - this.omegaPos) > 1e-3f) {
+            this.omegaPos = safePos;
+        }
+        if (Math.abs(safeRot - this.omegaRot) > 1e-3f) {
+            this.omegaRot = safeRot;
+        }
+    }
 
     public void setTarget(Transform6D targetTransform) {
         Objects.requireNonNull(targetTransform, "targetTransform");

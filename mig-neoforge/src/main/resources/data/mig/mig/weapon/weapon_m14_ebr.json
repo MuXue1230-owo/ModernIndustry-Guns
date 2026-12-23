@@ -1,0 +1,53 @@
+{
+  "id": "mig:weapon_m14_ebr",
+  "display_name": "MI-ARSENAL M14-EBR",
+  "tier": "r3",
+  "caliber": "mig:caliber_762x51",
+  "barrel_mm": 457,
+  "feed_action": "box_mag_long_stroke",
+  "open_bolt": false,
+  "fire_modes": [
+    "semi",
+    "auto"
+  ],
+  "rpm": 700,
+  "rail_standards": [
+    "mil_std_1913",
+    "slot_rail"
+  ],
+  "capacity": 20,
+  "base_faults_per_10k": {
+    "stovepipe": 6,
+    "failure_to_feed": 6
+  },
+  "slots": [
+    "optic",
+    "muzzle",
+    "underbarrel",
+    "magazine",
+    "stock",
+    "rail_adapter"
+  ],
+  "base_dispersion_001_mrad": 32,
+  "thermal_mass_j_per_k": 620,
+  "handling": {
+    "mass_mg": 5100000,
+    "recoil_pitch_001_mrad": 720,
+    "recoil_yaw_001_mrad": 210,
+    "recoil_bias_bp": 1600,
+    "recoil_kick_z_mm": 42,
+    "first_shot_recoil_bp": 11200,
+    "recovery_omega_x10": 158,
+    "ads_time_ticks": 11,
+    "tac_reload_ticks": 24,
+    "dry_reload_ticks": 32,
+    "chamber_ticks": 7,
+    "heat_dissipation_bp": 11000,
+    "fouling_sensitivity_bp": 7000,
+    "base_sound_mod_bp": 10000,
+    "burst_count": 0,
+    "burst_rpm": 0,
+    "ergonomic_sway_bp": 11400,
+    "temperament_tag": "chassis_heavy_dmr"
+  }
+}

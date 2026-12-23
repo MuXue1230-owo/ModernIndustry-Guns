@@ -1,0 +1,45 @@
+{
+  "id": "mig:weapon_m91_30",
+  "display_name": "MI-ARSENAL M91/30",
+  "tier": "r1",
+  "caliber": "mig:caliber_762x54r",
+  "barrel_mm": 730,
+  "feed_action": "internal_box_bolt",
+  "open_bolt": false,
+  "fire_modes": [
+    "bolt"
+  ],
+  "rpm": 28,
+  "rail_standards": [],
+  "capacity": 5,
+  "base_faults_per_10k": {
+    "misfire": 7,
+    "stovepipe": 9
+  },
+  "slots": [
+    "muzzle",
+    "rail_adapter"
+  ],
+  "base_dispersion_001_mrad": 44,
+  "thermal_mass_j_per_k": 590,
+  "handling": {
+    "mass_mg": 4000000,
+    "recoil_pitch_001_mrad": 1180,
+    "recoil_yaw_001_mrad": 210,
+    "recoil_bias_bp": 500,
+    "recoil_kick_z_mm": 60,
+    "first_shot_recoil_bp": 10400,
+    "recovery_omega_x10": 125,
+    "ads_time_ticks": 9,
+    "tac_reload_ticks": 36,
+    "dry_reload_ticks": 40,
+    "chamber_ticks": 11,
+    "heat_dissipation_bp": 10400,
+    "fouling_sensitivity_bp": 3800,
+    "base_sound_mod_bp": 10000,
+    "burst_count": 0,
+    "burst_rpm": 0,
+    "ergonomic_sway_bp": 10500,
+    "temperament_tag": "vintage_heavy_bolt"
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "type": "mi:process",
+  "process": "mig:ammo_assembly",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "mig:casing_45acp"
+      },
+      "count": 4
+    },
+    {
+      "ingredient": {
+        "item": "mig:proj_fmj_jacketed"
+      },
+      "count": 4
+    },
+    {
+      "ingredient": {
+        "item": "mig:progressive_propellant"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mig:primer_boxer"
+      },
+      "count": 4
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mig:ammo_45acp_jhp",
+        "count": 4
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 80,
+  "energy": {
+    "medium": "mi:electric",
+    "power": 12000
+  }
+}

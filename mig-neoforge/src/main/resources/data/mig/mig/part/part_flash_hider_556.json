@@ -5,11 +5,17 @@
   "slot": "muzzle",
   "rail_standard": "none",
   "compatible_calibers": [
-    "mig:caliber_556x45"
+    "mig:caliber_556x45",
+    "mig:caliber_545x39"
   ],
   "dispersion_mod_bp": 9400,
   "recoil_mod_bp": 9200,
   "velocity_mod_bp": 10000,
   "sound_mod_bp": 9800,
-  "capacity": 0
+  "capacity": 0,
+  "ads_speed_mod_bp": 10000,
+  "sway_mod_bp": 10000,
+  "heat_mod_bp": 10000,
+  "provides_rail": "none",
+  "tactical_device": false
 }

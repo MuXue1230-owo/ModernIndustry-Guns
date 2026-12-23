@@ -1,0 +1,19 @@
+{
+  "id": "mig:ammo_762x54r_7n13",
+  "tier": "r4",
+  "caliber": "mig:caliber_762x54r",
+  "proj_mass_mg": 9500,
+  "prop_mass_mg": 3200,
+  "ref_barrel_mm": 620,
+  "ref_velocity_mm_s": 845000,
+  "chamber_pressure_pa": 395000000,
+  "bc_milli": 415,
+  "rha_ref_um": 21200,
+  "pellets": 1,
+  "expansion_bp": 8500,
+  "wear_bp": 15000,
+  "fouling_bp": 10500,
+  "frag_threshold_mm_s": 0,
+  "tracer": false,
+  "black_powder": false
+}

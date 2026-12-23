@@ -1,0 +1,44 @@
+{
+  "id": "mig:weapon_s686_db",
+  "display_name": "MI-ARSENAL S686-DB",
+  "tier": "r1",
+  "caliber": "mig:caliber_12ga",
+  "barrel_mm": 710,
+  "feed_action": "break_action",
+  "open_bolt": false,
+  "fire_modes": [
+    "semi"
+  ],
+  "rpm": 260,
+  "rail_standards": [],
+  "capacity": 2,
+  "base_faults_per_10k": {
+    "misfire": 6
+  },
+  "slots": [
+    "muzzle",
+    "rail_adapter"
+  ],
+  "base_dispersion_001_mrad": 95,
+  "thermal_mass_j_per_k": 560,
+  "handling": {
+    "mass_mg": 3200000,
+    "recoil_pitch_001_mrad": 1450,
+    "recoil_yaw_001_mrad": 220,
+    "recoil_bias_bp": 200,
+    "recoil_kick_z_mm": 68,
+    "first_shot_recoil_bp": 10500,
+    "recovery_omega_x10": 130,
+    "ads_time_ticks": 7,
+    "tac_reload_ticks": 18,
+    "dry_reload_ticks": 22,
+    "chamber_ticks": 5,
+    "heat_dissipation_bp": 11800,
+    "fouling_sensitivity_bp": 2000,
+    "base_sound_mod_bp": 10000,
+    "burst_count": 0,
+    "burst_rpm": 0,
+    "ergonomic_sway_bp": 8800,
+    "temperament_tag": "break_action_choked"
+  }
+}

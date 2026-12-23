@@ -1,0 +1,18 @@
+{
+  "id": "mig:part_adapter_slot_1913",
+  "display_name": "MI-ARSENAL Slot-to-1913 Rail Adapter",
+  "tier": "r2",
+  "slot": "rail_adapter",
+  "rail_standard": "slot_rail",
+  "compatible_calibers": [],
+  "dispersion_mod_bp": 9900,
+  "recoil_mod_bp": 10000,
+  "velocity_mod_bp": 10000,
+  "sound_mod_bp": 10000,
+  "capacity": 0,
+  "ads_speed_mod_bp": 10200,
+  "sway_mod_bp": 10000,
+  "heat_mod_bp": 10000,
+  "provides_rail": "mil_std_1913",
+  "tactical_device": false
+}

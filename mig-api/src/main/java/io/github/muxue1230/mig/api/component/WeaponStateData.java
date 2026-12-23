@@ -23,7 +23,8 @@ public record WeaponStateData(
         boolean boltLocked,
         int stateTimerTicks,
         int cookOffTicks,
-        FaultType diagnosticFaultTag
+        FaultType diagnosticFaultTag,
+        int burstRemaining
 ) {
     public static final WeaponStateData DEFAULT = new WeaponStateData(
             WeaponFsmState.IDLE,
@@ -35,8 +36,26 @@ public record WeaponStateData(
             false,
             0,
             0,
-            FaultType.NONE
+            FaultType.NONE,
+            0
     );
+
+    /** Backwards-compatible 10-arg constructor defaulting {@code burstRemaining = 0}. */
+    public WeaponStateData(
+            WeaponFsmState fsmState,
+            FireMode fireMode,
+            @Nullable ResourceLocation chamberedAmmoId,
+            int barrelTemp01K,
+            int barrelWearBp,
+            int foulingBp,
+            boolean boltLocked,
+            int stateTimerTicks,
+            int cookOffTicks,
+            FaultType diagnosticFaultTag
+    ) {
+        this(fsmState, fireMode, chamberedAmmoId, barrelTemp01K, barrelWearBp, foulingBp,
+                boltLocked, stateTimerTicks, cookOffTicks, diagnosticFaultTag, 0);
+    }
 
     public WeaponStateData {
         Objects.requireNonNull(fsmState, "fsmState");
@@ -47,6 +66,7 @@ public record WeaponStateData(
         if (foulingBp < 0) foulingBp = 0;
         if (stateTimerTicks < 0) stateTimerTicks = 0;
         if (cookOffTicks < 0) cookOffTicks = 0;
+        if (burstRemaining < 0) burstRemaining = 0;
     }
 
     public boolean hasChamberedRound() {
@@ -54,7 +74,7 @@ public record WeaponStateData(
     }
 
     /**
-     * Returns a network-safe copy with all hidden fault tags and server cook-off timers redacted.
+     * Returns a network-safe copy with all hidden fault tags, server cook-off timers, and burst state redacted.
      */
     public WeaponStateData sanitizedForSync() {
         return new WeaponStateData(
@@ -67,7 +87,8 @@ public record WeaponStateData(
                 boltLocked,
                 stateTimerTicks,
                 0,
-                FaultType.NONE
+                FaultType.NONE,
+                0
         );
     }
 }

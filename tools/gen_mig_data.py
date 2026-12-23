@@ -203,7 +203,7 @@ def generate_engineering(data_dir: Path) -> None:
         else:
             buckets["barrel_std"].append(w["id"])
     for a in cat.AMMOS:
-        if a["id"] in ("ammo_762x51_m993", "ammo_127_m903", "ammo_127_m8_api"):
+        if a["id"] in ("ammo_762x51_m993", "ammo_127_m903", "ammo_127_m8_api", "ammo_762x54r_7n13", "ammo_338lm_ap"):
             buckets["tungsten_carbide"].append(a["id"])
         elif a["black_powder"]:
             buckets["lead_proj"].append(a["id"])
@@ -215,11 +215,11 @@ def generate_engineering(data_dir: Path) -> None:
         else:
             buckets["optic_glass"].append(o["id"])
     for p in cat.PARTS:
-        if p["slot"] == "underbarrel" and p["id"] == "part_tactical_light":
+        if p["id"] in ("part_tactical_light", "part_laser_designator"):
             buckets["electronic_instrument"].append(p["id"])
         elif p["tier"] in ("r3", "r4") and p["slot"] == "muzzle":
             buckets["barrel_heavy" if p["tier"] == "r4" else "barrel_match"].append(p["id"])
-        elif p["slot"] == "magazine" and p["tier"] == "r3":
+        elif p["slot"] in ("magazine", "stock") and p["tier"] == "r3":
             buckets["polymer_composite"].append(p["id"])
         else:
             buckets["heavy_steel"].append(p["id"])
@@ -501,6 +501,11 @@ def generate_mig_specs(data_dir: Path) -> None:
                 "velocity_mod_bp": o["velocity_mod_bp"],
                 "sound_mod_bp": o["sound_mod_bp"],
                 "capacity": 0,
+                "ads_speed_mod_bp": o.get("ads_speed_mod_bp", 10000),
+                "sway_mod_bp": o.get("sway_mod_bp", 10000),
+                "heat_mod_bp": o.get("heat_mod_bp", 10000),
+                "provides_rail": "none",
+                "tactical_device": False,
                 "magnification_steps_bp": o["magnification_steps_bp"],
                 "eye_relief_um": o["eye_relief_um"],
                 "thermal": o["thermal"],
@@ -525,6 +530,11 @@ def generate_mig_specs(data_dir: Path) -> None:
                 "velocity_mod_bp": p["velocity_mod_bp"],
                 "sound_mod_bp": p["sound_mod_bp"],
                 "capacity": p["capacity"],
+                "ads_speed_mod_bp": p.get("ads_speed_mod_bp", 10000),
+                "sway_mod_bp": p.get("sway_mod_bp", 10000),
+                "heat_mod_bp": p.get("heat_mod_bp", 10000),
+                "provides_rail": p.get("provides_rail", "none"),
+                "tactical_device": p.get("tactical_device", False),
             },
         )
 
@@ -547,6 +557,7 @@ def generate_mig_specs(data_dir: Path) -> None:
                 "slots": w["slots"],
                 "base_dispersion_001_mrad": w["base_dispersion_001_mrad"],
                 "thermal_mass_j_per_k": w["thermal_mass_j_per_k"],
+                "handling": w["handling"],
             },
         )
 
@@ -925,10 +936,16 @@ def generate_recipes(data_dir: Path) -> None:
         ("casing_357", [item_in("mi:brass_plate", 1)], 6),
         ("hull_12ga", [item_in("mi:brass_plate", 1), item_in("minecraft:paper", 2)], 4),
         ("casing_762x51", [item_in("mi:brass_plate", 1)], 4),
+        ("casing_45acp", [item_in("mi:brass_plate", 1), item_in("mi:copper_plate", 1)], 6),
+        ("casing_762x54r", [item_in("mi:brass_plate", 1), item_in("mi:steel_plate", 1)], 4),
         ("casing_9x19", [item_in("mi:brass_plate", 1), item_in("minecraft:blaze_powder", 1)], 8),
         ("casing_762x39", [item_in("mi:brass_plate", 1), item_in("mi:steel_plate", 1), item_in("minecraft:blaze_powder", 1)], 8),
+        ("casing_545x39", [item_in("mi:brass_plate", 1), item_in("mi:steel_plate", 1), item_in("minecraft:glowstone_dust", 1)], 8),
         ("casing_556x45", [item_in("mi:brass_plate", 1), item_in("mi:alloy_steel_rod", 1), item_in("mi:polyethylene", 1)], 8),
+        ("casing_57x28", [item_in("mi:brass_plate", 1), item_in("mi:alloy_steel_rod", 1), item_in("mi:polypropylene", 1)], 8),
+        ("casing_9x39", [item_in("mi:brass_plate", 1), item_in("mi:alloy_steel_plate", 1), item_in("mi:polyethylene", 1)], 6),
         ("casing_127x99", [item_in("mi:brass_plate", 2), item_in("minecraft:ender_pearl", 1)], 2),
+        ("casing_338lm", [item_in("mi:brass_plate", 2), item_in("mi:titanium_sponge", 1), item_in("minecraft:ender_pearl", 1)], 3),
     ]
     for cid, ins, cnt in casings:
         write_json(
@@ -1122,8 +1139,25 @@ def generate_recipes(data_dir: Path) -> None:
             conditions={"capabilities": {"mi:operation/milling": 2}},
         ),
     )
+    write_json(
+        rec / "rifling" / "barrel_magnum_match.json",
+        process_recipe(
+            "mig:rifling",
+            [
+                item_in("mig:barrel_blank_heavy", 1),
+                item_in("mi:alloy_steel_rod", 1),
+                dossier_ing("match_rifling", consumed=False),
+                dossier_ing("tungsten_penetrator", consumed=False),
+            ],
+            [item_out("mig:barrel_magnum_match", 1)],
+            280,
+            8000,
+            fluid_inputs=[fluid_in("mi:cutting_fluid", 50)],
+            conditions={"capabilities": {"mi:operation/milling": 2}},
+        ),
+    )
 
-    # Receivers, BCG & Trigger
+    # Receivers, BCG, Trigger & Recoil Springs (replaceable service parts)
     write_json(
         rec / "forging" / "trigger_assembly.json",
         process_recipe(
@@ -1142,6 +1176,11 @@ def generate_recipes(data_dir: Path) -> None:
         ("receiver_pistol", [item_in("mi:steel_plate", 2), item_in("minecraft:blaze_powder", 1)]),
         ("receiver_stamped", [item_in("mi:steel_plate", 2), item_in("mi:bolt", 4), item_in("minecraft:blaze_powder", 1)]),
         ("bolt_carrier_group", [item_in("mi:steel_rod", 2), item_in("mi:bolt", 2), item_in("minecraft:blaze_powder", 1)]),
+        ("bolt_carrier_match", [item_in("mi:alloy_steel_rod", 2), item_in("mi:carbide_tool", 1), item_in("mi:bolt", 2)]),
+        ("trigger_match", [item_in("mi:alloy_steel_plate", 1), item_in("mi:carbide_tool", 1), item_in("mi:bolt", 2)]),
+        ("recoil_spring_std", [item_in("mi:steel_rod", 1), item_in("mi:steel_plate", 1)]),
+        ("recoil_spring_heavy", [item_in("mi:steel_rod", 2), item_in("minecraft:blaze_powder", 1)]),
+        ("recoil_spring_light", [item_in("mi:alloy_steel_rod", 1), item_in("mi:polypropylene", 1)]),
         ("receiver_precision", [item_in("mi:alloy_steel_plate", 2), item_in("mi:carbide_tool", 1)]),
         ("receiver_anti_materiel", [item_in("mi:superalloy_plate", 3), item_in("mi:titanium_sponge", 2), item_in("minecraft:ender_pearl", 1)]),
     ]:
@@ -1162,26 +1201,89 @@ def generate_recipes(data_dir: Path) -> None:
     )
 
     # ---- 6. Parts, Optics & Armor Plates ----
+    # R1 detachable mags strictly use mi:fastening + consumed: true so mi:hand_assembly_bench can craft them!
     for pid, ins in [
+        ("mag_45acp_7", [item_in("mi:steel_plate", 1, True), item_in("mi:steel_rod", 1, True)]),
+        ("mag_45acp_30", [item_in("mi:steel_plate", 2, True), item_in("mi:steel_rod", 1, True)]),
+    ]:
+        write_json(
+            rec / "assembly" / f"{pid}.json",
+            process_recipe(
+                "mi:assembly",
+                ins,
+                [item_out(f"mig:{pid}", 1)],
+                60,
+                4000,
+                medium="mi:electric",
+                operations=[{"operation": "mi:fastening", "duration": 60}],
+            ),
+        )
+
+    for pid, ins in [
+        # Rails & adapters (R2)
         ("part_rail_mil_std_1913", [item_in("mi:steel_plate", 1), item_in("mi:bolt", 2), item_in("minecraft:glowstone_dust", 1)]),
         ("part_rail_slot_rail", [item_in("mi:steel_plate", 1), item_in("minecraft:glowstone_dust", 1)]),
         ("part_rail_dovetail", [item_in("mi:steel_plate", 1), item_in("mi:steel_rod", 1), item_in("minecraft:glowstone_dust", 1)]),
+        ("part_adapter_dovetail_1913", [item_in("mi:steel_plate", 1), item_in("mi:bolt", 4), item_in("minecraft:glowstone_dust", 1)]),
+        ("part_adapter_clamp_1913", [item_in("mi:steel_plate", 1), item_in("mi:steel_rod", 1), item_in("minecraft:blaze_powder", 1)]),
+        ("part_adapter_slot_1913", [item_in("mi:steel_plate", 1), item_in("mi:bolt", 2), item_in("minecraft:blaze_powder", 1)]),
+        # Muzzles (R2/R3/R4)
         ("part_muzzle_brake_762", [item_in("mi:steel_rod", 1), item_in("minecraft:blaze_powder", 1)]),
-        ("part_folding_bipod", [item_in("mi:steel_rod", 2), item_in("mi:bolt", 2), item_in("minecraft:blaze_powder", 1)]),
-        ("part_vertical_foregrip", [item_in("mi:steel_rod", 1), item_in("mi:synthetic_rubber", 1), item_in("minecraft:blaze_powder", 1)]),
+        ("part_compensator_pistol", [item_in("mi:steel_rod", 1), item_in("minecraft:glowstone_dust", 1)]),
+        ("part_muzzle_brake_545", [item_in("mi:steel_rod", 1), item_in("mi:steel_plate", 1), item_in("minecraft:glowstone_dust", 1)]),
+        ("part_choke_12ga_full", [item_in("mi:steel_pipe", 1), item_in("minecraft:blaze_powder", 1)]),
         ("part_flash_hider_556", [item_in("mi:alloy_steel_rod", 1)]),
+        ("part_muzzle_brake_556", [item_in("mi:alloy_steel_rod", 1), item_in("mi:alloy_steel_plate", 1)]),
         ("part_suppressor_9mm", [item_in("mi:steel_pipe", 1), item_in("mi:polypropylene", 1), item_in("mi:alloy_steel_plate", 1)]),
         ("part_suppressor_rifle", [item_in("mi:alloy_steel_plate", 2), item_in("mi:polypropylene", 1)]),
-        ("part_tactical_light", [item_in("mi:polyethylene", 1), item_in("mi:silicon_wafer", 1), item_in("mi:control_board", 1), item_in("mi:quartz_lens", 1)]),
+        ("part_suppressor_12ga", [item_in("mi:alloy_steel_plate", 2), item_in("mi:steel_pipe", 1), item_in("mi:polypropylene", 1)]),
         ("part_muzzle_brake_127", [item_in("mi:superalloy_plate", 2), item_in("mi:tungsten_carbide_dust", 1), item_in("minecraft:ender_pearl", 1)]),
+        ("part_muzzle_brake_338", [item_in("mi:superalloy_plate", 2), item_in("mi:titanium_sponge", 1), item_in("minecraft:ender_pearl", 1)]),
+        ("part_suppressor_338", [item_in("mi:superalloy_plate", 2), item_in("mi:polypropylene", 2), item_in("minecraft:ender_pearl", 1)]),
+        # Underbarrels & Stocks (R2/R3)
+        ("part_folding_bipod", [item_in("mi:steel_rod", 2), item_in("mi:bolt", 2), item_in("minecraft:blaze_powder", 1)]),
+        ("part_vertical_foregrip", [item_in("mi:steel_rod", 1), item_in("mi:synthetic_rubber", 1), item_in("minecraft:blaze_powder", 1)]),
+        ("part_angled_foregrip", [item_in("mi:steel_plate", 1), item_in("mi:synthetic_rubber", 1), item_in("minecraft:glowstone_dust", 1)]),
+        ("part_tactical_light", [item_in("mi:polyethylene", 1), item_in("mi:silicon_wafer", 1), item_in("mi:control_board", 1), item_in("mi:quartz_lens", 1)]),
+        ("part_laser_designator", [item_in("mi:polyethylene", 1), item_in("mi:silicon_wafer", 1), item_in("mi:quartz_lens", 2), item_in("mi:copper_wire", 2)]),
+        ("part_heavy_bipod", [item_in("mi:alloy_steel_rod", 2), item_in("mi:alloy_steel_plate", 1), item_in("mi:bolt", 4)]),
+        ("part_stock_collapsible", [item_in("mi:steel_rod", 1), item_in("mi:steel_plate", 1), item_in("minecraft:blaze_powder", 1)]),
+        ("part_stock_skeleton", [item_in("mi:steel_rod", 2), item_in("minecraft:glowstone_dust", 1)]),
+        ("part_stock_recoil_pad", [item_in("mi:steel_plate", 2), item_in("mi:synthetic_rubber", 1), item_in("minecraft:blaze_powder", 1)]),
+        ("part_stock_precision", [item_in("mig:polymer_furniture", 1), item_in("mi:alloy_steel_rod", 1), item_in("mi:bolt", 2)]),
+        # Magazines (R2/R3/R4)
         ("mag_m9_15", [item_in("mi:steel_plate", 1), item_in("mi:steel_rod", 1), item_in("minecraft:glowstone_dust", 1)]),
         ("mag_k54_9_30", [item_in("mi:steel_plate", 2), item_in("mi:steel_rod", 1), item_in("minecraft:glowstone_dust", 1)]),
         ("mag_akm_30", [item_in("mi:steel_plate", 2), item_in("mi:bolt", 2), item_in("minecraft:glowstone_dust", 1)]),
+        ("mag_9x19_8", [item_in("mi:steel_plate", 1), item_in("minecraft:glowstone_dust", 1)]),
+        ("mag_9x19_13", [item_in("mi:steel_plate", 1), item_in("minecraft:blaze_powder", 1)]),
+        ("mag_9x19_16", [item_in("mi:steel_plate", 1), item_in("mi:bolt", 1), item_in("minecraft:glowstone_dust", 1)]),
+        ("mag_9x19_32", [item_in("mi:steel_plate", 2), item_in("minecraft:blaze_powder", 1)]),
+        ("mag_9x19_35", [item_in("mi:steel_plate", 2), item_in("mi:bolt", 2), item_in("minecraft:blaze_powder", 1)]),
+        ("mag_545_30", [item_in("mi:steel_plate", 2), item_in("mi:steel_rod", 1), item_in("minecraft:blaze_powder", 1)]),
+        ("mag_762x51_20", [item_in("mi:steel_plate", 2), item_in("mi:steel_rod", 1), item_in("minecraft:glowstone_dust", 1)]),
+        ("mag_762x54r_10", [item_in("mi:steel_plate", 1), item_in("mi:steel_rod", 1), item_in("minecraft:blaze_powder", 1)]),
         ("mag_m17_17", [item_in("mig:polymer_furniture", 1), item_in("mi:steel_rod", 1)]),
         ("mag_m4a1_30", [item_in("mig:polymer_furniture", 1), item_in("mi:alloy_steel_plate", 1)]),
         ("mag_m110_20", [item_in("mi:alloy_steel_plate", 2), item_in("mi:steel_rod", 1)]),
         ("mag_m240b_100", [item_in("mi:alloy_steel_plate", 2), item_in("mi:steel_plate", 2), item_in("mig:polymer_furniture", 1)]),
+        ("mag_45acp_12", [item_in("mig:polymer_furniture", 1), item_in("mi:alloy_steel_plate", 1)]),
+        ("mag_45acp_25", [item_in("mig:polymer_furniture", 1), item_in("mi:alloy_steel_rod", 1)]),
+        ("mag_9x19_20", [item_in("mi:alloy_steel_plate", 1), item_in("mi:steel_rod", 1)]),
+        ("mag_9x19_50_drum", [item_in("mi:alloy_steel_plate", 2), item_in("mig:polymer_furniture", 1), item_in("mi:steel_rod", 2)]),
+        ("mag_545_45", [item_in("mig:polymer_furniture", 1), item_in("mi:alloy_steel_plate", 1), item_in("mi:bolt", 2)]),
+        ("mag_556_60_drum", [item_in("mi:alloy_steel_plate", 2), item_in("mig:polymer_furniture", 2)]),
+        ("mag_556_100_belt", [item_in("mi:alloy_steel_plate", 2), item_in("mi:steel_plate", 1), item_in("mig:polymer_furniture", 1)]),
+        ("mag_762x39_75_drum", [item_in("mi:alloy_steel_plate", 3), item_in("mi:steel_rod", 2)]),
+        ("mag_762x54r_100", [item_in("mi:alloy_steel_plate", 2), item_in("mi:steel_plate", 2), item_in("mi:bolt", 2)]),
+        ("mag_57_20", [item_in("mig:polymer_furniture", 1), item_in("mi:polyethylene", 1)]),
+        ("mag_57_50", [item_in("mig:polymer_furniture", 1), item_in("mi:polyethylene", 2), item_in("mi:alloy_steel_rod", 1)]),
+        ("mag_9x39_10", [item_in("mi:alloy_steel_plate", 1), item_in("mi:polyethylene", 1)]),
+        ("mag_9x39_20", [item_in("mi:alloy_steel_plate", 2), item_in("mi:polyethylene", 1)]),
+        ("mag_12ga_8", [item_in("mig:polymer_furniture", 1), item_in("mi:alloy_steel_plate", 1), item_in("mi:steel_plate", 1)]),
         ("mag_m107_10", [item_in("mi:superalloy_plate", 2), item_in("mi:titanium_sponge", 1), item_in("minecraft:ender_pearl", 1)]),
+        ("mag_338lm_5", [item_in("mi:superalloy_plate", 1), item_in("mi:titanium_sponge", 1), item_in("minecraft:ender_pearl", 1)]),
+        ("mag_127_5", [item_in("mi:superalloy_plate", 1), item_in("mi:tungsten_carbide_dust", 1), item_in("minecraft:ender_pearl", 1)]),
     ]:
         write_json(
             rec / "assembly" / f"{pid}.json",
@@ -1195,13 +1297,17 @@ def generate_recipes(data_dir: Path) -> None:
             ),
         )
 
-    # Optics (6)
+    # Optics (10)
     optic_recipes = [
         ("optic_m68_cco", [item_in("mi:quartz_lens", 1), item_in("mi:alloy_steel_plate", 1), item_in("mi:polyethylene", 1), item_in("mi:control_board", 1), item_in("mig:part_rail_mil_std_1913", 1)]),
         ("optic_su231", [item_in("mi:quartz_lens", 2), item_in("mi:silicon_wafer", 1), item_in("mi:control_board", 1), item_in("mig:part_rail_mil_std_1913", 1)]),
         ("optic_prism_4x32", [item_in("mi:quartz_lens", 2), item_in("mi:alloy_steel_plate", 1), item_in("mig:part_rail_mil_std_1913", 1)]),
         ("optic_lpvo_1_8x24", [item_in("mi:quartz_lens", 3), item_in("mi:alloy_steel_plate", 2), item_in("mi:silicon_wafer", 1), item_in("mig:part_rail_mil_std_1913", 1)]),
+        ("optic_rmr_mini", [item_in("mi:quartz_lens", 1), item_in("mi:silicon_wafer", 1), item_in("mi:alloy_steel_plate", 1)]),
+        ("optic_pk01_1x", [item_in("mi:quartz_lens", 1), item_in("mi:control_board", 1), item_in("mig:part_rail_dovetail", 1)]),
+        ("optic_pso1_4x24", [item_in("mi:quartz_lens", 2), item_in("mi:steel_plate", 1), item_in("mig:part_rail_dovetail", 1)]),
         ("optic_sniper_10x42", [item_in("mi:quartz_lens", 4), item_in("mi:superalloy_plate", 1), item_in("minecraft:ender_pearl", 1), dossier_ing("composite_armor_optics", consumed=False)]),
+        ("optic_vudu_5_25x56", [item_in("mi:quartz_lens", 5), item_in("mi:superalloy_plate", 2), item_in("minecraft:ender_pearl", 1), dossier_ing("composite_armor_optics", consumed=False)]),
         ("optic_pas13", [item_in("mig:ir_bolometer_core", 1), item_in("mi:polyethylene", 2), item_in("mi:advanced_control_board", 1), dossier_ing("composite_armor_optics", consumed=False)]),
     ]
     for oid, ins in optic_recipes:
@@ -1243,121 +1349,32 @@ def generate_recipes(data_dir: Path) -> None:
             ),
         )
 
-    # ---- 7. All 11 Firearms ----
-    # R1 weapons: strictly mi:fastening + consumed: true so mi:hand_assembly_bench can build them!
-    r1_weapons = [
-        ("weapon_m357_service", [
-            item_in("mig:barrel_revolver_r1", 1, True),
-            item_in("mig:receiver_revolver", 1, True),
-            item_in("mig:trigger_assembly", 1, True),
-            item_in("minecraft:oak_planks", 1, True),
-        ]),
-        ("weapon_m870", [
-            item_in("mig:barrel_shotgun_r1", 1, True),
-            item_in("mig:receiver_shotgun", 1, True),
-            item_in("mig:trigger_assembly", 1, True),
-            item_in("minecraft:oak_planks", 2, True),
-        ]),
-        ("weapon_m24", [
-            item_in("mig:barrel_rifle_r1", 1, True),
-            item_in("mig:receiver_bolt_action", 1, True),
-            item_in("mig:trigger_assembly", 1, True),
-            item_in("mi:steel_rod", 1, True),
-        ]),
-    ]
-    for wid, ins in r1_weapons:
+    # ---- 7. All 60 Firearms (single source of truth from mig_catalog.py) ----
+    for w in cat.WEAPONS:
+        wid = w["id"]
+        is_r1 = w["tier"] == "r1"
+        ins = [item_in(iid, cnt, True if is_r1 else None) for iid, cnt in cat.weapon_recipe_inputs(w)]
+        if w["dossier"] and not is_r1:
+            ins.append(dossier_ing(w["dossier"], consumed=False))
+        ops = (
+            [{"operation": "mi:fastening", "duration": 120}]
+            if is_r1
+            else [{"operation": "mi:fastening", "duration": 80}, {"operation": "mi:testing", "duration": 80}]
+        )
         write_json(
             rec / "assembly" / f"{wid}.json",
             process_recipe(
                 "mi:assembly",
                 ins,
                 [item_out(f"mig:{wid}", 1)],
-                120,
+                120 if is_r1 else 160,
                 4000,
                 medium="mi:electric",
-                operations=[{"operation": "mi:fastening", "duration": 120}],
+                operations=ops,
             ),
         )
 
-    # R2–R4 weapons: mi:assembly_station
-    r2_r4_weapons = [
-        ("weapon_m9", [
-            item_in("mig:barrel_pistol_std", 1),
-            item_in("mig:receiver_pistol", 1),
-            item_in("mig:trigger_assembly", 1),
-            item_in("mig:mag_m9_15", 1),
-        ]),
-        ("weapon_k54_9", [
-            item_in("mig:barrel_pistol_std", 1),
-            item_in("mig:receiver_stamped", 1),
-            item_in("mig:bolt_carrier_group", 1),
-            item_in("mig:trigger_assembly", 1),
-            item_in("mig:mag_k54_9_30", 1),
-        ]),
-        ("weapon_akm", [
-            item_in("mig:barrel_rifle_std", 1),
-            item_in("mig:receiver_stamped", 1),
-            item_in("mig:bolt_carrier_group", 1),
-            item_in("mig:trigger_assembly", 1),
-            item_in("mig:mag_akm_30", 1),
-        ]),
-        ("weapon_m17", [
-            item_in("mig:barrel_pistol_match", 1),
-            item_in("mig:receiver_precision", 1),
-            item_in("mig:polymer_furniture", 1),
-            item_in("mig:trigger_assembly", 1),
-            item_in("mig:mag_m17_17", 1),
-        ]),
-        ("weapon_m4a1", [
-            item_in("mig:barrel_rifle_match", 1),
-            item_in("mig:receiver_precision", 1),
-            item_in("mig:bolt_carrier_group", 1),
-            item_in("mig:polymer_furniture", 1),
-            item_in("mig:mag_m4a1_30", 1),
-            dossier_ing("match_rifling", consumed=False),
-        ]),
-        ("weapon_m110", [
-            item_in("mig:barrel_rifle_match", 1),
-            item_in("mig:receiver_precision", 1),
-            item_in("mig:bolt_carrier_group", 1),
-            item_in("mig:polymer_furniture", 1),
-            item_in("mig:mag_m110_20", 1),
-            dossier_ing("match_rifling", consumed=False),
-        ]),
-        ("weapon_m240b", [
-            item_in("mig:barrel_rifle_match", 1),
-            item_in("mig:receiver_precision", 2),
-            item_in("mig:bolt_carrier_group", 1),
-            item_in("mig:part_folding_bipod", 1),
-            item_in("mig:mag_m240b_100", 1),
-            dossier_ing("match_rifling", consumed=False),
-        ]),
-        ("weapon_m107", [
-            item_in("mig:barrel_heavy_match", 1),
-            item_in("mig:receiver_anti_materiel", 1),
-            item_in("mig:bolt_carrier_group", 1),
-            item_in("mig:part_muzzle_brake_127", 1),
-            item_in("mig:mag_m107_10", 1),
-            dossier_ing("tungsten_penetrator", consumed=False),
-        ]),
-    ]
-    for wid, ins in r2_r4_weapons:
-        write_json(
-            rec / "assembly" / f"{wid}.json",
-            process_recipe(
-                "mi:assembly",
-                ins,
-                [item_out(f"mig:{wid}", 1)],
-                160,
-                4000,
-                operations=[
-                    {"operation": "mi:fastening", "duration": 80},
-                    {"operation": "mi:testing", "duration": 80},
-                ],
-            ),
-        )
-
-    # ---- 8. All 27 Ammo Types ----
+    # ---- 8. All 43 Ammo Types ----
     # R1 ammo: mi:hand_assembly_bench (mi:assembly with consumed: true, mi:fastening)
     r1_ammos = [
         ("ammo_357_bp", [
@@ -1378,6 +1395,18 @@ def generate_recipes(data_dir: Path) -> None:
             item_in("mig:black_powder", 2, True),
             item_in("mig:primer_percussion", 4, True),
         ], 4),
+        ("ammo_45acp_bp", [
+            item_in("mig:casing_45acp", 4, True),
+            item_in("mig:proj_lead_core", 4, True),
+            item_in("mig:black_powder", 1, True),
+            item_in("mig:primer_percussion", 4, True),
+        ], 4),
+        ("ammo_762x54r_r1", [
+            item_in("mig:casing_762x54r", 4, True),
+            item_in("mig:proj_lead_core", 4, True),
+            item_in("mig:black_powder", 2, True),
+            item_in("mig:primer_percussion", 4, True),
+        ], 4),
     ]
     for aid, ins, cnt in r1_ammos:
         write_json(
@@ -1393,7 +1422,7 @@ def generate_recipes(data_dir: Path) -> None:
             ),
         )
 
-    # R2 ammo: mi:assembly_station (or ammo_assembly_line once R3 is unlocked!)
+    # R2 ammo: mi:assembly_station
     r2_ammos = [
         ("ammo_357_fmj", [item_in("mig:casing_357", 4), item_in("mig:proj_fmj_jacketed", 4), item_in("mig:smokeless_propellant", 1), item_in("mig:primer_boxer", 4)], 4),
         ("ammo_12ga_buck00", [item_in("mig:hull_12ga", 4), item_in("mig:proj_lead_core", 4), item_in("mig:smokeless_propellant", 1), item_in("mig:primer_boxer", 4)], 4),
@@ -1401,6 +1430,9 @@ def generate_recipes(data_dir: Path) -> None:
         ("ammo_9x19_fmj", [item_in("mig:casing_9x19", 6), item_in("mig:proj_fmj_jacketed", 6), item_in("mig:smokeless_propellant", 1), item_in("mig:primer_boxer", 6)], 6),
         ("ammo_762x39_ps", [item_in("mig:casing_762x39", 4), item_in("mig:proj_fmj_jacketed", 4), item_in("mig:smokeless_propellant", 1), item_in("mig:primer_boxer", 4)], 4),
         ("ammo_762x51_m80", [item_in("mig:casing_762x51", 4), item_in("mig:proj_fmj_jacketed", 4), item_in("mig:smokeless_propellant", 2), item_in("mig:primer_boxer", 4), dossier_ing("smokeless_nitration", consumed=False)], 4),
+        ("ammo_45acp_fmj", [item_in("mig:casing_45acp", 4), item_in("mig:proj_fmj_jacketed", 4), item_in("mig:smokeless_propellant", 1), item_in("mig:primer_boxer", 4)], 4),
+        ("ammo_545x39_ps", [item_in("mig:casing_545x39", 6), item_in("mig:proj_fmj_jacketed", 6), item_in("mig:smokeless_propellant", 1), item_in("mig:primer_boxer", 6)], 6),
+        ("ammo_762x54r_lps", [item_in("mig:casing_762x54r", 4), item_in("mig:proj_fmj_jacketed", 4), item_in("mig:smokeless_propellant", 2), item_in("mig:primer_boxer", 4), dossier_ing("smokeless_nitration", consumed=False)], 4),
     ]
     for aid, ins, cnt in r2_ammos:
         write_json(
@@ -1428,19 +1460,36 @@ def generate_recipes(data_dir: Path) -> None:
         ("ammo_9x19_jhp", [item_in("mig:casing_9x19", 6), item_in("mig:proj_fmj_jacketed", 6), item_in("mig:progressive_propellant", 1), item_in("mig:primer_boxer", 6)], 6),
         ("ammo_9x19_sub", [item_in("mig:casing_9x19", 6), item_in("mig:proj_lead_core", 6), item_in("mig:smokeless_propellant", 1), item_in("mig:primer_boxer", 6), item_in("mi:polyethylene", 1)], 6),
         ("ammo_9x19_ap", [item_in("mig:casing_9x19", 6), item_in("mig:proj_steel_penetrator", 6), item_in("mig:progressive_propellant", 1), item_in("mig:primer_boxer", 6)], 6),
+        # .45 ACP R3
+        ("ammo_45acp_jhp", [item_in("mig:casing_45acp", 4), item_in("mig:proj_fmj_jacketed", 4), item_in("mig:progressive_propellant", 1), item_in("mig:primer_boxer", 4)], 4),
         # 7.62x39 R3
         ("ammo_762x39_hp", [item_in("mig:casing_762x39", 4), item_in("mig:proj_fmj_jacketed", 4), item_in("mig:progressive_propellant", 1), item_in("mig:primer_boxer", 4)], 4),
         ("ammo_762x39_ap", [item_in("mig:casing_762x39", 4), item_in("mig:proj_steel_penetrator", 4), item_in("mig:progressive_propellant", 1), item_in("mig:primer_boxer", 4)], 4),
         ("ammo_762x39_us", [item_in("mig:casing_762x39", 4), item_in("mig:proj_lead_core", 4), item_in("mig:smokeless_propellant", 1), item_in("mig:primer_boxer", 4), item_in("mi:polyethylene", 1)], 4),
+        # 5.45x39 R3
+        ("ammo_545x39_pp", [item_in("mig:casing_545x39", 6), item_in("mig:proj_steel_penetrator", 6), item_in("mig:progressive_propellant", 1), item_in("mig:primer_boxer", 6)], 6),
+        ("ammo_545x39_bp", [item_in("mig:casing_545x39", 6), item_in("mig:proj_steel_penetrator", 6), item_in("mig:progressive_propellant", 2), item_in("mig:primer_boxer", 6), item_in("mi:carbide_tool", 1)], 6),
         # 5.56x45 R3
         ("ammo_556_m855", [item_in("mig:casing_556x45", 6), item_in("mig:proj_steel_penetrator", 6), item_in("mig:progressive_propellant", 2), item_in("mig:primer_boxer", 6)], 6),
         ("ammo_556_m855a1", [item_in("mig:casing_556x45", 6), item_in("mig:proj_steel_penetrator", 6), item_in("mig:progressive_propellant", 2), item_in("mig:primer_boxer", 6), item_in("mi:carbide_tool", 1)], 6),
         ("ammo_556_mk262", [item_in("mig:casing_556x45", 6), item_in("mig:proj_fmj_jacketed", 6), item_in("mig:progressive_propellant", 2), item_in("mig:primer_boxer", 6), dossier_ing("match_rifling", consumed=False)], 6),
         ("ammo_556_m856", [item_in("mig:casing_556x45", 6), item_in("mig:proj_fmj_jacketed", 6), item_in("mig:progressive_propellant", 2), item_in("mig:tracer_compound", 1), item_in("mig:primer_boxer", 6)], 6),
+        # 5.7x28 R3
+        ("ammo_57x28_ss197", [item_in("mig:casing_57x28", 6), item_in("mig:proj_fmj_jacketed", 6), item_in("mig:progressive_propellant", 1), item_in("mig:primer_boxer", 6)], 6),
+        ("ammo_57x28_ss190", [item_in("mig:casing_57x28", 6), item_in("mig:proj_steel_penetrator", 6), item_in("mig:progressive_propellant", 1), item_in("mig:primer_boxer", 6)], 6),
+        # 9x39 R3
+        ("ammo_9x39_sp5", [item_in("mig:casing_9x39", 4), item_in("mig:proj_lead_core", 4), item_in("mig:smokeless_propellant", 1), item_in("mig:primer_boxer", 4), item_in("mi:polyethylene", 1)], 4),
+        ("ammo_9x39_sp6", [item_in("mig:casing_9x39", 4), item_in("mig:proj_steel_penetrator", 4), item_in("mig:progressive_propellant", 1), item_in("mig:primer_boxer", 4)], 4),
         # 7.62x51 R3 & R4
         ("ammo_762x51_m62", [item_in("mig:casing_762x51", 4), item_in("mig:proj_fmj_jacketed", 4), item_in("mig:progressive_propellant", 2), item_in("mig:tracer_compound", 1), item_in("mig:primer_boxer", 4)], 4),
         ("ammo_762x51_m118", [item_in("mig:casing_762x51", 4), item_in("mig:proj_fmj_jacketed", 4), item_in("mig:progressive_propellant", 2), item_in("mig:primer_boxer", 4), dossier_ing("match_rifling", consumed=False)], 4),
         ("ammo_762x51_m993", [item_in("mig:casing_762x51", 4), item_in("mig:proj_tungsten_core", 4), item_in("mig:progressive_propellant", 2), item_in("mig:primer_boxer", 4), dossier_ing("tungsten_penetrator", consumed=False)], 4),
+        # 7.62x54R R3 & R4
+        ("ammo_762x54r_7n1", [item_in("mig:casing_762x54r", 4), item_in("mig:proj_fmj_jacketed", 4), item_in("mig:progressive_propellant", 2), item_in("mig:primer_boxer", 4), dossier_ing("match_rifling", consumed=False)], 4),
+        ("ammo_762x54r_7n13", [item_in("mig:casing_762x54r", 4), item_in("mig:proj_tungsten_core", 4), item_in("mig:progressive_propellant", 2), item_in("mig:primer_boxer", 4), dossier_ing("tungsten_penetrator", consumed=False)], 4),
+        # .338 Lapua R4
+        ("ammo_338lm_fmj", [item_in("mig:casing_338lm", 3), item_in("mig:proj_fmj_jacketed", 3), item_in("mig:progressive_propellant", 3), item_in("mig:primer_boxer", 3), dossier_ing("match_rifling", consumed=False)], 3),
+        ("ammo_338lm_ap", [item_in("mig:casing_338lm", 3), item_in("mig:proj_tungsten_core", 3), item_in("mig:progressive_propellant", 3), item_in("mig:primer_boxer", 3), dossier_ing("tungsten_penetrator", consumed=False)], 3),
         # 12.7x99 R4
         ("ammo_127_m33", [item_in("mig:casing_127x99", 2), item_in("mig:proj_steel_penetrator", 2), item_in("mig:progressive_propellant", 4), item_in("mig:primer_boxer", 2), item_in("minecraft:ender_pearl", 1)], 2),
         ("ammo_127_m8_api", [item_in("mig:casing_127x99", 2), item_in("mig:proj_steel_penetrator", 2), item_in("mig:incendiary_compound", 1), item_in("mig:progressive_propellant", 4), item_in("mig:primer_boxer", 2)], 2),
@@ -1495,7 +1544,206 @@ def generate_tags_and_loot(data_dir: Path) -> None:
         )
 
 
-def generate_all(out_resources: Path) -> dict[str, int]:
+def _java_rl(full_id: str) -> str:
+    ns, path = full_id.split(":", 1)
+    if ns == "mig":
+        return f'mig("{path}")'
+    return f'ResourceLocation.fromNamespaceAndPath("{ns}", "{path}")'
+
+
+def _java_tier(t: str) -> str:
+    return f"TechTier.{t.upper()}"
+
+
+def _java_slot(s: str) -> str:
+    return f"AttachmentSlot.{s.upper()}"
+
+
+def _java_rail(r: str) -> str:
+    return f"RailStandard.{r.upper()}"
+
+
+def _java_fire_mode(m: str) -> str:
+    return f"FireMode.{m.upper()}"
+
+
+def _java_fault(f: str) -> str:
+    return f"FaultType.{f.upper()}"
+
+
+def _java_set(items: list[str], mapper) -> str:
+    if not items:
+        return "Set.of()"
+    return "Set.of(" + ", ".join(mapper(x) for x in items) + ")"
+
+
+def _java_list(items: list[Any], mapper) -> str:
+    if not items:
+        return "List.of()"
+    return "List.of(" + ", ".join(mapper(x) for x in items) + ")"
+
+
+def _java_str(s: str) -> str:
+    return json.dumps(s, ensure_ascii=False)
+
+
+def generate_java_catalog(out_java: Path) -> None:
+    lines: list[str] = [
+        "package io.github.muxue1230.mig.weapon.catalog;",
+        "",
+        "import io.github.muxue1230.mig.api.MigConstants;",
+        "import io.github.muxue1230.mig.api.spec.AmmoSpec;",
+        "import io.github.muxue1230.mig.api.spec.AttachmentSlot;",
+        "import io.github.muxue1230.mig.api.spec.CaliberSpec;",
+        "import io.github.muxue1230.mig.api.spec.FireMode;",
+        "import io.github.muxue1230.mig.api.spec.OpticSpec;",
+        "import io.github.muxue1230.mig.api.spec.PartSpec;",
+        "import io.github.muxue1230.mig.api.spec.RailStandard;",
+        "import io.github.muxue1230.mig.api.spec.TechTier;",
+        "import io.github.muxue1230.mig.api.spec.WeaponHandling;",
+        "import io.github.muxue1230.mig.api.spec.WeaponSpec;",
+        "import io.github.muxue1230.mig.api.weapon.FaultType;",
+        "import net.minecraft.resources.ResourceLocation;",
+        "",
+        "import java.util.Collections;",
+        "import java.util.LinkedHashMap;",
+        "import java.util.List;",
+        "import java.util.Map;",
+        "import java.util.Set;",
+        "",
+        "/**",
+        " * Generated deterministically by {@code tools/gen_mig_data.py} from {@code tools/mig_catalog.py}.",
+        " * Do NOT edit manually.",
+        " */",
+        "public final class MigWeaponCatalogGenerated {",
+        "    public record RecipeEntry(ResourceLocation itemId, int count) {}",
+        "",
+        "    private MigWeaponCatalogGenerated() {}",
+        "",
+        "    private static ResourceLocation mig(String path) {",
+        "        return ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, path);",
+        "    }",
+        "",
+        "    static Map<ResourceLocation, CaliberSpec> createCalibers() {",
+        "        Map<ResourceLocation, CaliberSpec> m = new LinkedHashMap<>();",
+    ]
+    for c in cat.CALIBERS:
+        lines.append(f'        m.put(mig("{c["id"]}"), new CaliberSpec(mig("{c["id"]}"), {_java_str(c["display_name"])}, {c["bore_um"]}));')
+    lines.extend([
+        "        return Collections.unmodifiableMap(m);",
+        "    }",
+        "",
+        "    static Map<ResourceLocation, AmmoSpec> createAmmos() {",
+        "        Map<ResourceLocation, AmmoSpec> m = new LinkedHashMap<>();",
+    ])
+    for a in cat.AMMOS:
+        cal_expr = _java_rl(a["caliber"])
+        lines.append(
+            f'        m.put(mig("{a["id"]}"), new AmmoSpec(mig("{a["id"]}"), {_java_tier(a["tier"])}, {cal_expr}, '
+            f'{a["proj_mass_mg"]}L, {a["prop_mass_mg"]}L, {a["ref_barrel_mm"]}, {a["ref_velocity_mm_s"]}, '
+            f'{a["chamber_pressure_pa"]}L, {a["bc_milli"]}, {a["rha_ref_um"]}, {a["pellets"]}, '
+            f'{a["expansion_bp"]}, {a["wear_bp"]}, {a["fouling_bp"]}, {a["frag_threshold_mm_s"]}, '
+            f'{"true" if a["tracer"] else "false"}, {"true" if a["black_powder"] else "false"}));'
+        )
+    lines.extend([
+        "        return Collections.unmodifiableMap(m);",
+        "    }",
+        "",
+        "    static Map<ResourceLocation, OpticSpec> createOptics() {",
+        "        Map<ResourceLocation, OpticSpec> m = new LinkedHashMap<>();",
+    ])
+    for o in cat.OPTICS:
+        mags = _java_list(o["magnification_steps_bp"], str)
+        lines.append(
+            f'        m.put(mig("{o["id"]}"), new OpticSpec(mig("{o["id"]}"), {_java_str(o["display_name"])}, '
+            f'{_java_tier(o["tier"])}, {_java_rail(o["rail_standard"])}, {mags}, {o["eye_relief_um"]}, '
+            f'{"true" if o["thermal"] else "false"}, {o["zero_min_m"]}, {o["zero_max_m"]}, {o["zero_step_m"]}));'
+        )
+    lines.extend([
+        "        return Collections.unmodifiableMap(m);",
+        "    }",
+        "",
+        "    static Map<ResourceLocation, PartSpec> createParts() {",
+        "        Map<ResourceLocation, PartSpec> m = new LinkedHashMap<>();",
+    ])
+    for o in cat.OPTICS:
+        lines.append(
+            f'        m.put(mig("{o["id"]}"), new PartSpec(mig("{o["id"]}"), {_java_str(o["display_name"])}, '
+            f'{_java_tier(o["tier"])}, AttachmentSlot.OPTIC, {_java_rail(o["rail_standard"])}, Set.of(), '
+            f'{o["dispersion_mod_bp"]}, {o["recoil_mod_bp"]}, {o["velocity_mod_bp"]}, {o["sound_mod_bp"]}, 0, '
+            f'{o.get("ads_speed_mod_bp", 10000)}, {o.get("sway_mod_bp", 10000)}, {o.get("heat_mod_bp", 10000)}, '
+            f'RailStandard.NONE, false));'
+        )
+    for p in cat.PARTS:
+        cals = _java_set(p["compatible_calibers"], _java_rl)
+        lines.append(
+            f'        m.put(mig("{p["id"]}"), new PartSpec(mig("{p["id"]}"), {_java_str(p["display_name"])}, '
+            f'{_java_tier(p["tier"])}, {_java_slot(p["slot"])}, {_java_rail(p["rail_standard"])}, {cals}, '
+            f'{p["dispersion_mod_bp"]}, {p["recoil_mod_bp"]}, {p["velocity_mod_bp"]}, {p["sound_mod_bp"]}, {p["capacity"]}, '
+            f'{p.get("ads_speed_mod_bp", 10000)}, {p.get("sway_mod_bp", 10000)}, {p.get("heat_mod_bp", 10000)}, '
+            f'{_java_rail(p.get("provides_rail", "none"))}, {"true" if p.get("tactical_device", False) else "false"}));'
+        )
+    lines.extend([
+        "        return Collections.unmodifiableMap(m);",
+        "    }",
+        "",
+        "    static Map<ResourceLocation, WeaponSpec> createWeapons() {",
+        "        Map<ResourceLocation, WeaponSpec> m = new LinkedHashMap<>();",
+        "        initWeaponsA(m);",
+        "        initWeaponsB(m);",
+        "        return Collections.unmodifiableMap(m);",
+        "    }",
+        "",
+        "    private static void initWeaponsA(Map<ResourceLocation, WeaponSpec> m) {",
+    ])
+    half = len(cat.WEAPONS) // 2
+    for idx, w in enumerate(cat.WEAPONS):
+        if idx == half:
+            lines.extend([
+                "    }",
+                "",
+                "    private static void initWeaponsB(Map<ResourceLocation, WeaponSpec> m) {",
+            ])
+        modes = _java_list(w["fire_modes"], _java_fire_mode)
+        rails = _java_set(w["rail_standards"], _java_rail)
+        slots = _java_set(w["slots"], _java_slot)
+        faults_items = [f"{_java_fault(k)}, {v}" for k, v in w["base_faults_per_10k"].items()]
+        faults = f"Map.of({', '.join(faults_items)})" if faults_items else "Map.of()"
+        h = w["handling"]
+        lines.append(
+            f'        m.put(mig("{w["id"]}"), new WeaponSpec(mig("{w["id"]}"), {_java_str(w["display_name"])}, '
+            f'{_java_tier(w["tier"])}, {_java_rl(w["caliber"])}, {w["barrel_mm"]}, {_java_str(w["feed_action"])}, '
+            f'{"true" if w["open_bolt"] else "false"}, {modes}, {w["rpm"]}, {rails}, {w["capacity"]}, {faults}, '
+            f'{slots}, {w["base_dispersion_001_mrad"]}, {w["thermal_mass_j_per_k"]}, '
+            f'new WeaponHandling({h["mass_mg"]}, {h["recoil_pitch_001_mrad"]}, {h["recoil_yaw_001_mrad"]}, '
+            f'{h["recoil_bias_bp"]}, {h["recoil_kick_z_mm"]}, {h["first_shot_recoil_bp"]}, {h["recovery_omega_x10"]}, '
+            f'{h["ads_time_ticks"]}, {h["tac_reload_ticks"]}, {h["dry_reload_ticks"]}, {h["chamber_ticks"]}, '
+            f'{h["heat_dissipation_bp"]}, {h["fouling_sensitivity_bp"]}, {h["base_sound_mod_bp"]}, '
+            f'{h["burst_count"]}, {h["burst_rpm"]}, {h["ergonomic_sway_bp"]}, {_java_str(h["temperament_tag"])})));'
+        )
+    lines.extend([
+        "    }",
+        "",
+        "    public static Map<ResourceLocation, List<RecipeEntry>> weaponRecipes() {",
+        "        Map<ResourceLocation, List<RecipeEntry>> m = new LinkedHashMap<>();",
+    ])
+    for w in cat.WEAPONS:
+        entries = ", ".join(
+            f"new RecipeEntry({_java_rl(iid)}, {cnt})" for iid, cnt in cat.weapon_recipe_inputs(w)
+        )
+        lines.append(f'        m.put(mig("{w["id"]}"), List.of({entries}));')
+    lines.extend([
+        "        return Collections.unmodifiableMap(m);",
+        "    }",
+        "}",
+        "",
+    ])
+    out_java.parent.mkdir(parents=True, exist_ok=True)
+    with open(out_java, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(lines))
+
+
+def generate_all(out_resources: Path, out_java: Path | None = None) -> dict[str, int]:
     data_dir = out_resources / "data"
     generate_engineering(data_dir)
     generate_research(data_dir)
@@ -1503,6 +1751,8 @@ def generate_all(out_resources: Path) -> dict[str, int]:
     generate_mig_specs(data_dir)
     generate_recipes(data_dir)
     generate_tags_and_loot(data_dir)
+    if out_java is not None:
+        generate_java_catalog(out_java)
     return {
         "blocks": len(cat.BLOCKS),
         "items_total": len(cat.all_item_ids()),
@@ -1525,8 +1775,14 @@ def main() -> int:
         default=repo_root / "mig-neoforge" / "src" / "main" / "resources",
         help="Target resources root directory (containing data/)",
     )
+    parser.add_argument(
+        "--java-out",
+        type=Path,
+        default=repo_root / "mig-weapon" / "src" / "main" / "java" / "io" / "github" / "muxue1230" / "mig" / "weapon" / "catalog" / "MigWeaponCatalogGenerated.java",
+        help="Target path for generated MigWeaponCatalogGenerated.java",
+    )
     args = parser.parse_args()
-    summary = generate_all(args.out.resolve())
+    summary = generate_all(args.out.resolve(), args.java_out.resolve())
     print(f"[gen_mig_data] Generated data into {args.out.resolve()}: {summary}")
     return 0
 

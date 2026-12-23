@@ -1,0 +1,18 @@
+{
+  "id": "mig:part_stock_collapsible",
+  "display_name": "MI-ARSENAL Collapsible Tactical Stock",
+  "tier": "r2",
+  "slot": "stock",
+  "rail_standard": "none",
+  "compatible_calibers": [],
+  "dispersion_mod_bp": 9800,
+  "recoil_mod_bp": 10500,
+  "velocity_mod_bp": 10000,
+  "sound_mod_bp": 10000,
+  "capacity": 0,
+  "ads_speed_mod_bp": 8800,
+  "sway_mod_bp": 9400,
+  "heat_mod_bp": 10000,
+  "provides_rail": "none",
+  "tactical_device": false
+}

@@ -1,0 +1,54 @@
+{
+  "type": "mi:process",
+  "process": "mi:assembly",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "mig:barrel_shotgun_r1"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mig:receiver_precision"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mig:bolt_carrier_match"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mig:polymer_furniture"
+      },
+      "count": 1
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mig:weapon_s12_d",
+        "count": 1
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 160,
+  "energy": {
+    "medium": "mi:electric",
+    "power": 4000
+  },
+  "operations": [
+    {
+      "operation": "mi:fastening",
+      "duration": 80
+    },
+    {
+      "operation": "mi:testing",
+      "duration": 80
+    }
+  ]
+}

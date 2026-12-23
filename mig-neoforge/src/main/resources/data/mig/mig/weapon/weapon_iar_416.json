@@ -1,0 +1,53 @@
+{
+  "id": "mig:weapon_iar_416",
+  "display_name": "MI-ARSENAL IAR-416",
+  "tier": "r3",
+  "caliber": "mig:caliber_556x45",
+  "barrel_mm": 419,
+  "feed_action": "box_mag_short_stroke",
+  "open_bolt": false,
+  "fire_modes": [
+    "semi",
+    "auto"
+  ],
+  "rpm": 850,
+  "rail_standards": [
+    "mil_std_1913",
+    "slot_rail"
+  ],
+  "capacity": 30,
+  "base_faults_per_10k": {
+    "stovepipe": 4,
+    "double_feed": 4
+  },
+  "slots": [
+    "optic",
+    "muzzle",
+    "underbarrel",
+    "magazine",
+    "stock",
+    "rail_adapter"
+  ],
+  "base_dispersion_001_mrad": 36,
+  "thermal_mass_j_per_k": 540,
+  "handling": {
+    "mass_mg": 3600000,
+    "recoil_pitch_001_mrad": 340,
+    "recoil_yaw_001_mrad": 110,
+    "recoil_bias_bp": 450,
+    "recoil_kick_z_mm": 28,
+    "first_shot_recoil_bp": 10600,
+    "recovery_omega_x10": 198,
+    "ads_time_ticks": 7,
+    "tac_reload_ticks": 20,
+    "dry_reload_ticks": 27,
+    "chamber_ticks": 6,
+    "heat_dissipation_bp": 10900,
+    "fouling_sensitivity_bp": 6200,
+    "base_sound_mod_bp": 10000,
+    "burst_count": 0,
+    "burst_rpm": 0,
+    "ergonomic_sway_bp": 8800,
+    "temperament_tag": "piston_ar_clean"
+  }
+}

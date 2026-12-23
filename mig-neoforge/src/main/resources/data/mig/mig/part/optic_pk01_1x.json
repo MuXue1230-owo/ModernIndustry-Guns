@@ -1,0 +1,26 @@
+{
+  "id": "mig:optic_pk01_1x",
+  "display_name": "MI-ARSENAL PK-01 Dovetail Reflex",
+  "tier": "r2",
+  "slot": "optic",
+  "rail_standard": "dovetail",
+  "compatible_calibers": [],
+  "dispersion_mod_bp": 9300,
+  "recoil_mod_bp": 10000,
+  "velocity_mod_bp": 10000,
+  "sound_mod_bp": 10000,
+  "capacity": 0,
+  "ads_speed_mod_bp": 10100,
+  "sway_mod_bp": 10100,
+  "heat_mod_bp": 10000,
+  "provides_rail": "none",
+  "tactical_device": false,
+  "magnification_steps_bp": [
+    10000
+  ],
+  "eye_relief_um": 115000,
+  "thermal": false,
+  "zero_min_m": 50,
+  "zero_max_m": 300,
+  "zero_step_m": 50
+}

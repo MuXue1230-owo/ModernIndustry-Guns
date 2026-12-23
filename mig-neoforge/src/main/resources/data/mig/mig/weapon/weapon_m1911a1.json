@@ -1,0 +1,46 @@
+{
+  "id": "mig:weapon_m1911a1",
+  "display_name": "MI-ARSENAL M1911A1",
+  "tier": "r1",
+  "caliber": "mig:caliber_45acp",
+  "barrel_mm": 127,
+  "feed_action": "box_mag_short_recoil",
+  "open_bolt": false,
+  "fire_modes": [
+    "semi"
+  ],
+  "rpm": 320,
+  "rail_standards": [],
+  "capacity": 7,
+  "base_faults_per_10k": {
+    "stovepipe": 9,
+    "failure_to_feed": 10
+  },
+  "slots": [
+    "muzzle",
+    "magazine",
+    "rail_adapter"
+  ],
+  "base_dispersion_001_mrad": 108,
+  "thermal_mass_j_per_k": 340,
+  "handling": {
+    "mass_mg": 1105000,
+    "recoil_pitch_001_mrad": 640,
+    "recoil_yaw_001_mrad": 160,
+    "recoil_bias_bp": 400,
+    "recoil_kick_z_mm": 31,
+    "first_shot_recoil_bp": 10500,
+    "recovery_omega_x10": 225,
+    "ads_time_ticks": 3,
+    "tac_reload_ticks": 18,
+    "dry_reload_ticks": 25,
+    "chamber_ticks": 5,
+    "heat_dissipation_bp": 9600,
+    "fouling_sensitivity_bp": 9500,
+    "base_sound_mod_bp": 10000,
+    "burst_count": 0,
+    "burst_rpm": 0,
+    "ergonomic_sway_bp": 7000,
+    "temperament_tag": "sa_crisp_heavy"
+  }
+}

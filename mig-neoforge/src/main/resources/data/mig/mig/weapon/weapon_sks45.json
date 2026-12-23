@@ -1,0 +1,48 @@
+{
+  "id": "mig:weapon_sks45",
+  "display_name": "MI-ARSENAL SKS-45",
+  "tier": "r2",
+  "caliber": "mig:caliber_762x39",
+  "barrel_mm": 520,
+  "feed_action": "internal_box_tilting",
+  "open_bolt": false,
+  "fire_modes": [
+    "semi"
+  ],
+  "rpm": 300,
+  "rail_standards": [
+    "dovetail"
+  ],
+  "capacity": 10,
+  "base_faults_per_10k": {
+    "stovepipe": 5,
+    "failure_to_feed": 5
+  },
+  "slots": [
+    "optic",
+    "muzzle",
+    "rail_adapter"
+  ],
+  "base_dispersion_001_mrad": 58,
+  "thermal_mass_j_per_k": 530,
+  "handling": {
+    "mass_mg": 3850000,
+    "recoil_pitch_001_mrad": 520,
+    "recoil_yaw_001_mrad": 155,
+    "recoil_bias_bp": 1400,
+    "recoil_kick_z_mm": 34,
+    "first_shot_recoil_bp": 10600,
+    "recovery_omega_x10": 175,
+    "ads_time_ticks": 7,
+    "tac_reload_ticks": 30,
+    "dry_reload_ticks": 34,
+    "chamber_ticks": 7,
+    "heat_dissipation_bp": 10400,
+    "fouling_sensitivity_bp": 4800,
+    "base_sound_mod_bp": 10000,
+    "burst_count": 0,
+    "burst_rpm": 0,
+    "ergonomic_sway_bp": 9200,
+    "temperament_tag": "tilting_smooth"
+  }
+}

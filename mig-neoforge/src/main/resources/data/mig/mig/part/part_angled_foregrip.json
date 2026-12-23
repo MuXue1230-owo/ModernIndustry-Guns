@@ -1,0 +1,18 @@
+{
+  "id": "mig:part_angled_foregrip",
+  "display_name": "MI-ARSENAL Angled Foregrip",
+  "tier": "r2",
+  "slot": "underbarrel",
+  "rail_standard": "slot_rail",
+  "compatible_calibers": [],
+  "dispersion_mod_bp": 9500,
+  "recoil_mod_bp": 9200,
+  "velocity_mod_bp": 10000,
+  "sound_mod_bp": 10000,
+  "capacity": 0,
+  "ads_speed_mod_bp": 8600,
+  "sway_mod_bp": 9200,
+  "heat_mod_bp": 10000,
+  "provides_rail": "none",
+  "tactical_device": false
+}

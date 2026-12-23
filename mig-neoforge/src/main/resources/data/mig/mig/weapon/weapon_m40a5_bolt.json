@@ -1,0 +1,51 @@
+{
+  "id": "mig:weapon_m40a5_bolt",
+  "display_name": "MI-ARSENAL M40A5",
+  "tier": "r3",
+  "caliber": "mig:caliber_762x51",
+  "barrel_mm": 610,
+  "feed_action": "box_mag_bolt",
+  "open_bolt": false,
+  "fire_modes": [
+    "bolt"
+  ],
+  "rpm": 40,
+  "rail_standards": [
+    "mil_std_1913"
+  ],
+  "capacity": 5,
+  "base_faults_per_10k": {
+    "misfire": 4,
+    "stovepipe": 4
+  },
+  "slots": [
+    "optic",
+    "muzzle",
+    "underbarrel",
+    "magazine",
+    "stock",
+    "rail_adapter"
+  ],
+  "base_dispersion_001_mrad": 17,
+  "thermal_mass_j_per_k": 740,
+  "handling": {
+    "mass_mg": 7500000,
+    "recoil_pitch_001_mrad": 740,
+    "recoil_yaw_001_mrad": 100,
+    "recoil_bias_bp": 50,
+    "recoil_kick_z_mm": 37,
+    "first_shot_recoil_bp": 10100,
+    "recovery_omega_x10": 152,
+    "ads_time_ticks": 12,
+    "tac_reload_ticks": 25,
+    "dry_reload_ticks": 32,
+    "chamber_ticks": 8,
+    "heat_dissipation_bp": 11800,
+    "fouling_sensitivity_bp": 3400,
+    "base_sound_mod_bp": 10000,
+    "burst_count": 0,
+    "burst_rpm": 0,
+    "ergonomic_sway_bp": 12200,
+    "temperament_tag": "bolt_surgical"
+  }
+}

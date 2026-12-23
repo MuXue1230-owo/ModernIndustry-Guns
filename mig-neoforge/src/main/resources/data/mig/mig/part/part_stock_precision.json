@@ -1,0 +1,18 @@
+{
+  "id": "mig:part_stock_precision",
+  "display_name": "MI-ARSENAL Precision Cheek-Riser Stock",
+  "tier": "r3",
+  "slot": "stock",
+  "rail_standard": "none",
+  "compatible_calibers": [],
+  "dispersion_mod_bp": 8600,
+  "recoil_mod_bp": 8600,
+  "velocity_mod_bp": 10000,
+  "sound_mod_bp": 10000,
+  "capacity": 0,
+  "ads_speed_mod_bp": 11500,
+  "sway_mod_bp": 7800,
+  "heat_mod_bp": 10000,
+  "provides_rail": "none",
+  "tactical_device": false
+}

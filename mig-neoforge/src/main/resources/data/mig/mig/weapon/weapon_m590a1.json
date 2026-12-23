@@ -1,0 +1,51 @@
+{
+  "id": "mig:weapon_m590a1",
+  "display_name": "MI-ARSENAL M590A1",
+  "tier": "r2",
+  "caliber": "mig:caliber_12ga",
+  "barrel_mm": 508,
+  "feed_action": "tube_pump",
+  "open_bolt": false,
+  "fire_modes": [
+    "pump"
+  ],
+  "rpm": 80,
+  "rail_standards": [
+    "mil_std_1913",
+    "slot_rail"
+  ],
+  "capacity": 9,
+  "base_faults_per_10k": {
+    "stovepipe": 7,
+    "failure_to_feed": 7
+  },
+  "slots": [
+    "optic",
+    "muzzle",
+    "underbarrel",
+    "stock",
+    "rail_adapter"
+  ],
+  "base_dispersion_001_mrad": 128,
+  "thermal_mass_j_per_k": 600,
+  "handling": {
+    "mass_mg": 3520000,
+    "recoil_pitch_001_mrad": 1220,
+    "recoil_yaw_001_mrad": 210,
+    "recoil_bias_bp": 300,
+    "recoil_kick_z_mm": 58,
+    "first_shot_recoil_bp": 10400,
+    "recovery_omega_x10": 145,
+    "ads_time_ticks": 7,
+    "tac_reload_ticks": 40,
+    "dry_reload_ticks": 44,
+    "chamber_ticks": 8,
+    "heat_dissipation_bp": 11200,
+    "fouling_sensitivity_bp": 3800,
+    "base_sound_mod_bp": 10000,
+    "burst_count": 0,
+    "burst_rpm": 0,
+    "ergonomic_sway_bp": 9000,
+    "temperament_tag": "pump_mil"
+  }
+}

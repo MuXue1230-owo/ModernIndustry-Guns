@@ -1,0 +1,20 @@
+{
+  "id": "mig:mag_545_45",
+  "display_name": "MI-ARSENAL 5.45x39mm 45-Round RPK Magazine",
+  "tier": "r3",
+  "slot": "magazine",
+  "rail_standard": "none",
+  "compatible_calibers": [
+    "mig:caliber_545x39"
+  ],
+  "dispersion_mod_bp": 10000,
+  "recoil_mod_bp": 10000,
+  "velocity_mod_bp": 10000,
+  "sound_mod_bp": 10000,
+  "capacity": 45,
+  "ads_speed_mod_bp": 10500,
+  "sway_mod_bp": 10400,
+  "heat_mod_bp": 10000,
+  "provides_rail": "none",
+  "tactical_device": false
+}

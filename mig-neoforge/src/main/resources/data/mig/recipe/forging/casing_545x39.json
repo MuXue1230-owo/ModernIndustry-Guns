@@ -1,0 +1,38 @@
+{
+  "type": "mi:process",
+  "process": "mi:forging",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "mi:brass_plate"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mi:steel_plate"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:glowstone_dust"
+      },
+      "count": 1
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mig:casing_545x39",
+        "count": 8
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 80,
+  "energy": {
+    "medium": "mi:mechanical",
+    "power": 6000
+  }
+}

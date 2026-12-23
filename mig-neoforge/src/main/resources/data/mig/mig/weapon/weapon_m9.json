@@ -24,5 +24,25 @@
     "magazine"
   ],
   "base_dispersion_001_mrad": 110,
-  "thermal_mass_j_per_k": 320
+  "thermal_mass_j_per_k": 320,
+  "handling": {
+    "mass_mg": 952000,
+    "recoil_pitch_001_mrad": 410,
+    "recoil_yaw_001_mrad": 115,
+    "recoil_bias_bp": 250,
+    "recoil_kick_z_mm": 23,
+    "first_shot_recoil_bp": 10800,
+    "recovery_omega_x10": 250,
+    "ads_time_ticks": 3,
+    "tac_reload_ticks": 17,
+    "dry_reload_ticks": 23,
+    "chamber_ticks": 5,
+    "heat_dissipation_bp": 10200,
+    "fouling_sensitivity_bp": 9000,
+    "base_sound_mod_bp": 10000,
+    "burst_count": 0,
+    "burst_rpm": 0,
+    "ergonomic_sway_bp": 6500,
+    "temperament_tag": "open_slide_smooth"
+  }
 }

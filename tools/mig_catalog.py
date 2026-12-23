@@ -1,4 +1,4 @@
-"""Canonical single source of truth for ModernIndustry-Guns (mig) items, blocks, specs, and localization."""
+"""Canonical single source of truth for ModernIndustry-Guns (mig) items, blocks, specs, handling, and localization."""
 from __future__ import annotations
 
 from typing import Any
@@ -59,7 +59,7 @@ BLOCKS: list[dict[str, Any]] = [
     },
 ]
 
-# 7 Calibers
+# 13 Calibers (7 original v1.2 + 6 authentic additions)
 CALIBERS: list[dict[str, Any]] = [
     {"id": "caliber_357", "display_name": ".357 Magnum", "bore_um": 9070},
     {"id": "caliber_12ga", "display_name": "12/70 Gauge", "bore_um": 18530},
@@ -68,10 +68,18 @@ CALIBERS: list[dict[str, Any]] = [
     {"id": "caliber_556x45", "display_name": "5.56x45mm NATO", "bore_um": 5560},
     {"id": "caliber_762x51", "display_name": "7.62x51mm NATO", "bore_um": 7620},
     {"id": "caliber_127x99", "display_name": "12.7x99mm NATO", "bore_um": 12700},
+    # 6 new real-world calibers
+    {"id": "caliber_45acp", "display_name": ".45 ACP", "bore_um": 11430},
+    {"id": "caliber_545x39", "display_name": "5.45x39mm", "bore_um": 5450},
+    {"id": "caliber_762x54r", "display_name": "7.62x54mmR", "bore_um": 7620},
+    {"id": "caliber_57x28", "display_name": "5.7x28mm", "bore_um": 5700},
+    {"id": "caliber_9x39", "display_name": "9x39mm", "bore_um": 9000},
+    {"id": "caliber_338lm", "display_name": ".338 Lapua Magnum", "bore_um": 8585},
 ]
 
-# 27 Ammo Types (exact v1.2 parameters from SPEC.md §4.2)
+# 43 Ammo Types (27 original v1.2 parameters EXACT + 16 authentic new cartridges)
 AMMOS: list[dict[str, Any]] = [
+    # ---- Original 27 (.357, 12ga, 9x19, 7.62x39, 5.56x45, 7.62x51, 12.7x99) ----
     # .357
     {
         "id": "ammo_357_bp", "tier": "r1", "caliber": "mig:caliber_357",
@@ -295,90 +303,824 @@ AMMOS: list[dict[str, Any]] = [
         "frag_threshold_mm_s": 0, "tracer": False, "black_powder": False,
         "en": "12.7x99mm M903 SLAP", "zh": "12.7x99mm M903 脱壳穿甲弹",
     },
+
+    # ---- 16 Authentic New Ammo Types across 6 New Calibers ----
+    # .45 ACP (heavy slow subsonic puncher)
+    {
+        "id": "ammo_45acp_bp", "tier": "r1", "caliber": "mig:caliber_45acp",
+        "proj_mass_mg": 14900, "prop_mass_mg": 1350, "ref_barrel_mm": 127, "ref_velocity_mm_s": 215000,
+        "chamber_pressure_pa": 115_000_000, "bc_milli": 180, "rha_ref_um": 1900,
+        "pellets": 1, "expansion_bp": 12000, "wear_bp": 13000, "fouling_bp": 34000,
+        "frag_threshold_mm_s": 0, "tracer": False, "black_powder": True,
+        "en": ".45 ACP Black-Powder Lead", "zh": ".45 ACP 黑火药铅弹",
+    },
+    {
+        "id": "ammo_45acp_fmj", "tier": "r2", "caliber": "mig:caliber_45acp",
+        "proj_mass_mg": 14900, "prop_mass_mg": 380, "ref_barrel_mm": 127, "ref_velocity_mm_s": 255000,
+        "chamber_pressure_pa": 145_000_000, "bc_milli": 195, "rha_ref_um": 2800,
+        "pellets": 1, "expansion_bp": 11500, "wear_bp": 8800, "fouling_bp": 9500,
+        "frag_threshold_mm_s": 0, "tracer": False, "black_powder": False,
+        "en": ".45 ACP 230gr FMJ", "zh": ".45 ACP 230格令全被甲弹",
+    },
+    {
+        "id": "ammo_45acp_jhp", "tier": "r3", "caliber": "mig:caliber_45acp",
+        "proj_mass_mg": 12000, "prop_mass_mg": 470, "ref_barrel_mm": 127, "ref_velocity_mm_s": 305000,
+        "chamber_pressure_pa": 159_000_000, "bc_milli": 165, "rha_ref_um": 2200,
+        "pellets": 1, "expansion_bp": 16500, "wear_bp": 9500, "fouling_bp": 9500,
+        "frag_threshold_mm_s": 0, "tracer": False, "black_powder": False,
+        "en": ".45 ACP +P JHP", "zh": ".45 ACP 强装空尖弹",
+    },
+    # 5.45x39mm (flat-shooting intermediate, low recoil)
+    {
+        "id": "ammo_545x39_ps", "tier": "r2", "caliber": "mig:caliber_545x39",
+        "proj_mass_mg": 3430, "prop_mass_mg": 1450, "ref_barrel_mm": 415, "ref_velocity_mm_s": 900000,
+        "chamber_pressure_pa": 380_000_000, "bc_milli": 330, "rha_ref_um": 9200,
+        "pellets": 1, "expansion_bp": 10000, "wear_bp": 10000, "fouling_bp": 11000,
+        "frag_threshold_mm_s": 700000, "tracer": False, "black_powder": False,
+        "en": "5.45x39mm 7N6 PS Ball", "zh": "5.45x39mm 7N6 普通弹",
+    },
+    {
+        "id": "ammo_545x39_pp", "tier": "r3", "caliber": "mig:caliber_545x39",
+        "proj_mass_mg": 3620, "prop_mass_mg": 1480, "ref_barrel_mm": 415, "ref_velocity_mm_s": 885000,
+        "chamber_pressure_pa": 380_000_000, "bc_milli": 345, "rha_ref_um": 11800,
+        "pellets": 1, "expansion_bp": 9500, "wear_bp": 11800, "fouling_bp": 10500,
+        "frag_threshold_mm_s": 690000, "tracer": False, "black_powder": False,
+        "en": "5.45x39mm 7N10 PP Enhanced", "zh": "5.45x39mm 7N10 增强穿甲弹",
+    },
+    {
+        "id": "ammo_545x39_bp", "tier": "r3", "caliber": "mig:caliber_545x39",
+        "proj_mass_mg": 3690, "prop_mass_mg": 1520, "ref_barrel_mm": 415, "ref_velocity_mm_s": 890000,
+        "chamber_pressure_pa": 380_000_000, "bc_milli": 350, "rha_ref_um": 14200,
+        "pellets": 1, "expansion_bp": 9000, "wear_bp": 14000, "fouling_bp": 10500,
+        "frag_threshold_mm_s": 680000, "tracer": False, "black_powder": False,
+        "en": "5.45x39mm 7N22 BP AP", "zh": "5.45x39mm 7N22 硬芯穿甲弹",
+    },
+    # 7.62x54mmR (rimmed classic full-power rifle cartridge)
+    {
+        "id": "ammo_762x54r_r1", "tier": "r1", "caliber": "mig:caliber_762x54r",
+        "proj_mass_mg": 11800, "prop_mass_mg": 2950, "ref_barrel_mm": 730, "ref_velocity_mm_s": 650000,
+        "chamber_pressure_pa": 265_000_000, "bc_milli": 380, "rha_ref_um": 7800,
+        "pellets": 1, "expansion_bp": 11500, "wear_bp": 13500, "fouling_bp": 34000,
+        "frag_threshold_mm_s": 0, "tracer": False, "black_powder": True,
+        "en": "7.62x54mmR Early Black-Powder", "zh": "7.62x54mmR 早期黑火药弹",
+    },
+    {
+        "id": "ammo_762x54r_lps", "tier": "r2", "caliber": "mig:caliber_762x54r",
+        "proj_mass_mg": 9600, "prop_mass_mg": 3100, "ref_barrel_mm": 620, "ref_velocity_mm_s": 830000,
+        "chamber_pressure_pa": 390_000_000, "bc_milli": 405, "rha_ref_um": 12800,
+        "pellets": 1, "expansion_bp": 10000, "wear_bp": 10500, "fouling_bp": 12000,
+        "frag_threshold_mm_s": 0, "tracer": False, "black_powder": False,
+        "en": "7.62x54mmR LPS Steel-Core", "zh": "7.62x54mmR LPS 轻尖钢芯弹",
+    },
+    {
+        "id": "ammo_762x54r_7n1", "tier": "r3", "caliber": "mig:caliber_762x54r",
+        "proj_mass_mg": 9800, "prop_mass_mg": 3050, "ref_barrel_mm": 620, "ref_velocity_mm_s": 823000,
+        "chamber_pressure_pa": 390_000_000, "bc_milli": 465, "rha_ref_um": 13600,
+        "pellets": 1, "expansion_bp": 12000, "wear_bp": 9500, "fouling_bp": 9000,
+        "frag_threshold_mm_s": 0, "tracer": False, "black_powder": False,
+        "en": "7.62x54mmR 7N1 Sniper Match", "zh": "7.62x54mmR 7N1 狙击比赛弹",
+    },
+    {
+        "id": "ammo_762x54r_7n13", "tier": "r4", "caliber": "mig:caliber_762x54r",
+        "proj_mass_mg": 9500, "prop_mass_mg": 3200, "ref_barrel_mm": 620, "ref_velocity_mm_s": 845000,
+        "chamber_pressure_pa": 395_000_000, "bc_milli": 415, "rha_ref_um": 21200,
+        "pellets": 1, "expansion_bp": 8500, "wear_bp": 15000, "fouling_bp": 10500,
+        "frag_threshold_mm_s": 0, "tracer": False, "black_powder": False,
+        "en": "7.62x54mmR 7N13 Enhanced AP", "zh": "7.62x54mmR 7N13 加强穿甲弹",
+    },
+    # 5.7x28mm (high-velocity PDW, defeats soft armor easily)
+    {
+        "id": "ammo_57x28_ss197", "tier": "r3", "caliber": "mig:caliber_57x28",
+        "proj_mass_mg": 2590, "prop_mass_mg": 420, "ref_barrel_mm": 263, "ref_velocity_mm_s": 585000,
+        "chamber_pressure_pa": 345_000_000, "bc_milli": 200, "rha_ref_um": 4600,
+        "pellets": 1, "expansion_bp": 12500, "wear_bp": 9500, "fouling_bp": 8500,
+        "frag_threshold_mm_s": 0, "tracer": False, "black_powder": False,
+        "en": "5.7x28mm SS197 Polymer-Tip", "zh": "5.7x28mm SS197 聚合物尖弹",
+    },
+    {
+        "id": "ammo_57x28_ss190", "tier": "r3", "caliber": "mig:caliber_57x28",
+        "proj_mass_mg": 2020, "prop_mass_mg": 480, "ref_barrel_mm": 263, "ref_velocity_mm_s": 716000,
+        "chamber_pressure_pa": 345_000_000, "bc_milli": 173, "rha_ref_um": 8900,
+        "pellets": 1, "expansion_bp": 9000, "wear_bp": 12000, "fouling_bp": 9500,
+        "frag_threshold_mm_s": 0, "tracer": False, "black_powder": False,
+        "en": "5.7x28mm SS190 Duty AP", "zh": "5.7x28mm SS190 制式穿甲弹",
+    },
+    # 9x39mm (heavy subsonic armor-piercing specialty cartridge)
+    {
+        "id": "ammo_9x39_sp5", "tier": "r3", "caliber": "mig:caliber_9x39",
+        "proj_mass_mg": 16200, "prop_mass_mg": 520, "ref_barrel_mm": 200, "ref_velocity_mm_s": 290000,
+        "chamber_pressure_pa": 265_000_000, "bc_milli": 450, "rha_ref_um": 8200,
+        "pellets": 1, "expansion_bp": 10500, "wear_bp": 9500, "fouling_bp": 11500,
+        "frag_threshold_mm_s": 0, "tracer": False, "black_powder": False,
+        "en": "9x39mm SP-5 Subsonic Ball", "zh": "9x39mm SP-5 亚音速狙击弹",
+    },
+    {
+        "id": "ammo_9x39_sp6", "tier": "r3", "caliber": "mig:caliber_9x39",
+        "proj_mass_mg": 16000, "prop_mass_mg": 560, "ref_barrel_mm": 200, "ref_velocity_mm_s": 295000,
+        "chamber_pressure_pa": 275_000_000, "bc_milli": 440, "rha_ref_um": 13500,
+        "pellets": 1, "expansion_bp": 9000, "wear_bp": 13000, "fouling_bp": 12500,
+        "frag_threshold_mm_s": 0, "tracer": False, "black_powder": False,
+        "en": "9x39mm SP-6 Subsonic AP", "zh": "9x39mm SP-6 亚音速穿甲弹",
+    },
+    # .338 Lapua Magnum (long-range precision magnum)
+    {
+        "id": "ammo_338lm_fmj", "tier": "r4", "caliber": "mig:caliber_338lm",
+        "proj_mass_mg": 16200, "prop_mass_mg": 5800, "ref_barrel_mm": 690, "ref_velocity_mm_s": 905000,
+        "chamber_pressure_pa": 420_000_000, "bc_milli": 662, "rha_ref_um": 18500,
+        "pellets": 1, "expansion_bp": 11500, "wear_bp": 12000, "fouling_bp": 9000,
+        "frag_threshold_mm_s": 0, "tracer": False, "black_powder": False,
+        "en": ".338 Lapua Magnum 250gr Match", "zh": ".338 拉普阿马格南 250格令比赛弹",
+    },
+    {
+        "id": "ammo_338lm_ap", "tier": "r4", "caliber": "mig:caliber_338lm",
+        "proj_mass_mg": 19440, "prop_mass_mg": 6100, "ref_barrel_mm": 690, "ref_velocity_mm_s": 835000,
+        "chamber_pressure_pa": 420_000_000, "bc_milli": 730, "rha_ref_um": 26500,
+        "pellets": 1, "expansion_bp": 8500, "wear_bp": 15500, "fouling_bp": 10000,
+        "frag_threshold_mm_s": 0, "tracer": False, "black_powder": False,
+        "en": ".338 Lapua Magnum 300gr Tungsten AP", "zh": ".338 拉普阿马格南 300格令钨芯穿甲弹",
+    },
 ]
 
-# 11 Firearms (exact SPEC.md §4.1, FaultType IDs matching FaultType.java)
+
+def _h(
+    mass_g: int,
+    pitch: int,
+    yaw: int,
+    bias_bp: int,
+    kick_z_mm: int,
+    first_shot_bp: int,
+    omega_x10: int,
+    ads_ticks: int,
+    tac_ticks: int,
+    dry_ticks: int,
+    chamber_ticks: int,
+    heat_diss_bp: int,
+    fouling_sens_bp: int,
+    sway_bp: int,
+    tag: str,
+    sound_bp: int = 10000,
+    burst_count: int = 0,
+    burst_rpm: int = 0,
+) -> dict[str, Any]:
+    return {
+        "mass_mg": mass_g * 1000,
+        "recoil_pitch_001_mrad": pitch,
+        "recoil_yaw_001_mrad": yaw,
+        "recoil_bias_bp": bias_bp,
+        "recoil_kick_z_mm": kick_z_mm,
+        "first_shot_recoil_bp": first_shot_bp,
+        "recovery_omega_x10": omega_x10,
+        "ads_time_ticks": ads_ticks,
+        "tac_reload_ticks": tac_ticks,
+        "dry_reload_ticks": dry_ticks,
+        "chamber_ticks": chamber_ticks,
+        "heat_dissipation_bp": heat_diss_bp,
+        "fouling_sensitivity_bp": fouling_sens_bp,
+        "base_sound_mod_bp": sound_bp,
+        "burst_count": burst_count,
+        "burst_rpm": burst_rpm,
+        "ergonomic_sway_bp": sway_bp,
+        "temperament_tag": tag,
+    }
+
+
+def _w(
+    wid: str,
+    name: str,
+    zh: str,
+    tier: str,
+    cal: str,
+    barrel_mm: int,
+    action: str,
+    open_bolt: bool,
+    modes: list[str],
+    rpm: int,
+    rails: list[str],
+    cap: int,
+    faults: dict[str, int],
+    slots: list[str],
+    disp: int,
+    tmass: int,
+    handling: dict[str, Any],
+    archetype: str,
+    finish: str,
+    recipe_mag: str | None = None,
+    recipe_barrel: str | None = None,
+    recipe_receiver: str | None = None,
+    recipe_extra: list[tuple[str, int]] | None = None,
+    dossier: str | None = None,
+) -> dict[str, Any]:
+    return {
+        "id": wid,
+        "display_name": f"MI-ARSENAL {name}",
+        "zh": f"MI-ARSENAL {zh}",
+        "tier": tier,
+        "caliber": cal,
+        "barrel_mm": barrel_mm,
+        "feed_action": action,
+        "open_bolt": open_bolt,
+        "fire_modes": modes,
+        "rpm": rpm,
+        "rail_standards": rails,
+        "capacity": cap,
+        "base_faults_per_10k": faults,
+        "slots": slots,
+        "base_dispersion_001_mrad": disp,
+        "thermal_mass_j_per_k": tmass,
+        "handling": handling,
+        "archetype": archetype,
+        "finish": finish,
+        "recipe_mag": recipe_mag,
+        "recipe_barrel": recipe_barrel,
+        "recipe_receiver": recipe_receiver,
+        "recipe_extra": recipe_extra or [],
+        "dossier": dossier,
+    }
+
+
+_SLOTS_PISTOL_FULL = ["optic", "muzzle", "underbarrel", "magazine", "rail_adapter"]
+_SLOTS_RIFLE_FULL = ["optic", "muzzle", "underbarrel", "magazine", "stock", "rail_adapter"]
+_SLOTS_LMG = ["optic", "muzzle", "underbarrel", "magazine", "stock", "rail_adapter"]
+_SLOTS_SHOTGUN_TUBE = ["optic", "muzzle", "underbarrel", "stock", "rail_adapter"]
+
+# 60 Authentic Firearms (11 original + 49 new) spanning 13 calibers, 8 classes, R1–R4
 WEAPONS: list[dict[str, Any]] = [
-    {
-        "id": "weapon_m357_service", "display_name": "MI-ARSENAL M357 Service", "zh": "MI-ARSENAL M357 制式转轮手枪",
-        "tier": "r1", "caliber": "mig:caliber_357", "barrel_mm": 152, "feed_action": "cylinder_da_sa",
-        "open_bolt": False, "fire_modes": ["semi"], "rpm": 180, "rail_standards": [], "capacity": 6,
-        "base_faults_per_10k": {"misfire": 15}, "slots": ["muzzle"],
-        "base_dispersion_001_mrad": 95, "thermal_mass_j_per_k": 380,
-    },
-    {
-        "id": "weapon_m870", "display_name": "MI-ARSENAL M870", "zh": "MI-ARSENAL M870 泵动霰弹枪",
-        "tier": "r1", "caliber": "mig:caliber_12ga", "barrel_mm": 508, "feed_action": "tube_pump",
-        "open_bolt": False, "fire_modes": ["pump"], "rpm": 75, "rail_standards": ["mil_std_1913", "slot_rail"], "capacity": 8,
-        "base_faults_per_10k": {"stovepipe": 12, "failure_to_feed": 10}, "slots": ["optic", "underbarrel"],
-        "base_dispersion_001_mrad": 140, "thermal_mass_j_per_k": 520,
-    },
-    {
-        "id": "weapon_m24", "display_name": "MI-ARSENAL M24", "zh": "MI-ARSENAL M24 栓动狙击步枪",
-        "tier": "r1", "caliber": "mig:caliber_762x51", "barrel_mm": 610, "feed_action": "internal_box_bolt",
-        "open_bolt": False, "fire_modes": ["bolt"], "rpm": 38, "rail_standards": ["mil_std_1913"], "capacity": 5,
-        "base_faults_per_10k": {"stovepipe": 6, "misfire": 5}, "slots": ["optic", "muzzle", "underbarrel"],
-        "base_dispersion_001_mrad": 26, "thermal_mass_j_per_k": 620,
-    },
-    {
-        "id": "weapon_m9", "display_name": "MI-ARSENAL M9", "zh": "MI-ARSENAL M9 制式手枪",
-        "tier": "r2", "caliber": "mig:caliber_9x19", "barrel_mm": 125, "feed_action": "box_mag_short_recoil",
-        "open_bolt": False, "fire_modes": ["semi"], "rpm": 400, "rail_standards": ["mil_std_1913"], "capacity": 15,
-        "base_faults_per_10k": {"stovepipe": 8, "failure_to_feed": 8}, "slots": ["muzzle", "underbarrel", "magazine"],
-        "base_dispersion_001_mrad": 110, "thermal_mass_j_per_k": 320,
-    },
-    {
-        "id": "weapon_k54_9", "display_name": "MI-ARSENAL K54-9", "zh": "MI-ARSENAL K54-9 滚柱延迟冲锋枪",
-        "tier": "r2", "caliber": "mig:caliber_9x19", "barrel_mm": 225, "feed_action": "box_mag_roller_delayed",
-        "open_bolt": False, "fire_modes": ["semi", "auto"], "rpm": 800, "rail_standards": ["mil_std_1913", "slot_rail"], "capacity": 30,
-        "base_faults_per_10k": {"stovepipe": 10, "double_feed": 8}, "slots": ["optic", "muzzle", "underbarrel", "magazine"],
-        "base_dispersion_001_mrad": 78, "thermal_mass_j_per_k": 440,
-    },
-    {
-        "id": "weapon_akm", "display_name": "MI-ARSENAL AKM", "zh": "MI-ARSENAL AKM 自动步枪",
-        "tier": "r2", "caliber": "mig:caliber_762x39", "barrel_mm": 415, "feed_action": "box_mag_long_stroke",
-        "open_bolt": False, "fire_modes": ["semi", "auto"], "rpm": 600, "rail_standards": ["dovetail", "slot_rail"], "capacity": 30,
-        "base_faults_per_10k": {"stovepipe": 6, "failure_to_feed": 6, "double_feed": 5}, "slots": ["optic", "muzzle", "underbarrel", "magazine"],
-        "base_dispersion_001_mrad": 68, "thermal_mass_j_per_k": 490,
-    },
-    {
-        "id": "weapon_m17", "display_name": "MI-ARSENAL M17", "zh": "MI-ARSENAL M17 击针式手枪",
-        "tier": "r3", "caliber": "mig:caliber_9x19", "barrel_mm": 119, "feed_action": "box_mag_striker",
-        "open_bolt": False, "fire_modes": ["semi"], "rpm": 420, "rail_standards": ["mil_std_1913"], "capacity": 17,
-        "base_faults_per_10k": {"stovepipe": 6, "failure_to_feed": 6}, "slots": ["optic", "muzzle", "underbarrel", "magazine"],
-        "base_dispersion_001_mrad": 98, "thermal_mass_j_per_k": 330,
-    },
-    {
-        "id": "weapon_m4a1", "display_name": "MI-ARSENAL M4A1", "zh": "MI-ARSENAL M4A1 卡宾枪",
-        "tier": "r3", "caliber": "mig:caliber_556x45", "barrel_mm": 368, "feed_action": "box_mag_direct_impingement",
-        "open_bolt": False, "fire_modes": ["semi", "auto"], "rpm": 800, "rail_standards": ["mil_std_1913", "slot_rail"], "capacity": 30,
-        "base_faults_per_10k": {"stovepipe": 7, "double_feed": 9}, "slots": ["optic", "muzzle", "underbarrel", "magazine"],
-        "base_dispersion_001_mrad": 42, "thermal_mass_j_per_k": 460,
-    },
-    {
-        "id": "weapon_m110", "display_name": "MI-ARSENAL M110", "zh": "MI-ARSENAL M110 精确射手步枪",
-        "tier": "r3", "caliber": "mig:caliber_762x51", "barrel_mm": 508, "feed_action": "box_mag_direct_impingement",
-        "open_bolt": False, "fire_modes": ["semi"], "rpm": 300, "rail_standards": ["mil_std_1913", "slot_rail"], "capacity": 20,
-        "base_faults_per_10k": {"stovepipe": 7, "failure_to_feed": 7}, "slots": ["optic", "muzzle", "underbarrel", "magazine"],
-        "base_dispersion_001_mrad": 29, "thermal_mass_j_per_k": 580,
-    },
-    {
-        "id": "weapon_m240b", "display_name": "MI-ARSENAL M240B", "zh": "MI-ARSENAL M240B 通用机枪",
-        "tier": "r3", "caliber": "mig:caliber_762x51", "barrel_mm": 550, "feed_action": "belt_box_gas_piston",
-        "open_bolt": True, "fire_modes": ["auto"], "rpm": 650, "rail_standards": ["mil_std_1913"], "capacity": 100,
-        "base_faults_per_10k": {"failure_to_feed": 8, "stovepipe": 6}, "slots": ["optic", "underbarrel", "magazine"],
-        "base_dispersion_001_mrad": 64, "thermal_mass_j_per_k": 820,
-    },
-    {
-        "id": "weapon_m107", "display_name": "MI-ARSENAL M107", "zh": "MI-ARSENAL M107 反器材步枪",
-        "tier": "r4", "caliber": "mig:caliber_127x99", "barrel_mm": 737, "feed_action": "box_mag_short_recoil",
-        "open_bolt": False, "fire_modes": ["semi"], "rpm": 120, "rail_standards": ["mil_std_1913"], "capacity": 10,
-        "base_faults_per_10k": {"failure_to_feed": 8, "stovepipe": 5}, "slots": ["optic", "muzzle", "underbarrel", "magazine"],
-        "base_dispersion_001_mrad": 28, "thermal_mass_j_per_k": 1150,
-    },
+    # ==================== A. Pistols & Revolvers (12) ====================
+    _w(
+        "weapon_m357_service", "M357 Service", "M357 制式转轮手枪",
+        "r1", "mig:caliber_357", 152, "cylinder_da_sa", False, ["semi"], 180,
+        [], 6, {"misfire": 15}, ["muzzle"], 95, 380,
+        _h(1130, 760, 140, 200, 34, 10800, 195, 4, 34, 34, 8, 9500, 3000, 7200, "revolver_heavy_da"),
+        "revolver", "blued",
+        recipe_barrel="mig:barrel_revolver_r1", recipe_receiver="mig:receiver_revolver",
+        recipe_extra=[("mig:trigger_assembly", 1), ("minecraft:oak_planks", 1)],
+    ),
+    _w(
+        "weapon_m1911a1", "M1911A1", "M1911A1 经典手枪",
+        "r1", "mig:caliber_45acp", 127, "box_mag_short_recoil", False, ["semi"], 320,
+        [], 7, {"stovepipe": 9, "failure_to_feed": 10}, ["muzzle", "magazine", "rail_adapter"], 108, 340,
+        _h(1105, 640, 160, 400, 31, 10500, 225, 3, 18, 25, 5, 9600, 9500, 7000, "sa_crisp_heavy"),
+        "pistol", "parkerized_wood",
+        recipe_mag="mig:mag_45acp_7", recipe_barrel="mig:barrel_revolver_r1", recipe_receiver="mig:receiver_revolver",
+        recipe_extra=[("mig:trigger_assembly", 1), ("minecraft:oak_planks", 1)],
+    ),
+    _w(
+        "weapon_b35_hp", "B35-HP", "B35-HP 全钢大威力手枪",
+        "r2", "mig:caliber_9x19", 118, "box_mag_short_recoil", False, ["semi"], 390,
+        [], 13, {"stovepipe": 7, "failure_to_feed": 7}, ["muzzle", "magazine", "rail_adapter"], 104, 325,
+        _h(995, 430, 120, 300, 24, 10600, 245, 3, 17, 23, 5, 9800, 8800, 6600, "steel_classic_9mm"),
+        "pistol", "blued_wood",
+        recipe_mag="mig:mag_9x19_13", recipe_barrel="mig:barrel_pistol_std", recipe_receiver="mig:receiver_pistol",
+        recipe_extra=[("mig:trigger_assembly", 1)],
+    ),
+    _w(
+        "weapon_m9", "M9", "M9 制式手枪",
+        "r2", "mig:caliber_9x19", 125, "box_mag_short_recoil", False, ["semi"], 400,
+        ["mil_std_1913"], 15, {"stovepipe": 8, "failure_to_feed": 8}, ["muzzle", "underbarrel", "magazine"], 110, 320,
+        _h(952, 410, 115, 250, 23, 10800, 250, 3, 17, 23, 5, 10200, 9000, 6500, "open_slide_smooth"),
+        "pistol", "matte_steel",
+        recipe_mag="mig:mag_m9_15", recipe_barrel="mig:barrel_pistol_std", recipe_receiver="mig:receiver_pistol",
+        recipe_extra=[("mig:trigger_assembly", 1)],
+    ),
+    _w(
+        "weapon_pm9", "PM-9", "PM-9 自由枪机手枪",
+        "r2", "mig:caliber_9x19", 93, "box_mag_blowback", False, ["semi"], 380,
+        [], 8, {"misfire": 5, "stovepipe": 5}, ["muzzle", "magazine", "rail_adapter"], 132, 260,
+        _h(730, 520, 175, 650, 27, 10900, 270, 2, 15, 21, 4, 9200, 5200, 5800, "blowback_snappy"),
+        "compact_pistol", "blued_bakelite",
+        recipe_mag="mig:mag_9x19_8", recipe_barrel="mig:barrel_pistol_std", recipe_receiver="mig:receiver_pistol",
+        recipe_extra=[("mig:trigger_assembly", 1)],
+    ),
+    _w(
+        "weapon_m75b", "M75-B", "M75-B 低膛轴手枪",
+        "r2", "mig:caliber_9x19", 120, "box_mag_short_recoil", False, ["semi"], 430,
+        ["mil_std_1913"], 16, {"stovepipe": 6, "failure_to_feed": 6}, _SLOTS_PISTOL_FULL, 92, 345,
+        _h(1120, 345, 95, 150, 20, 10400, 265, 3, 17, 23, 5, 10000, 9200, 6600, "low_bore_flat"),
+        "pistol", "matte_steel",
+        recipe_mag="mig:mag_9x19_16", recipe_barrel="mig:barrel_pistol_std", recipe_receiver="mig:receiver_pistol",
+        recipe_extra=[("mig:trigger_assembly", 1), ("mig:recoil_spring_std", 1)],
+    ),
+    _w(
+        "weapon_m17", "M17", "M17 击针式手枪",
+        "r3", "mig:caliber_9x19", 119, "box_mag_striker", False, ["semi"], 420,
+        ["mil_std_1913"], 17, {"stovepipe": 6, "failure_to_feed": 6}, _SLOTS_PISTOL_FULL, 98, 330,
+        _h(833, 400, 110, 200, 22, 10500, 260, 3, 16, 22, 5, 10100, 9500, 6200, "striker_duty"),
+        "pistol", "fde_polymer",
+        recipe_mag="mig:mag_m17_17", recipe_barrel="mig:barrel_pistol_match", recipe_receiver="mig:receiver_precision",
+        recipe_extra=[("mig:polymer_furniture", 1), ("mig:trigger_assembly", 1)],
+    ),
+    _w(
+        "weapon_p226m", "P226-M", "P226-M 合金框架手枪",
+        "r3", "mig:caliber_9x19", 112, "box_mag_short_recoil", False, ["semi"], 410,
+        ["mil_std_1913"], 15, {"stovepipe": 5, "failure_to_feed": 6}, _SLOTS_PISTOL_FULL, 88, 335,
+        _h(964, 385, 100, 200, 21, 10400, 255, 3, 16, 22, 5, 10200, 8800, 6400, "duty_balanced"),
+        "pistol", "nitride_black",
+        recipe_mag="mig:mag_m9_15", recipe_barrel="mig:barrel_pistol_match", recipe_receiver="mig:receiver_precision",
+        recipe_extra=[("mig:trigger_match", 1)],
+    ),
+    _w(
+        "weapon_usp45", "USP-45", "USP-45 战术手枪",
+        "r3", "mig:caliber_45acp", 112, "box_mag_short_recoil", False, ["semi"], 360,
+        ["mil_std_1913"], 12, {"stovepipe": 5, "failure_to_feed": 5}, _SLOTS_PISTOL_FULL, 92, 355,
+        _h(789, 510, 125, 250, 26, 10500, 240, 3, 17, 23, 5, 10000, 8000, 6400, "buffered_heavy"),
+        "pistol", "matte_polymer",
+        recipe_mag="mig:mag_45acp_12", recipe_barrel="mig:barrel_pistol_match", recipe_receiver="mig:receiver_precision",
+        recipe_extra=[("mig:polymer_furniture", 1), ("mig:recoil_spring_heavy", 1)],
+    ),
+    _w(
+        "weapon_r357_hunter", "R357-H", "R357-H 精密长管转轮手枪",
+        "r3", "mig:caliber_357", 203, "cylinder_da_sa", False, ["semi"], 160,
+        ["mil_std_1913"], 6, {"misfire": 9}, ["optic", "muzzle"], 54, 470,
+        _h(1350, 680, 95, 100, 30, 10400, 185, 5, 34, 34, 8, 10800, 2500, 7800, "revolver_precision"),
+        "revolver_long", "stainless",
+        recipe_barrel="mig:barrel_pistol_match", recipe_receiver="mig:receiver_precision",
+        recipe_extra=[("mig:trigger_match", 1)],
+    ),
+    _w(
+        "weapon_m93r_burst", "M93R", "M93R 三连发冲锋手枪",
+        "r3", "mig:caliber_9x19", 156, "box_mag_short_recoil", False, ["semi", "burst"], 1100,
+        ["mil_std_1913"], 20, {"stovepipe": 10, "double_feed": 9}, _SLOTS_PISTOL_FULL, 118, 390,
+        _h(1170, 360, 165, 800, 22, 11200, 235, 4, 18, 25, 5, 10000, 10500, 6900, "machine_pistol_burst", burst_count=3, burst_rpm=1100),
+        "pistol_comp", "matte_steel",
+        recipe_mag="mig:mag_9x19_20", recipe_barrel="mig:barrel_pistol_match", recipe_receiver="mig:receiver_precision",
+        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:trigger_assembly", 1)],
+    ),
+    _w(
+        "weapon_f57_pistol", "F57-P", "F57-P 高初速穿甲手枪",
+        "r3", "mig:caliber_57x28", 122, "box_mag_delayed_blowback", False, ["semi"], 460,
+        ["mil_std_1913"], 20, {"stovepipe": 6, "failure_to_feed": 6}, _SLOTS_PISTOL_FULL, 76, 300,
+        _h(617, 250, 80, 100, 16, 10200, 290, 2, 15, 21, 4, 9800, 9500, 5600, "hv_feather"),
+        "pistol", "fde_polymer",
+        recipe_mag="mig:mag_57_20", recipe_barrel="mig:barrel_pistol_match", recipe_receiver="mig:receiver_precision",
+        recipe_extra=[("mig:polymer_furniture", 1), ("mig:trigger_assembly", 1)],
+    ),
+
+    # ==================== B. SMGs & PDWs (8) ====================
+    _w(
+        "weapon_m3_grease", "M3-G", "M3-G 冲压开膛冲锋枪",
+        "r1", "mig:caliber_45acp", 203, "box_mag_open_bolt", True, ["auto"], 450,
+        [], 30, {"failure_to_feed": 14, "stovepipe": 8}, ["muzzle", "magazine", "rail_adapter"], 145, 430,
+        _h(3700, 390, 220, 1100, 28, 12200, 165, 5, 22, 26, 6, 11500, 4800, 8600, "chug_open_bolt"),
+        "smg", "parkerized",
+        recipe_mag="mig:mag_45acp_30", recipe_barrel="mig:barrel_shotgun_r1", recipe_receiver="mig:receiver_shotgun",
+        recipe_extra=[("mig:trigger_assembly", 1), ("mig:recoil_spring_std", 1)],
+    ),
+    _w(
+        "weapon_pps43_9", "PPS-43/9", "PPS-43/9 冲压冲锋枪",
+        "r2", "mig:caliber_9x19", 255, "box_mag_open_bolt", True, ["auto"], 650,
+        [], 35, {"failure_to_feed": 9, "stovepipe": 7}, ["muzzle", "magazine", "rail_adapter"], 112, 420,
+        _h(3040, 320, 210, 1300, 24, 11800, 185, 5, 21, 25, 6, 11400, 4200, 8000, "stamped_buzz"),
+        "smg", "blued_steel",
+        recipe_mag="mig:mag_9x19_35", recipe_barrel="mig:barrel_pistol_std", recipe_receiver="mig:receiver_stamped",
+        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:trigger_assembly", 1)],
+    ),
+    _w(
+        "weapon_u9_smg", "U9-SMG", "U9-SMG 包络枪机冲锋枪",
+        "r2", "mig:caliber_9x19", 260, "box_mag_open_bolt", True, ["semi", "auto"], 600,
+        ["slot_rail"], 32, {"failure_to_feed": 7, "stovepipe": 6}, _SLOTS_RIFLE_FULL, 96, 460,
+        _h(3500, 275, 145, 500, 21, 11600, 195, 5, 20, 24, 6, 11200, 4600, 7600, "telescoping_steady"),
+        "smg", "parkerized",
+        recipe_mag="mig:mag_9x19_32", recipe_barrel="mig:barrel_pistol_std", recipe_receiver="mig:receiver_stamped",
+        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:trigger_assembly", 1)],
+    ),
+    _w(
+        "weapon_k54_9", "K54-9", "K54-9 滚柱延迟冲锋枪",
+        "r2", "mig:caliber_9x19", 225, "box_mag_roller_delayed", False, ["semi", "auto"], 800,
+        ["mil_std_1913", "slot_rail"], 30, {"stovepipe": 10, "double_feed": 8}, _SLOTS_RIFLE_FULL, 78, 440,
+        _h(2540, 225, 105, 400, 19, 12400, 220, 5, 19, 27, 6, 10200, 11200, 7400, "roller_smooth"),
+        "smg", "matte_steel",
+        recipe_mag="mig:mag_k54_9_30", recipe_barrel="mig:barrel_pistol_std", recipe_receiver="mig:receiver_stamped",
+        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:trigger_assembly", 1)],
+    ),
+    _w(
+        "weapon_k45_u", "K45-U", "K45-U 大口径冲锋枪",
+        "r3", "mig:caliber_45acp", 200, "box_mag_blowback", False, ["semi", "burst", "auto"], 600,
+        ["mil_std_1913", "slot_rail"], 25, {"stovepipe": 7, "failure_to_feed": 6}, _SLOTS_RIFLE_FULL, 88, 400,
+        _h(2500, 440, 150, 450, 30, 11400, 195, 5, 20, 27, 6, 9800, 7600, 7600, "slow_thump", burst_count=2, burst_rpm=600),
+        "smg", "matte_polymer",
+        recipe_mag="mig:mag_45acp_25", recipe_barrel="mig:barrel_pistol_match", recipe_receiver="mig:receiver_precision",
+        recipe_extra=[("mig:polymer_furniture", 1), ("mig:bolt_carrier_group", 1)],
+    ),
+    _w(
+        "weapon_pdw_57", "PDW-57", "PDW-57 无托个人防卫武器",
+        "r3", "mig:caliber_57x28", 263, "box_mag_blowback", False, ["semi", "auto"], 900,
+        ["mil_std_1913"], 50, {"failure_to_feed": 6, "stovepipe": 6}, ["optic", "muzzle", "underbarrel", "magazine"], 68, 420,
+        _h(2600, 155, 75, 150, 14, 10400, 250, 4, 24, 30, 6, 9900, 8800, 6500, "bullpup_buzz"),
+        "bullpup_pdw", "matte_polymer",
+        recipe_mag="mig:mag_57_50", recipe_barrel="mig:barrel_pistol_match", recipe_receiver="mig:receiver_precision",
+        recipe_extra=[("mig:polymer_furniture", 1), ("mig:bolt_carrier_group", 1)],
+    ),
+    _w(
+        "weapon_v45_crb", "V45-CRB", "V45-CRB 导向下后坐冲锋枪",
+        "r3", "mig:caliber_45acp", 140, "box_mag_delayed_blowback", False, ["semi", "burst", "auto"], 1200,
+        ["mil_std_1913", "slot_rail"], 25, {"stovepipe": 11, "double_feed": 10}, _SLOTS_RIFLE_FULL, 92, 360,
+        _h(2700, 180, 195, 750, 20, 11800, 240, 4, 19, 26, 5, 9100, 12800, 7200, "vector_flat", burst_count=2, burst_rpm=1200),
+        "smg_vector", "fde_polymer",
+        recipe_mag="mig:mag_45acp_25", recipe_barrel="mig:barrel_pistol_match", recipe_receiver="mig:receiver_precision",
+        recipe_extra=[("mig:polymer_furniture", 1), ("mig:recoil_spring_light", 1)],
+    ),
+    _w(
+        "weapon_pp19_v", "PP-19-V", "PP-19-V 闭膛冲锋枪",
+        "r3", "mig:caliber_9x19", 237, "box_mag_blowback", False, ["semi", "auto"], 700,
+        ["dovetail", "slot_rail"], 30, {"stovepipe": 5, "failure_to_feed": 5}, _SLOTS_RIFLE_FULL, 76, 450,
+        _h(2900, 245, 110, 600, 20, 10800, 210, 5, 19, 26, 6, 10400, 5600, 7400, "ak_smg_steady"),
+        "smg", "matte_steel",
+        recipe_mag="mig:mag_k54_9_30", recipe_barrel="mig:barrel_pistol_match", recipe_receiver="mig:receiver_precision",
+        recipe_extra=[("mig:polymer_furniture", 1), ("mig:bolt_carrier_group", 1)],
+    ),
+
+    # ==================== C. Shotguns (6) ====================
+    _w(
+        "weapon_s686_db", "S686-DB", "S686-DB 双管立式霰弹枪",
+        "r1", "mig:caliber_12ga", 710, "break_action", False, ["semi"], 260,
+        [], 2, {"misfire": 6}, ["muzzle", "rail_adapter"], 95, 560,
+        _h(3200, 1450, 220, 200, 68, 10500, 130, 7, 18, 22, 5, 11800, 2000, 8800, "break_action_choked"),
+        "shotgun_db", "blued_wood",
+        recipe_barrel="mig:barrel_shotgun_r1", recipe_receiver="mig:receiver_shotgun",
+        recipe_extra=[("mig:trigger_assembly", 1), ("minecraft:oak_planks", 3)],
+    ),
+    _w(
+        "weapon_m870", "M870", "M870 泵动霰弹枪",
+        "r1", "mig:caliber_12ga", 508, "tube_pump", False, ["pump"], 75,
+        ["mil_std_1913", "slot_rail"], 8, {"stovepipe": 12, "failure_to_feed": 10}, _SLOTS_SHOTGUN_TUBE, 140, 520,
+        _h(3400, 1320, 240, 400, 62, 10500, 135, 7, 42, 46, 8, 10500, 4800, 8800, "pump_heavy"),
+        "shotgun", "parkerized_wood",
+        recipe_barrel="mig:barrel_shotgun_r1", recipe_receiver="mig:receiver_shotgun",
+        recipe_extra=[("mig:trigger_assembly", 1), ("minecraft:oak_planks", 2)],
+    ),
+    _w(
+        "weapon_m590a1", "M590A1", "M590A1 军用厚管泵动霰弹枪",
+        "r2", "mig:caliber_12ga", 508, "tube_pump", False, ["pump"], 80,
+        ["mil_std_1913", "slot_rail"], 9, {"stovepipe": 7, "failure_to_feed": 7}, _SLOTS_SHOTGUN_TUBE, 128, 600,
+        _h(3520, 1220, 210, 300, 58, 10400, 145, 7, 40, 44, 8, 11200, 3800, 9000, "pump_mil"),
+        "shotgun", "parkerized",
+        recipe_barrel="mig:barrel_shotgun_r1", recipe_receiver="mig:receiver_stamped",
+        recipe_extra=[("mig:trigger_assembly", 1), ("mig:recoil_spring_heavy", 1)],
+    ),
+    _w(
+        "weapon_m1014", "M1014", "M1014 双活塞半自动霰弹枪",
+        "r3", "mig:caliber_12ga", 470, "tube_auto_gas", False, ["semi"], 240,
+        ["mil_std_1913", "slot_rail"], 7, {"stovepipe": 8, "failure_to_feed": 8}, _SLOTS_SHOTGUN_TUBE, 125, 560,
+        _h(3820, 960, 195, 350, 48, 10800, 155, 7, 38, 42, 7, 10600, 7800, 9200, "gas_shotgun_fast"),
+        "shotgun", "matte_polymer",
+        recipe_barrel="mig:barrel_shotgun_r1", recipe_receiver="mig:receiver_precision",
+        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:polymer_furniture", 1)],
+    ),
+    _w(
+        "weapon_s12_tac", "S12-TAC", "S12-TAC 弹匣半自动霰弹枪",
+        "r3", "mig:caliber_12ga", 430, "box_mag_long_stroke", False, ["semi"], 220,
+        ["dovetail", "slot_rail"], 8, {"stovepipe": 10, "double_feed": 9}, _SLOTS_RIFLE_FULL, 138, 540,
+        _h(3600, 1150, 260, 1900, 56, 11200, 140, 8, 26, 34, 7, 10200, 6200, 9400, "mag_shotgun_kick"),
+        "shotgun_mag", "matte_steel",
+        recipe_mag="mig:mag_12ga_8", recipe_barrel="mig:barrel_shotgun_r1", recipe_receiver="mig:receiver_precision",
+        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:polymer_furniture", 1)],
+    ),
+    _w(
+        "weapon_s12_d", "S12-D", "S12-D 双模式重型战斗霰弹枪",
+        "r3", "mig:caliber_12ga", 460, "tube_dual_mode", False, ["pump", "semi"], 200,
+        ["mil_std_1913"], 8, {"stovepipe": 9, "failure_to_feed": 10}, _SLOTS_SHOTGUN_TUBE, 120, 640,
+        _h(4400, 910, 175, 250, 44, 10600, 150, 9, 44, 48, 8, 10800, 6800, 10400, "dual_mode_brute"),
+        "shotgun_heavy", "parkerized",
+        recipe_barrel="mig:barrel_shotgun_r1", recipe_receiver="mig:receiver_precision",
+        recipe_extra=[("mig:bolt_carrier_match", 1), ("mig:polymer_furniture", 1)],
+    ),
+
+    # ==================== D. Historic / Bolt / Classic Battle Rifles (6) ====================
+    _w(
+        "weapon_m91_30", "M91/30", "M91/30 栓动步枪",
+        "r1", "mig:caliber_762x54r", 730, "internal_box_bolt", False, ["bolt"], 28,
+        [], 5, {"misfire": 7, "stovepipe": 9}, ["muzzle", "rail_adapter"], 44, 590,
+        _h(4000, 1180, 210, 500, 60, 10400, 125, 9, 36, 40, 11, 10400, 3800, 10500, "vintage_heavy_bolt"),
+        "bolt_wood", "blued_wood",
+        recipe_barrel="mig:barrel_rifle_r1", recipe_receiver="mig:receiver_bolt_action",
+        recipe_extra=[("mig:trigger_assembly", 1), ("minecraft:oak_planks", 2)],
+    ),
+    _w(
+        "weapon_k98_sport", "K98", "K98 爪式抽壳栓动步枪",
+        "r1", "mig:caliber_762x51", 600, "internal_box_bolt", False, ["bolt"], 32,
+        [], 5, {"misfire": 5, "stovepipe": 4}, ["muzzle", "rail_adapter"], 38, 570,
+        _h(3900, 1060, 185, 350, 54, 10300, 138, 8, 34, 38, 10, 10200, 3200, 9800, "claw_bolt_classic"),
+        "bolt_wood", "blued_wood",
+        recipe_barrel="mig:barrel_rifle_r1", recipe_receiver="mig:receiver_bolt_action",
+        recipe_extra=[("mig:trigger_assembly", 1), ("minecraft:oak_planks", 2)],
+    ),
+    _w(
+        "weapon_m24", "M24", "M24 栓动狙击步枪",
+        "r1", "mig:caliber_762x51", 610, "internal_box_bolt", False, ["bolt"], 38,
+        ["mil_std_1913"], 5, {"stovepipe": 6, "misfire": 5}, ["optic", "muzzle", "underbarrel"], 26, 620,
+        _h(5400, 880, 135, 150, 44, 10200, 145, 10, 34, 38, 9, 10800, 4200, 10800, "bolt_precision"),
+        "sniper_bolt", "matte_steel",
+        recipe_barrel="mig:barrel_rifle_r1", recipe_receiver="mig:receiver_bolt_action",
+        recipe_extra=[("mig:trigger_assembly", 1), ("mi:steel_rod", 1)],
+    ),
+    _w(
+        "weapon_sks45", "SKS-45", "SKS-45 半自动卡宾枪",
+        "r2", "mig:caliber_762x39", 520, "internal_box_tilting", False, ["semi"], 300,
+        ["dovetail"], 10, {"stovepipe": 5, "failure_to_feed": 5}, ["optic", "muzzle", "rail_adapter"], 58, 530,
+        _h(3850, 520, 155, 1400, 34, 10600, 175, 7, 30, 34, 7, 10400, 4800, 9200, "tilting_smooth"),
+        "rifle_wood", "blued_wood",
+        recipe_barrel="mig:barrel_rifle_std", recipe_receiver="mig:receiver_stamped",
+        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:trigger_assembly", 1), ("minecraft:oak_planks", 2)],
+    ),
+    _w(
+        "weapon_m14_wood", "M14", "M14 自动步枪",
+        "r2", "mig:caliber_762x51", 559, "box_mag_long_stroke", False, ["semi", "auto"], 700,
+        ["mil_std_1913"], 20, {"stovepipe": 7, "failure_to_feed": 6}, ["optic", "muzzle", "underbarrel", "magazine"], 42, 560,
+        _h(4100, 920, 290, 2400, 52, 11800, 145, 9, 24, 32, 7, 10200, 7400, 10400, "battle_climb"),
+        "rifle_wood", "parkerized_wood",
+        recipe_mag="mig:mag_762x51_20", recipe_barrel="mig:barrel_rifle_std", recipe_receiver="mig:receiver_stamped",
+        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:trigger_assembly", 1), ("minecraft:oak_planks", 2)],
+    ),
+    _w(
+        "weapon_l1a1_br", "L1A1", "L1A1 倾斜闭锁战斗步枪",
+        "r2", "mig:caliber_762x51", 533, "box_mag_tilting", False, ["semi"], 360,
+        ["mil_std_1913"], 20, {"stovepipe": 5, "failure_to_feed": 5}, _SLOTS_RIFLE_FULL, 44, 575,
+        _h(4340, 740, 175, 1100, 44, 11000, 160, 9, 23, 30, 7, 10600, 5800, 10200, "long_tilting_br"),
+        "battle_rifle", "parkerized",
+        recipe_mag="mig:mag_762x51_20", recipe_barrel="mig:barrel_rifle_std", recipe_receiver="mig:receiver_stamped",
+        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:trigger_assembly", 1)],
+    ),
+
+    # ==================== E. Assault Rifles, Battle Rifles & Carbines (14) ====================
+    _w(
+        "weapon_akm", "AKM", "AKM 自动步枪",
+        "r2", "mig:caliber_762x39", 415, "box_mag_long_stroke", False, ["semi", "auto"], 600,
+        ["dovetail", "slot_rail"], 30, {"stovepipe": 6, "failure_to_feed": 6, "double_feed": 5}, _SLOTS_RIFLE_FULL, 68, 490,
+        _h(3100, 620, 235, 3800, 44, 11200, 162, 7, 22, 30, 7, 10200, 4500, 8800, "long_stroke_kick"),
+        "ak_rifle", "blued_wood",
+        recipe_mag="mig:mag_akm_30", recipe_barrel="mig:barrel_rifle_std", recipe_receiver="mig:receiver_stamped",
+        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:trigger_assembly", 1)],
+    ),
+    _w(
+        "weapon_ak74m", "AK-74M", "AK-74M 小口径突击步枪",
+        "r2", "mig:caliber_545x39", 415, "box_mag_long_stroke", False, ["semi", "auto"], 650,
+        ["dovetail", "slot_rail"], 30, {"stovepipe": 5, "failure_to_feed": 5, "double_feed": 4}, _SLOTS_RIFLE_FULL, 52, 505,
+        _h(3400, 390, 145, 2200, 31, 10800, 192, 7, 21, 29, 7, 10400, 4600, 8600, "ak74_flat"),
+        "ak_rifle", "matte_polymer",
+        recipe_mag="mig:mag_545_30", recipe_barrel="mig:barrel_rifle_std", recipe_receiver="mig:receiver_stamped",
+        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:trigger_assembly", 1)],
+    ),
+    _w(
+        "weapon_aks74u", "AKS-74U", "AKS-74U 短管突击步枪",
+        "r2", "mig:caliber_545x39", 207, "box_mag_long_stroke", False, ["semi", "auto"], 700,
+        ["dovetail"], 30, {"stovepipe": 8, "failure_to_feed": 7}, _SLOTS_RIFLE_FULL, 88, 395,
+        _h(2700, 510, 245, 3200, 36, 11800, 200, 5, 19, 27, 6, 8800, 6200, 7400, "krink_bouncy"),
+        "ak_short", "blued_wood",
+        recipe_mag="mig:mag_545_30", recipe_barrel="mig:barrel_rifle_std", recipe_receiver="mig:receiver_stamped",
+        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:trigger_assembly", 1)],
+    ),
+    _w(
+        "weapon_g3a3_br", "G3A3", "G3A3 滚柱延迟战斗步枪",
+        "r2", "mig:caliber_762x51", 450, "box_mag_roller_delayed", False, ["semi", "auto"], 550,
+        ["mil_std_1913"], 20, {"stovepipe": 7, "double_feed": 7}, _SLOTS_RIFLE_FULL, 46, 570,
+        _h(4400, 840, 205, 1800, 50, 12500, 152, 9, 24, 33, 8, 10200, 9800, 10400, "roller_br_heavy"),
+        "battle_rifle", "od_parkerized",
+        recipe_mag="mig:mag_762x51_20", recipe_barrel="mig:barrel_rifle_std", recipe_receiver="mig:receiver_stamped",
+        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:trigger_assembly", 1)],
+    ),
+    _w(
+        "weapon_m4a1", "M4A1", "M4A1 卡宾枪",
+        "r3", "mig:caliber_556x45", 368, "box_mag_direct_impingement", False, ["semi", "auto"], 800,
+        ["mil_std_1913", "slot_rail"], 30, {"stovepipe": 7, "double_feed": 9}, _SLOTS_RIFLE_FULL, 42, 460,
+        _h(2920, 355, 125, 600, 29, 10800, 205, 6, 20, 28, 6, 10000, 13200, 8200, "di_crisp"),
+        "ar_rifle", "matte_steel",
+        recipe_mag="mig:mag_m4a1_30", recipe_barrel="mig:barrel_rifle_match", recipe_receiver="mig:receiver_precision",
+        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:polymer_furniture", 1)],
+        dossier="match_rifling",
+    ),
+    _w(
+        "weapon_m16a4", "M16A4", "M16A4 长管三连发步枪",
+        "r3", "mig:caliber_556x45", 508, "box_mag_direct_impingement", False, ["semi", "burst"], 800,
+        ["mil_std_1913", "slot_rail"], 30, {"stovepipe": 5, "double_feed": 6}, _SLOTS_RIFLE_FULL, 34, 535,
+        _h(3400, 295, 95, 350, 25, 10400, 200, 8, 21, 29, 6, 10800, 11800, 9100, "rifle_di_flat", burst_count=3, burst_rpm=800),
+        "ar_long", "matte_steel",
+        recipe_mag="mig:mag_m4a1_30", recipe_barrel="mig:barrel_rifle_match", recipe_receiver="mig:receiver_precision",
+        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:polymer_furniture", 1)],
+        dossier="match_rifling",
+    ),
+    _w(
+        "weapon_mk18_cqb", "Mk18-CQB", "Mk18-CQB 近战短卡宾枪",
+        "r3", "mig:caliber_556x45", 262, "box_mag_direct_impingement", False, ["semi", "auto"], 850,
+        ["mil_std_1913", "slot_rail"], 30, {"stovepipe": 9, "double_feed": 10}, _SLOTS_RIFLE_FULL, 58, 405,
+        _h(2720, 415, 155, 850, 32, 11200, 220, 5, 18, 26, 5, 9100, 14800, 7400, "sbr_snappy"),
+        "ar_short", "fde_polymer",
+        recipe_mag="mig:mag_m4a1_30", recipe_barrel="mig:barrel_rifle_match", recipe_receiver="mig:receiver_precision",
+        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:polymer_furniture", 1)],
+        dossier="match_rifling",
+    ),
+    _w(
+        "weapon_iar_416", "IAR-416", "IAR-416 短行程活塞步枪",
+        "r3", "mig:caliber_556x45", 419, "box_mag_short_stroke", False, ["semi", "auto"], 850,
+        ["mil_std_1913", "slot_rail"], 30, {"stovepipe": 4, "double_feed": 4}, _SLOTS_RIFLE_FULL, 36, 540,
+        _h(3600, 340, 110, 450, 28, 10600, 198, 7, 20, 27, 6, 10900, 6200, 8800, "piston_ar_clean"),
+        "ar_rifle", "fde_polymer",
+        recipe_mag="mig:mag_m4a1_30", recipe_barrel="mig:barrel_rifle_match", recipe_receiver="mig:receiver_precision",
+        recipe_extra=[("mig:bolt_carrier_match", 1), ("mig:polymer_furniture", 1)],
+        dossier="match_rifling",
+    ),
+    _w(
+        "weapon_stg77_bullpup", "STG-77", "STG-77 无托突击步枪",
+        "r3", "mig:caliber_556x45", 508, "box_mag_short_stroke", False, ["semi", "auto"], 720,
+        ["mil_std_1913"], 30, {"stovepipe": 5, "failure_to_feed": 5}, ["optic", "muzzle", "underbarrel", "magazine"], 38, 520,
+        _h(3600, 325, 115, 500, 27, 10500, 208, 6, 23, 32, 7, 10500, 6600, 7600, "bullpup_balanced"),
+        "bullpup_rifle", "od_polymer",
+        recipe_mag="mig:mag_m4a1_30", recipe_barrel="mig:barrel_rifle_match", recipe_receiver="mig:receiver_precision",
+        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:polymer_furniture", 1)],
+    ),
+    _w(
+        "weapon_g36c_k", "G36C-K", "G36C-K 紧凑聚合物卡宾枪",
+        "r3", "mig:caliber_556x45", 228, "box_mag_short_stroke", False, ["semi", "burst", "auto"], 750,
+        ["mil_std_1913", "slot_rail"], 30, {"stovepipe": 6, "failure_to_feed": 5}, _SLOTS_RIFLE_FULL, 54, 415,
+        _h(2820, 360, 130, 550, 29, 10700, 215, 5, 19, 26, 5, 8900, 7200, 7500, "polymer_agile", burst_count=2, burst_rpm=750),
+        "ar_short", "matte_polymer",
+        recipe_mag="mig:mag_m4a1_30", recipe_barrel="mig:barrel_rifle_match", recipe_receiver="mig:receiver_precision",
+        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:polymer_furniture", 1)],
+    ),
+    _w(
+        "weapon_an94_hb", "AN-94", "AN-94 双发超射速突击步枪",
+        "r3", "mig:caliber_545x39", 405, "box_mag_pulley_delayed", False, ["semi", "burst", "auto"], 600,
+        ["dovetail"], 30, {"stovepipe": 9, "double_feed": 10}, _SLOTS_RIFLE_FULL, 44, 515,
+        _h(3850, 370, 135, 1600, 28, 6000, 195, 7, 22, 30, 7, 9800, 14200, 9200, "hyper_burst", burst_count=2, burst_rpm=1800),
+        "ak_rifle", "matte_polymer",
+        recipe_mag="mig:mag_545_30", recipe_barrel="mig:barrel_rifle_match", recipe_receiver="mig:receiver_precision",
+        recipe_extra=[("mig:bolt_carrier_match", 1), ("mig:trigger_match", 1)],
+        dossier="match_rifling",
+    ),
+    _w(
+        "weapon_mk17_h", "MK17-H", "MK17-H 重口径战斗步枪",
+        "r3", "mig:caliber_762x51", 406, "box_mag_short_stroke", False, ["semi", "auto"], 600,
+        ["mil_std_1913", "slot_rail"], 20, {"stovepipe": 5, "failure_to_feed": 5}, _SLOTS_RIFLE_FULL, 34, 560,
+        _h(3580, 710, 170, 900, 42, 11200, 168, 8, 21, 28, 6, 10400, 6800, 9500, "modern_br_thud"),
+        "battle_rifle", "fde_polymer",
+        recipe_mag="mig:mag_m110_20", recipe_barrel="mig:barrel_rifle_match", recipe_receiver="mig:receiver_precision",
+        recipe_extra=[("mig:bolt_carrier_match", 1), ("mig:polymer_furniture", 1)],
+        dossier="match_rifling",
+    ),
+    _w(
+        "weapon_vss_9x39", "VSS-9x39", "VSS-9x39 整体消音微声狙击枪",
+        "r3", "mig:caliber_9x39", 200, "box_mag_long_stroke", False, ["semi", "auto"], 800,
+        ["dovetail"], 10, {"stovepipe": 6, "failure_to_feed": 6}, ["optic", "magazine", "rail_adapter"], 32, 420,
+        _h(2600, 290, 95, 700, 22, 10400, 210, 6, 20, 28, 6, 7800, 12200, 7600, "subsonic_whisper", sound_bp=4200),
+        "suppressed_dmr", "blued_wood",
+        recipe_mag="mig:mag_9x39_10", recipe_barrel="mig:barrel_rifle_match", recipe_receiver="mig:receiver_precision",
+        recipe_extra=[("mig:part_suppressor_rifle", 1), ("minecraft:oak_planks", 1)],
+    ),
+    _w(
+        "weapon_as_9x39", "AS-9x39", "AS-9x39 整体消音特种突击步枪",
+        "r3", "mig:caliber_9x39", 200, "box_mag_long_stroke", False, ["semi", "auto"], 900,
+        ["dovetail"], 20, {"stovepipe": 7, "failure_to_feed": 7}, ["optic", "magazine", "rail_adapter"], 44, 410,
+        _h(2500, 320, 115, 950, 24, 10600, 218, 5, 20, 27, 6, 7400, 13000, 7300, "subsonic_shredder", sound_bp=4500),
+        "suppressed_rifle", "matte_steel",
+        recipe_mag="mig:mag_9x39_20", recipe_barrel="mig:barrel_rifle_match", recipe_receiver="mig:receiver_precision",
+        recipe_extra=[("mig:part_suppressor_rifle", 1), ("mig:polymer_furniture", 1)],
+    ),
+
+    # ==================== F. DMRs & Precision Sniper Rifles (7) ====================
+    _w(
+        "weapon_svd_63", "SVD-63", "SVD-63 精确射手步枪",
+        "r2", "mig:caliber_762x54r", 620, "box_mag_short_stroke", False, ["semi"], 260,
+        ["dovetail"], 10, {"stovepipe": 5, "failure_to_feed": 6}, ["optic", "muzzle", "magazine", "rail_adapter"], 36, 560,
+        _h(4300, 780, 165, 1600, 45, 10800, 165, 9, 22, 30, 7, 10800, 6200, 10600, "dmr_light_snap"),
+        "dmr_svd", "blued_wood",
+        recipe_mag="mig:mag_762x54r_10", recipe_barrel="mig:barrel_rifle_std", recipe_receiver="mig:receiver_stamped",
+        recipe_extra=[("mig:bolt_carrier_group", 1), ("minecraft:oak_planks", 2)],
+    ),
+    _w(
+        "weapon_m110", "M110", "M110 精确射手步枪",
+        "r3", "mig:caliber_762x51", 508, "box_mag_direct_impingement", False, ["semi"], 300,
+        ["mil_std_1913", "slot_rail"], 20, {"stovepipe": 7, "failure_to_feed": 7}, _SLOTS_RIFLE_FULL, 29, 580,
+        _h(6270, 560, 120, 450, 35, 10400, 172, 10, 22, 30, 7, 10600, 12500, 11200, "di_dmr_flat"),
+        "ar_dmr", "fde_polymer",
+        recipe_mag="mig:mag_m110_20", recipe_barrel="mig:barrel_rifle_match", recipe_receiver="mig:receiver_precision",
+        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:polymer_furniture", 1)],
+        dossier="match_rifling",
+    ),
+    _w(
+        "weapon_m14_ebr", "M14-EBR", "M14-EBR 底盘增强精确射手步枪",
+        "r3", "mig:caliber_762x51", 457, "box_mag_long_stroke", False, ["semi", "auto"], 700,
+        ["mil_std_1913", "slot_rail"], 20, {"stovepipe": 6, "failure_to_feed": 6}, _SLOTS_RIFLE_FULL, 32, 620,
+        _h(5100, 720, 210, 1600, 42, 11200, 158, 11, 24, 32, 7, 11000, 7000, 11400, "chassis_heavy_dmr"),
+        "dmr_ebr", "matte_steel",
+        recipe_mag="mig:mag_m110_20", recipe_barrel="mig:barrel_rifle_match", recipe_receiver="mig:receiver_precision",
+        recipe_extra=[("mig:bolt_carrier_match", 1), ("mig:polymer_furniture", 1)],
+        dossier="match_rifling",
+    ),
+    _w(
+        "weapon_sv98_bolt", "SV-98", "SV-98 重管栓动狙击步枪",
+        "r3", "mig:caliber_762x54r", 650, "box_mag_bolt", False, ["bolt"], 34,
+        ["mil_std_1913"], 10, {"misfire": 4, "stovepipe": 4}, _SLOTS_RIFLE_FULL, 19, 710,
+        _h(5800, 860, 115, 100, 42, 10200, 148, 11, 26, 33, 9, 11600, 3800, 11600, "bolt_target_heavy"),
+        "sniper_bolt", "od_polymer",
+        recipe_mag="mig:mag_762x54r_10", recipe_barrel="mig:barrel_rifle_match", recipe_receiver="mig:receiver_precision",
+        recipe_extra=[("mig:trigger_match", 1), ("mig:polymer_furniture", 1)],
+        dossier="match_rifling",
+    ),
+    _w(
+        "weapon_m40a5_bolt", "M40A5", "M40A5 战术栓动狙击步枪",
+        "r3", "mig:caliber_762x51", 610, "box_mag_bolt", False, ["bolt"], 40,
+        ["mil_std_1913"], 5, {"misfire": 4, "stovepipe": 4}, _SLOTS_RIFLE_FULL, 17, 740,
+        _h(7500, 740, 100, 50, 37, 10100, 152, 12, 25, 32, 8, 11800, 3400, 12200, "bolt_surgical"),
+        "sniper_bolt", "od_polymer",
+        recipe_barrel="mig:barrel_rifle_match", recipe_receiver="mig:receiver_precision",
+        recipe_extra=[("mig:trigger_match", 1), ("mig:polymer_furniture", 1), ("mi:alloy_steel_rod", 2)],
+        dossier="match_rifling",
+    ),
+    _w(
+        "weapon_l96_338", "L96-338", "L96-338 马格南栓动狙击步枪",
+        "r4", "mig:caliber_338lm", 686, "box_mag_bolt", False, ["bolt"], 30,
+        ["mil_std_1913"], 5, {"misfire": 4, "stovepipe": 5}, _SLOTS_RIFLE_FULL, 15, 860,
+        _h(6800, 1480, 195, 150, 74, 10300, 122, 13, 28, 36, 10, 11400, 4200, 13200, "magnum_bolt_titan"),
+        "sniper_magnum", "od_polymer",
+        recipe_mag="mig:mag_338lm_5", recipe_barrel="mig:barrel_magnum_match", recipe_receiver="mig:receiver_anti_materiel",
+        recipe_extra=[("mig:trigger_match", 1), ("mig:part_muzzle_brake_338", 1)],
+        dossier="tungsten_penetrator",
+    ),
+    _w(
+        "weapon_psr_338", "PSR-338", "PSR-338 无托马格南狙击步枪",
+        "r4", "mig:caliber_338lm", 660, "box_mag_bolt", False, ["bolt"], 32,
+        ["mil_std_1913", "slot_rail"], 5, {"misfire": 5, "stovepipe": 5}, _SLOTS_RIFLE_FULL, 16, 820,
+        _h(5900, 1560, 210, 200, 76, 10400, 130, 11, 29, 38, 10, 10900, 4600, 11200, "magnum_bullpup"),
+        "bullpup_sniper", "fde_polymer",
+        recipe_mag="mig:mag_338lm_5", recipe_barrel="mig:barrel_magnum_match", recipe_receiver="mig:receiver_anti_materiel",
+        recipe_extra=[("mig:trigger_match", 1), ("mig:polymer_furniture", 1)],
+        dossier="tungsten_penetrator",
+    ),
+
+    # ==================== G. LMGs & Belt-Fed GPMGs (4) ====================
+    _w(
+        "weapon_rpk74m", "RPK-74M", "RPK-74M 重管班用机枪",
+        "r3", "mig:caliber_545x39", 590, "box_mag_long_stroke", False, ["semi", "auto"], 650,
+        ["dovetail", "slot_rail"], 45, {"stovepipe": 5, "failure_to_feed": 5}, _SLOTS_LMG, 46, 740,
+        _h(4700, 310, 120, 1900, 27, 10600, 178, 9, 24, 32, 7, 12200, 4400, 10400, "closed_lmg_steady"),
+        "lmg", "matte_polymer",
+        recipe_mag="mig:mag_545_45", recipe_barrel="mig:barrel_rifle_match", recipe_receiver="mig:receiver_precision",
+        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:part_folding_bipod", 1)],
+    ),
+    _w(
+        "weapon_m249_saw", "M249-SAW", "M249-SAW 班用轻机枪",
+        "r3", "mig:caliber_556x45", 465, "belt_box_gas_piston", True, ["auto"], 800,
+        ["mil_std_1913", "slot_rail"], 100, {"failure_to_feed": 9, "stovepipe": 6}, _SLOTS_LMG, 62, 780,
+        _h(7500, 340, 175, 1100, 29, 11500, 148, 11, 38, 42, 8, 13200, 7400, 12600, "saw_buzz_open"),
+        "lmg_belt", "matte_steel",
+        recipe_mag="mig:mag_556_100_belt", recipe_barrel="mig:barrel_rifle_match", recipe_receiver="mig:receiver_precision",
+        recipe_extra=[("mig:bolt_carrier_match", 1), ("mig:part_folding_bipod", 1)],
+        dossier="match_rifling",
+    ),
+    _w(
+        "weapon_pkm_762r", "PKM", "PKM 通用机枪",
+        "r3", "mig:caliber_762x54r", 605, "belt_box_gas_piston", True, ["auto"], 650,
+        ["dovetail"], 100, {"failure_to_feed": 6, "stovepipe": 5}, _SLOTS_LMG, 60, 810,
+        _h(7500, 620, 230, 1800, 40, 11800, 138, 12, 42, 46, 9, 13500, 4800, 13000, "gpmg_agile_open"),
+        "lmg_belt", "parkerized_wood",
+        recipe_mag="mig:mag_762x54r_100", recipe_barrel="mig:barrel_rifle_match", recipe_receiver="mig:receiver_precision",
+        recipe_extra=[("mig:bolt_carrier_match", 1), ("mig:part_folding_bipod", 1)],
+        dossier="match_rifling",
+    ),
+    _w(
+        "weapon_m240b", "M240B", "M240B 通用机枪",
+        "r3", "mig:caliber_762x51", 550, "belt_box_gas_piston", True, ["auto"], 650,
+        ["mil_std_1913"], 100, {"failure_to_feed": 8, "stovepipe": 6}, ["optic", "underbarrel", "magazine"], 64, 820,
+        _h(12500, 520, 180, 900, 34, 11600, 128, 14, 46, 50, 9, 13800, 6200, 15200, "gpmg_anchor_open"),
+        "lmg_belt", "parkerized",
+        recipe_mag="mig:mag_m240b_100", recipe_barrel="mig:barrel_rifle_match", recipe_receiver="mig:receiver_precision",
+        recipe_extra=[("mig:receiver_precision", 1), ("mig:bolt_carrier_group", 1), ("mig:part_folding_bipod", 1)],
+        dossier="match_rifling",
+    ),
+
+    # ==================== H. Anti-Materiel Rifles (3) ====================
+    _w(
+        "weapon_m107", "M107", "M107 反器材步枪",
+        "r4", "mig:caliber_127x99", 737, "box_mag_short_recoil", False, ["semi"], 120,
+        ["mil_std_1913"], 10, {"failure_to_feed": 8, "stovepipe": 5}, _SLOTS_RIFLE_FULL, 28, 1150,
+        _h(13500, 1850, 310, 400, 88, 10800, 105, 16, 36, 44, 11, 11800, 7200, 18500, "amr_short_recoil"),
+        "amr", "fde_steel",
+        recipe_mag="mig:mag_m107_10", recipe_barrel="mig:barrel_heavy_match", recipe_receiver="mig:receiver_anti_materiel",
+        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:part_muzzle_brake_127", 1)],
+        dossier="tungsten_penetrator",
+    ),
+    _w(
+        "weapon_asvk_127", "ASVK-127", "ASVK-127 无托栓动反器材步枪",
+        "r4", "mig:caliber_127x99", 1000, "box_mag_bolt", False, ["bolt"], 22,
+        ["mil_std_1913"], 5, {"misfire": 4, "stovepipe": 4}, _SLOTS_RIFLE_FULL, 19, 1280,
+        _h(12500, 2200, 290, 250, 96, 10400, 100, 17, 38, 46, 13, 12600, 4800, 19000, "amr_bullpup_bolt"),
+        "amr_bullpup", "matte_steel",
+        recipe_mag="mig:mag_127_5", recipe_barrel="mig:barrel_heavy_match", recipe_receiver="mig:receiver_anti_materiel",
+        recipe_extra=[("mig:trigger_match", 1), ("mig:part_muzzle_brake_127", 1)],
+        dossier="tungsten_penetrator",
+    ),
+    _w(
+        "weapon_m95_127", "M95-127", "M95-127 紧凑栓动反器材步枪",
+        "r4", "mig:caliber_127x99", 737, "box_mag_bolt", False, ["bolt"], 26,
+        ["mil_std_1913"], 5, {"misfire": 4, "stovepipe": 5}, _SLOTS_RIFLE_FULL, 21, 1100,
+        _h(10700, 2450, 320, 300, 104, 10400, 104, 15, 36, 44, 12, 11400, 4600, 17200, "amr_bolt_compact"),
+        "amr_bullpup", "parkerized",
+        recipe_mag="mig:mag_127_5", recipe_barrel="mig:barrel_heavy_match", recipe_receiver="mig:receiver_anti_materiel",
+        recipe_extra=[("mig:trigger_match", 1), ("mig:part_muzzle_brake_127", 1)],
+        dossier="tungsten_penetrator",
+    ),
 ]
 
-# 6 Optics
+# 10 Optics (6 original + 4 new: pistol RMR, dovetail PK-01, dovetail PSO-1, 5-25x56 FFP)
 OPTICS: list[dict[str, Any]] = [
     {
         "id": "optic_m68_cco", "display_name": "MI-ARSENAL M68 CCO Reflex", "zh": "MI-ARSENAL M68 CCO 反射式红点镜",
@@ -386,6 +1128,7 @@ OPTICS: list[dict[str, Any]] = [
         "magnification_steps_bp": [10000], "eye_relief_um": 120000, "thermal": False,
         "zero_min_m": 50, "zero_max_m": 200, "zero_step_m": 50,
         "dispersion_mod_bp": 9400, "recoil_mod_bp": 10000, "velocity_mod_bp": 10000, "sound_mod_bp": 10000,
+        "ads_speed_mod_bp": 9800, "sway_mod_bp": 10000, "heat_mod_bp": 10000,
     },
     {
         "id": "optic_su231", "display_name": "MI-ARSENAL SU-231 Holographic", "zh": "MI-ARSENAL SU-231 全息瞄准镜",
@@ -393,6 +1136,7 @@ OPTICS: list[dict[str, Any]] = [
         "magnification_steps_bp": [10000], "eye_relief_um": 110000, "thermal": False,
         "zero_min_m": 50, "zero_max_m": 300, "zero_step_m": 50,
         "dispersion_mod_bp": 9200, "recoil_mod_bp": 10000, "velocity_mod_bp": 10000, "sound_mod_bp": 10000,
+        "ads_speed_mod_bp": 9900, "sway_mod_bp": 10000, "heat_mod_bp": 10000,
     },
     {
         "id": "optic_prism_4x32", "display_name": "MI-ARSENAL 4x32 Prism Optic", "zh": "MI-ARSENAL 4x32 棱镜瞄准镜",
@@ -400,6 +1144,7 @@ OPTICS: list[dict[str, Any]] = [
         "magnification_steps_bp": [40000], "eye_relief_um": 68000, "thermal": False,
         "zero_min_m": 100, "zero_max_m": 600, "zero_step_m": 100,
         "dispersion_mod_bp": 9000, "recoil_mod_bp": 10000, "velocity_mod_bp": 10000, "sound_mod_bp": 10000,
+        "ads_speed_mod_bp": 10600, "sway_mod_bp": 10200, "heat_mod_bp": 10000,
     },
     {
         "id": "optic_lpvo_1_8x24", "display_name": "MI-ARSENAL 1-8x24 LPVO", "zh": "MI-ARSENAL 1-8x24 低倍率变倍镜",
@@ -407,6 +1152,7 @@ OPTICS: list[dict[str, Any]] = [
         "magnification_steps_bp": [10000, 20000, 40000, 60000, 80000], "eye_relief_um": 90000, "thermal": False,
         "zero_min_m": 100, "zero_max_m": 800, "zero_step_m": 100,
         "dispersion_mod_bp": 8800, "recoil_mod_bp": 10000, "velocity_mod_bp": 10000, "sound_mod_bp": 10000,
+        "ads_speed_mod_bp": 10800, "sway_mod_bp": 10400, "heat_mod_bp": 10000,
     },
     {
         "id": "optic_sniper_10x42", "display_name": "MI-ARSENAL 10x42 Mil Sniper Scope", "zh": "MI-ARSENAL 10x42 密位狙击镜",
@@ -414,6 +1160,7 @@ OPTICS: list[dict[str, Any]] = [
         "magnification_steps_bp": [100000], "eye_relief_um": 85000, "thermal": False,
         "zero_min_m": 100, "zero_max_m": 1000, "zero_step_m": 50,
         "dispersion_mod_bp": 8200, "recoil_mod_bp": 10000, "velocity_mod_bp": 10000, "sound_mod_bp": 10000,
+        "ads_speed_mod_bp": 11600, "sway_mod_bp": 10600, "heat_mod_bp": 10000,
     },
     {
         "id": "optic_pas13", "display_name": "MI-ARSENAL PAS-13 Thermal Sight", "zh": "MI-ARSENAL PAS-13 热成像瞄准镜",
@@ -421,115 +1168,142 @@ OPTICS: list[dict[str, Any]] = [
         "magnification_steps_bp": [20000, 40000], "eye_relief_um": 75000, "thermal": True,
         "zero_min_m": 100, "zero_max_m": 800, "zero_step_m": 100,
         "dispersion_mod_bp": 8500, "recoil_mod_bp": 10000, "velocity_mod_bp": 10000, "sound_mod_bp": 10000,
+        "ads_speed_mod_bp": 12000, "sway_mod_bp": 10800, "heat_mod_bp": 10000,
+    },
+    # 4 New Optics
+    {
+        "id": "optic_rmr_mini", "display_name": "MI-ARSENAL RMR-M Compact Reflex", "zh": "MI-ARSENAL RMR-M 微型反射红点镜",
+        "tier": "r3", "slot": "optic", "rail_standard": "mil_std_1913",
+        "magnification_steps_bp": [10000], "eye_relief_um": 140000, "thermal": False,
+        "zero_min_m": 25, "zero_max_m": 150, "zero_step_m": 25,
+        "dispersion_mod_bp": 9500, "recoil_mod_bp": 10000, "velocity_mod_bp": 10000, "sound_mod_bp": 10000,
+        "ads_speed_mod_bp": 9200, "sway_mod_bp": 9800, "heat_mod_bp": 10000,
+    },
+    {
+        "id": "optic_pk01_1x", "display_name": "MI-ARSENAL PK-01 Dovetail Reflex", "zh": "MI-ARSENAL PK-01 燕尾槽红点镜",
+        "tier": "r2", "slot": "optic", "rail_standard": "dovetail",
+        "magnification_steps_bp": [10000], "eye_relief_um": 115000, "thermal": False,
+        "zero_min_m": 50, "zero_max_m": 300, "zero_step_m": 50,
+        "dispersion_mod_bp": 9300, "recoil_mod_bp": 10000, "velocity_mod_bp": 10000, "sound_mod_bp": 10000,
+        "ads_speed_mod_bp": 10100, "sway_mod_bp": 10100, "heat_mod_bp": 10000,
+    },
+    {
+        "id": "optic_pso1_4x24", "display_name": "MI-ARSENAL PSO-1 4x24 Dovetail Scope", "zh": "MI-ARSENAL PSO-1 4x24 燕尾槽瞄准镜",
+        "tier": "r2", "slot": "optic", "rail_standard": "dovetail",
+        "magnification_steps_bp": [40000], "eye_relief_um": 68000, "thermal": False,
+        "zero_min_m": 100, "zero_max_m": 1000, "zero_step_m": 100,
+        "dispersion_mod_bp": 8900, "recoil_mod_bp": 10000, "velocity_mod_bp": 10000, "sound_mod_bp": 10000,
+        "ads_speed_mod_bp": 10800, "sway_mod_bp": 10300, "heat_mod_bp": 10000,
+    },
+    {
+        "id": "optic_vudu_5_25x56", "display_name": "MI-ARSENAL 5-25x56 FFP Precision Scope", "zh": "MI-ARSENAL 5-25x56 前置分划狙击镜",
+        "tier": "r4", "slot": "optic", "rail_standard": "mil_std_1913",
+        "magnification_steps_bp": [50000, 100000, 150000, 250000], "eye_relief_um": 92000, "thermal": False,
+        "zero_min_m": 100, "zero_max_m": 1500, "zero_step_m": 50,
+        "dispersion_mod_bp": 7800, "recoil_mod_bp": 10000, "velocity_mod_bp": 10000, "sound_mod_bp": 10000,
+        "ads_speed_mod_bp": 12400, "sway_mod_bp": 10800, "heat_mod_bp": 10000,
     },
 ]
 
-# 19 Attachment Parts (3 rails, 5 muzzles, 3 underbarrels, 8 magazines)
+
+def _p(
+    pid: str, name: str, zh: str, tier: str, slot: str, rail: str = "none",
+    cals: list[str] | None = None, disp: int = 10000, rec: int = 10000,
+    vel: int = 10000, snd: int = 10000, cap: int = 0, ads: int = 10000,
+    sway: int = 10000, heat: int = 10000, provides: str = "none", tac: bool = False,
+) -> dict[str, Any]:
+    return {
+        "id": pid,
+        "display_name": f"MI-ARSENAL {name}",
+        "zh": f"MI-ARSENAL {zh}",
+        "tier": tier,
+        "slot": slot,
+        "rail_standard": rail,
+        "compatible_calibers": cals or [],
+        "dispersion_mod_bp": disp,
+        "recoil_mod_bp": rec,
+        "velocity_mod_bp": vel,
+        "sound_mod_bp": snd,
+        "capacity": cap,
+        "ads_speed_mod_bp": ads,
+        "sway_mod_bp": sway,
+        "heat_mod_bp": heat,
+        "provides_rail": provides,
+        "tactical_device": tac,
+    }
+
+
+# 61 Attachment Parts (19 original + 7 muzzles + 3 underbarrels + 4 stocks + 3 rail adapters + 25 mags)
 PARTS: list[dict[str, Any]] = [
-    # 3 Rail standards / adapters
-    {
-        "id": "part_rail_mil_std_1913", "display_name": "MI-ARSENAL MIL-STD-1913 Rail", "zh": "MI-ARSENAL MIL-STD-1913 战术导轨",
-        "tier": "r2", "slot": "optic", "rail_standard": "mil_std_1913", "compatible_calibers": [],
-        "dispersion_mod_bp": 9800, "recoil_mod_bp": 10000, "velocity_mod_bp": 10000, "sound_mod_bp": 10000, "capacity": 0,
-    },
-    {
-        "id": "part_rail_slot_rail", "display_name": "MI-ARSENAL Slot-Rail Segment", "zh": "MI-ARSENAL Slot-Rail 槽轨片",
-        "tier": "r2", "slot": "underbarrel", "rail_standard": "slot_rail", "compatible_calibers": [],
-        "dispersion_mod_bp": 9900, "recoil_mod_bp": 9800, "velocity_mod_bp": 10000, "sound_mod_bp": 10000, "capacity": 0,
-    },
-    {
-        "id": "part_rail_dovetail", "display_name": "MI-ARSENAL Dovetail Side Mount", "zh": "MI-ARSENAL 燕尾槽侧挂导轨",
-        "tier": "r2", "slot": "optic", "rail_standard": "dovetail", "compatible_calibers": ["mig:caliber_762x39"],
-        "dispersion_mod_bp": 9600, "recoil_mod_bp": 10000, "velocity_mod_bp": 10000, "sound_mod_bp": 10000, "capacity": 0,
-    },
-    # 5 Muzzles
-    {
-        "id": "part_muzzle_brake_762", "display_name": "MI-ARSENAL 7.62 Muzzle Brake", "zh": "MI-ARSENAL 7.62 制退器",
-        "tier": "r2", "slot": "muzzle", "rail_standard": "none",
-        "compatible_calibers": ["mig:caliber_762x39", "mig:caliber_762x51"],
-        "dispersion_mod_bp": 9800, "recoil_mod_bp": 7800, "velocity_mod_bp": 10000, "sound_mod_bp": 11500, "capacity": 0,
-    },
-    {
-        "id": "part_flash_hider_556", "display_name": "MI-ARSENAL 5.56 Flash Hider", "zh": "MI-ARSENAL 5.56 消焰器",
-        "tier": "r3", "slot": "muzzle", "rail_standard": "none",
-        "compatible_calibers": ["mig:caliber_556x45"],
-        "dispersion_mod_bp": 9400, "recoil_mod_bp": 9200, "velocity_mod_bp": 10000, "sound_mod_bp": 9800, "capacity": 0,
-    },
-    {
-        "id": "part_suppressor_9mm", "display_name": "MI-ARSENAL 9mm Sound Suppressor", "zh": "MI-ARSENAL 9mm 消音器",
-        "tier": "r3", "slot": "muzzle", "rail_standard": "none",
-        "compatible_calibers": ["mig:caliber_9x19", "mig:caliber_357"],
-        "dispersion_mod_bp": 9600, "recoil_mod_bp": 9000, "velocity_mod_bp": 10150, "sound_mod_bp": 4500, "capacity": 0,
-    },
-    {
-        "id": "part_suppressor_rifle", "display_name": "MI-ARSENAL Rifle Sound Suppressor", "zh": "MI-ARSENAL 步枪消音器",
-        "tier": "r3", "slot": "muzzle", "rail_standard": "none",
-        "compatible_calibers": ["mig:caliber_556x45", "mig:caliber_762x39", "mig:caliber_762x51"],
-        "dispersion_mod_bp": 9500, "recoil_mod_bp": 8800, "velocity_mod_bp": 10100, "sound_mod_bp": 5000, "capacity": 0,
-    },
-    {
-        "id": "part_muzzle_brake_127", "display_name": "MI-ARSENAL 12.7mm Tank Brake", "zh": "MI-ARSENAL 12.7mm 矢口制退器",
-        "tier": "r4", "slot": "muzzle", "rail_standard": "none",
-        "compatible_calibers": ["mig:caliber_127x99"],
-        "dispersion_mod_bp": 9800, "recoil_mod_bp": 6500, "velocity_mod_bp": 10000, "sound_mod_bp": 12000, "capacity": 0,
-    },
-    # 3 Underbarrels
-    {
-        "id": "part_vertical_foregrip", "display_name": "MI-ARSENAL Vertical Foregrip", "zh": "MI-ARSENAL 垂直前握把",
-        "tier": "r2", "slot": "underbarrel", "rail_standard": "slot_rail", "compatible_calibers": [],
-        "dispersion_mod_bp": 9600, "recoil_mod_bp": 8500, "velocity_mod_bp": 10000, "sound_mod_bp": 10000, "capacity": 0,
-    },
-    {
-        "id": "part_tactical_light", "display_name": "MI-ARSENAL Tactical Weapon Light", "zh": "MI-ARSENAL 战术枪灯",
-        "tier": "r3", "slot": "underbarrel", "rail_standard": "mil_std_1913", "compatible_calibers": [],
-        "dispersion_mod_bp": 9500, "recoil_mod_bp": 9800, "velocity_mod_bp": 10000, "sound_mod_bp": 10000, "capacity": 0,
-    },
-    {
-        "id": "part_folding_bipod", "display_name": "MI-ARSENAL Folding Bipod", "zh": "MI-ARSENAL 折叠两脚架",
-        "tier": "r2", "slot": "underbarrel", "rail_standard": "mil_std_1913", "compatible_calibers": [],
-        "dispersion_mod_bp": 8200, "recoil_mod_bp": 7500, "velocity_mod_bp": 10000, "sound_mod_bp": 10000, "capacity": 0,
-    },
-    # 8 Detachable Magazines
-    {
-        "id": "mag_m9_15", "display_name": "MI-ARSENAL M9 15-Round Magazine", "zh": "MI-ARSENAL M9 15发弹匣",
-        "tier": "r2", "slot": "magazine", "rail_standard": "none", "compatible_calibers": ["mig:caliber_9x19"],
-        "dispersion_mod_bp": 10000, "recoil_mod_bp": 10000, "velocity_mod_bp": 10000, "sound_mod_bp": 10000, "capacity": 15,
-    },
-    {
-        "id": "mag_k54_9_30", "display_name": "MI-ARSENAL K54-9 30-Round Magazine", "zh": "MI-ARSENAL K54-9 30发弹匣",
-        "tier": "r2", "slot": "magazine", "rail_standard": "none", "compatible_calibers": ["mig:caliber_9x19"],
-        "dispersion_mod_bp": 10000, "recoil_mod_bp": 10000, "velocity_mod_bp": 10000, "sound_mod_bp": 10000, "capacity": 30,
-    },
-    {
-        "id": "mag_akm_30", "display_name": "MI-ARSENAL AKM 30-Round Magazine", "zh": "MI-ARSENAL AKM 30发弹匣",
-        "tier": "r2", "slot": "magazine", "rail_standard": "none", "compatible_calibers": ["mig:caliber_762x39"],
-        "dispersion_mod_bp": 10000, "recoil_mod_bp": 10000, "velocity_mod_bp": 10000, "sound_mod_bp": 10000, "capacity": 30,
-    },
-    {
-        "id": "mag_m17_17", "display_name": "MI-ARSENAL M17 17-Round Magazine", "zh": "MI-ARSENAL M17 17发弹匣",
-        "tier": "r3", "slot": "magazine", "rail_standard": "none", "compatible_calibers": ["mig:caliber_9x19"],
-        "dispersion_mod_bp": 10000, "recoil_mod_bp": 10000, "velocity_mod_bp": 10000, "sound_mod_bp": 10000, "capacity": 17,
-    },
-    {
-        "id": "mag_m4a1_30", "display_name": "MI-ARSENAL M4A1 30-Round Magazine", "zh": "MI-ARSENAL M4A1 30发弹匣",
-        "tier": "r3", "slot": "magazine", "rail_standard": "none", "compatible_calibers": ["mig:caliber_556x45"],
-        "dispersion_mod_bp": 10000, "recoil_mod_bp": 10000, "velocity_mod_bp": 10000, "sound_mod_bp": 10000, "capacity": 30,
-    },
-    {
-        "id": "mag_m110_20", "display_name": "MI-ARSENAL M110 20-Round Magazine", "zh": "MI-ARSENAL M110 20发弹匣",
-        "tier": "r3", "slot": "magazine", "rail_standard": "none", "compatible_calibers": ["mig:caliber_762x51"],
-        "dispersion_mod_bp": 10000, "recoil_mod_bp": 10000, "velocity_mod_bp": 10000, "sound_mod_bp": 10000, "capacity": 20,
-    },
-    {
-        "id": "mag_m240b_100", "display_name": "MI-ARSENAL M240B 100-Round Belt Box", "zh": "MI-ARSENAL M240B 100发弹链箱",
-        "tier": "r3", "slot": "magazine", "rail_standard": "none", "compatible_calibers": ["mig:caliber_762x51"],
-        "dispersion_mod_bp": 10000, "recoil_mod_bp": 10000, "velocity_mod_bp": 10000, "sound_mod_bp": 10000, "capacity": 100,
-    },
-    {
-        "id": "mag_m107_10", "display_name": "MI-ARSENAL M107 10-Round Magazine", "zh": "MI-ARSENAL M107 10发弹匣",
-        "tier": "r4", "slot": "magazine", "rail_standard": "none", "compatible_calibers": ["mig:caliber_127x99"],
-        "dispersion_mod_bp": 10000, "recoil_mod_bp": 10000, "velocity_mod_bp": 10000, "sound_mod_bp": 10000, "capacity": 10,
-    },
+    # ---- Original 3 Rail standards ----
+    _p("part_rail_mil_std_1913", "MIL-STD-1913 Rail", "MIL-STD-1913 战术导轨", "r2", "optic", "mil_std_1913", disp=9800),
+    _p("part_rail_slot_rail", "Slot-Rail Segment", "Slot-Rail 槽轨片", "r2", "underbarrel", "slot_rail", disp=9900, rec=9800),
+    _p("part_rail_dovetail", "Dovetail Side Mount", "燕尾槽侧挂导轨", "r2", "optic", "dovetail", cals=["mig:caliber_762x39"], disp=9600),
+    # ---- 3 Dedicated Rail Adapters (unlock optics/underbarrels on incompatible hosts!) ----
+    _p("part_adapter_dovetail_1913", "Dovetail-to-1913 Bridge", "燕尾槽转 1913 桥架", "r2", "rail_adapter", "dovetail", disp=9800, ads=10400, sway=10300, provides="mil_std_1913"),
+    _p("part_adapter_clamp_1913", "Universal Clamp 1913 Rail", "通用夹持式 1913 导轨", "r2", "rail_adapter", "none", disp=10200, ads=10500, sway=10400, provides="mil_std_1913"),
+    _p("part_adapter_slot_1913", "Slot-to-1913 Rail Adapter", "槽轨转 1913 导轨片", "r2", "rail_adapter", "slot_rail", disp=9900, ads=10200, provides="mil_std_1913"),
+    # ---- 5 Original Muzzles + 7 New Muzzles = 12 ----
+    _p("part_muzzle_brake_762", "7.62 Muzzle Brake", "7.62 制退器", "r2", "muzzle", cals=["mig:caliber_762x39", "mig:caliber_762x51", "mig:caliber_762x54r"], disp=9800, rec=7800, snd=11500, heat=9500),
+    _p("part_flash_hider_556", "5.56 Flash Hider", "5.56 消焰器", "r3", "muzzle", cals=["mig:caliber_556x45", "mig:caliber_545x39"], disp=9400, rec=9200, snd=9800),
+    _p("part_suppressor_9mm", "9mm Sound Suppressor", "9mm 消音器", "r3", "muzzle", cals=["mig:caliber_9x19", "mig:caliber_357", "mig:caliber_45acp", "mig:caliber_57x28"], disp=9600, rec=9000, vel=10150, snd=4500, ads=10800, sway=10600, heat=11200),
+    _p("part_suppressor_rifle", "Rifle Sound Suppressor", "步枪消音器", "r3", "muzzle", cals=["mig:caliber_556x45", "mig:caliber_545x39", "mig:caliber_762x39", "mig:caliber_762x51", "mig:caliber_762x54r", "mig:caliber_9x39"], disp=9500, rec=8800, vel=10100, snd=5000, ads=11200, sway=11000, heat=11500),
+    _p("part_muzzle_brake_127", "12.7mm Tank Brake", "12.7mm 矢口制退器", "r4", "muzzle", cals=["mig:caliber_127x99"], disp=9800, rec=6500, snd=12000, ads=10600, heat=9200),
+    _p("part_compensator_pistol", "Pistol Compensator", "手枪口部补偿器", "r2", "muzzle", cals=["mig:caliber_9x19", "mig:caliber_45acp", "mig:caliber_357", "mig:caliber_57x28"], disp=9500, rec=8300, snd=11200, ads=10200),
+    _p("part_muzzle_brake_556", "5.56 Dual-Port Brake", "5.56 双室制退器", "r3", "muzzle", cals=["mig:caliber_556x45"], disp=9600, rec=7900, snd=11600, heat=9500),
+    _p("part_muzzle_brake_545", "5.45 Two-Chamber Brake", "5.45 双腔制退器", "r2", "muzzle", cals=["mig:caliber_545x39"], disp=9600, rec=7700, snd=11400, heat=9600),
+    _p("part_choke_12ga_full", "12ga Full Choke", "12号全收束喉缩", "r2", "muzzle", cals=["mig:caliber_12ga"], disp=7200, rec=9800, vel=10150, snd=10200),
+    _p("part_suppressor_12ga", "12ga Sound Suppressor", "12号霰弹消音器", "r3", "muzzle", cals=["mig:caliber_12ga"], disp=9400, rec=8600, vel=10050, snd=5800, ads=11600, sway=11200, heat=11400),
+    _p("part_suppressor_338", ".338 Magnum Suppressor", ".338 马格南消音器", "r4", "muzzle", cals=["mig:caliber_338lm", "mig:caliber_762x51", "mig:caliber_762x54r"], disp=9200, rec=8200, vel=10150, snd=5200, ads=11800, sway=11200, heat=11600),
+    _p("part_muzzle_brake_338", ".338 Magnum Brake", ".338 马格南制退器", "r4", "muzzle", cals=["mig:caliber_338lm", "mig:caliber_762x54r", "mig:caliber_762x51"], disp=9600, rec=6800, snd=12000, heat=9300),
+    # ---- 3 Original Underbarrels + 3 New Underbarrels = 6 ----
+    _p("part_vertical_foregrip", "Vertical Foregrip", "垂直前握把", "r2", "underbarrel", "slot_rail", disp=9600, rec=8500, ads=9600, sway=9400),
+    _p("part_tactical_light", "Tactical Weapon Light", "战术枪灯", "r3", "underbarrel", "mil_std_1913", disp=9500, rec=9800, tac=True),
+    _p("part_folding_bipod", "Folding Bipod", "折叠两脚架", "r2", "underbarrel", "mil_std_1913", disp=8200, rec=7500, ads=10800, sway=9000),
+    _p("part_angled_foregrip", "Angled Foregrip", "斜置前握把", "r2", "underbarrel", "slot_rail", disp=9500, rec=9200, ads=8600, sway=9200),
+    _p("part_laser_designator", "Tactical Laser Module", "战术激光指示器", "r3", "underbarrel", "mil_std_1913", disp=8800, rec=9800, ads=9600, tac=True),
+    _p("part_heavy_bipod", "Heavy Precision Bipod", "重型精密两脚架", "r3", "underbarrel", "mil_std_1913", disp=7400, rec=6500, ads=11200, sway=8000),
+    # ---- 4 New Stocks ----
+    _p("part_stock_collapsible", "Collapsible Tactical Stock", "伸缩战术枪托", "r2", "stock", disp=9800, rec=10500, ads=8800, sway=9400),
+    _p("part_stock_skeleton", "Skeleton Folding Stock", "镂空折叠枪托", "r2", "stock", disp=10200, rec=11200, ads=8200, sway=9000),
+    _p("part_stock_recoil_pad", "Heavy Recoil-Pad Stock", "重型缓冲枪托", "r2", "stock", disp=9500, rec=8400, ads=10600, sway=9600),
+    _p("part_stock_precision", "Precision Cheek-Riser Stock", "精密贴腮狙击枪托", "r3", "stock", disp=8600, rec=8600, ads=11500, sway=7800),
+    # ---- 8 Original Magazines + 25 New / Extended / Drum Magazines = 33 ----
+    _p("mag_m9_15", "M9 15-Round Magazine", "M9 15发弹匣", "r2", "magazine", cals=["mig:caliber_9x19"], cap=15),
+    _p("mag_k54_9_30", "K54-9 30-Round Magazine", "K54-9 30发弹匣", "r2", "magazine", cals=["mig:caliber_9x19"], cap=30),
+    _p("mag_akm_30", "AKM 30-Round Magazine", "AKM 30发弹匣", "r2", "magazine", cals=["mig:caliber_762x39"], cap=30),
+    _p("mag_m17_17", "M17 17-Round Magazine", "M17 17发弹匣", "r3", "magazine", cals=["mig:caliber_9x19"], cap=17),
+    _p("mag_m4a1_30", "M4A1 30-Round Magazine", "M4A1 30发弹匣", "r3", "magazine", cals=["mig:caliber_556x45"], cap=30),
+    _p("mag_m110_20", "M110 20-Round Magazine", "M110 20发弹匣", "r3", "magazine", cals=["mig:caliber_762x51"], cap=20),
+    _p("mag_m240b_100", "M240B 100-Round Belt Box", "M240B 100发弹链箱", "r3", "magazine", cals=["mig:caliber_762x51"], cap=100),
+    _p("mag_m107_10", "M107 10-Round Magazine", "M107 10发弹匣", "r4", "magazine", cals=["mig:caliber_127x99"], cap=10),
+    # New magazines
+    _p("mag_45acp_7", ".45 ACP 7-Round Magazine", ".45 ACP 7发弹匣", "r1", "magazine", cals=["mig:caliber_45acp"], cap=7),
+    _p("mag_45acp_30", ".45 ACP 30-Round Magazine", ".45 ACP 30发弹匣", "r1", "magazine", cals=["mig:caliber_45acp"], cap=30),
+    _p("mag_45acp_12", ".45 ACP 12-Round Magazine", ".45 ACP 12发弹匣", "r3", "magazine", cals=["mig:caliber_45acp"], cap=12),
+    _p("mag_45acp_25", ".45 ACP 25-Round Magazine", ".45 ACP 25发弹匣", "r3", "magazine", cals=["mig:caliber_45acp"], cap=25),
+    _p("mag_9x19_8", "9x19mm 8-Round Magazine", "9x19mm 8发弹匣", "r2", "magazine", cals=["mig:caliber_9x19"], cap=8),
+    _p("mag_9x19_13", "9x19mm 13-Round Magazine", "9x19mm 13发弹匣", "r2", "magazine", cals=["mig:caliber_9x19"], cap=13),
+    _p("mag_9x19_16", "9x19mm 16-Round Magazine", "9x19mm 16发弹匣", "r2", "magazine", cals=["mig:caliber_9x19"], cap=16),
+    _p("mag_9x19_20", "9x19mm 20-Round Magazine", "9x19mm 20发弹匣", "r3", "magazine", cals=["mig:caliber_9x19"], cap=20),
+    _p("mag_9x19_32", "9x19mm 32-Round Magazine", "9x19mm 32发弹匣", "r2", "magazine", cals=["mig:caliber_9x19"], cap=32),
+    _p("mag_9x19_35", "9x19mm 35-Round Magazine", "9x19mm 35发弹匣", "r2", "magazine", cals=["mig:caliber_9x19"], cap=35),
+    _p("mag_9x19_50_drum", "9x19mm 50-Round Drum", "9x19mm 50发弹鼓", "r3", "magazine", cals=["mig:caliber_9x19"], cap=50, ads=11200, sway=11000),
+    _p("mag_545_30", "5.45x39mm 30-Round Magazine", "5.45x39mm 30发弹匣", "r2", "magazine", cals=["mig:caliber_545x39"], cap=30),
+    _p("mag_545_45", "5.45x39mm 45-Round RPK Magazine", "5.45x39mm 45发加长弹匣", "r3", "magazine", cals=["mig:caliber_545x39"], cap=45, ads=10500, sway=10400),
+    _p("mag_556_60_drum", "5.56x45mm 60-Round Quad/Drum", "5.56x45mm 60发大容量弹鼓", "r3", "magazine", cals=["mig:caliber_556x45"], cap=60, ads=11400, sway=11200),
+    _p("mag_556_100_belt", "5.56x45mm 100-Round Belt Box", "5.56x45mm 100发弹链箱", "r3", "magazine", cals=["mig:caliber_556x45"], cap=100),
+    _p("mag_762x39_75_drum", "7.62x39mm 75-Round Drum", "7.62x39mm 75发弹鼓", "r3", "magazine", cals=["mig:caliber_762x39"], cap=75, ads=11600, sway=11400),
+    _p("mag_762x51_20", "7.62x51mm 20-Round Steel Magazine", "7.62x51mm 20发钢制弹匣", "r2", "magazine", cals=["mig:caliber_762x51"], cap=20),
+    _p("mag_762x54r_10", "7.62x54mmR 10-Round Magazine", "7.62x54mmR 10发弹匣", "r2", "magazine", cals=["mig:caliber_762x54r"], cap=10),
+    _p("mag_762x54r_100", "7.62x54mmR 100-Round Belt Box", "7.62x54mmR 100发弹链箱", "r3", "magazine", cals=["mig:caliber_762x54r"], cap=100),
+    _p("mag_57_20", "5.7x28mm 20-Round Magazine", "5.7x28mm 20发弹匣", "r3", "magazine", cals=["mig:caliber_57x28"], cap=20),
+    _p("mag_57_50", "5.7x28mm 50-Round Top Magazine", "5.7x28mm 50发顶置弹匣", "r3", "magazine", cals=["mig:caliber_57x28"], cap=50),
+    _p("mag_9x39_10", "9x39mm 10-Round Magazine", "9x39mm 10发弹匣", "r3", "magazine", cals=["mig:caliber_9x39"], cap=10),
+    _p("mag_9x39_20", "9x39mm 20-Round Magazine", "9x39mm 20发弹匣", "r3", "magazine", cals=["mig:caliber_9x39"], cap=20),
+    _p("mag_12ga_8", "12/70 8-Round Box Magazine", "12/70 8发盒式弹匣", "r3", "magazine", cals=["mig:caliber_12ga"], cap=8),
+    _p("mag_338lm_5", ".338 Lapua 5-Round Magazine", ".338 拉普阿 5发弹匣", "r4", "magazine", cals=["mig:caliber_338lm"], cap=5),
+    _p("mag_127_5", "12.7x99mm 5-Round Magazine", "12.7x99mm 5发弹匣", "r4", "magazine", cals=["mig:caliber_127x99"], cap=5),
 ]
 
 # 4 NIJ Armor Plates
@@ -552,7 +1326,7 @@ ARMOR_PLATES: list[dict[str, Any]] = [
     },
 ]
 
-# 39 Industrial Tooling, Barrels, Receivers, Propellants & Munitions Intermediates
+# 54 Industrial Tooling, Barrels, Receivers, Service Parts, Propellants & Munitions Intermediates
 MATERIALS_AND_PARTS: list[dict[str, Any]] = [
     # Tooling
     {"id": "rifling_broach", "tier": "r2", "en": "Alloy Steel Rifling Broach", "zh": "合金钢拉线拉刀", "mat": "tool_alloy", "hazardous": False},
@@ -568,7 +1342,8 @@ MATERIALS_AND_PARTS: list[dict[str, Any]] = [
     {"id": "barrel_pistol_match", "tier": "r3", "en": "Match-Grade Pistol Barrel", "zh": "比赛级手枪管", "mat": "barrel_match", "hazardous": False},
     {"id": "barrel_rifle_match", "tier": "r3", "en": "Match-Grade Rifle Barrel", "zh": "比赛级步枪管", "mat": "barrel_match", "hazardous": False},
     {"id": "barrel_heavy_match", "tier": "r4", "en": "Match-Grade 12.7mm Heavy Barrel", "zh": "比赛级 12.7mm 重型枪管", "mat": "barrel_heavy", "hazardous": False},
-    # Receivers & Actions
+    {"id": "barrel_magnum_match", "tier": "r4", "en": "Match-Grade .338 Magnum Barrel", "zh": "比赛级 .338 马格南枪管", "mat": "barrel_heavy", "hazardous": False},
+    # Receivers, Actions & Replaceable Service Parts
     {"id": "receiver_revolver", "tier": "r1", "en": "Revolver Frame & Cylinder", "zh": "转轮枪架与弹巢", "mat": "workbench_steel", "hazardous": False},
     {"id": "receiver_shotgun", "tier": "r1", "en": "Pump Shotgun Receiver", "zh": "泵动霰弹机匣", "mat": "workbench_steel", "hazardous": False},
     {"id": "receiver_bolt_action", "tier": "r1", "en": "Bolt-Action Rifle Receiver", "zh": "栓动步枪机匣", "mat": "heavy_steel", "hazardous": False},
@@ -577,7 +1352,12 @@ MATERIALS_AND_PARTS: list[dict[str, Any]] = [
     {"id": "receiver_precision", "tier": "r3", "en": "CNC Precision Receiver", "zh": "数控精密机匣", "mat": "barrel_match", "hazardous": False},
     {"id": "receiver_anti_materiel", "tier": "r4", "en": "Superalloy Anti-Materiel Receiver", "zh": "高温合金反器材机匣", "mat": "barrel_heavy", "hazardous": False},
     {"id": "bolt_carrier_group", "tier": "r2", "en": "Bolt Carrier Group", "zh": "枪机框组件", "mat": "tool_alloy", "hazardous": False},
+    {"id": "bolt_carrier_match", "tier": "r3", "en": "Match-Grade Bolt Carrier Group", "zh": "比赛级精密枪机框", "mat": "tool_alloy", "hazardous": False},
     {"id": "trigger_assembly", "tier": "r1", "en": "Fire Control Trigger Group", "zh": "击发扳机组", "mat": "workbench_steel", "hazardous": False},
+    {"id": "trigger_match", "tier": "r3", "en": "Match-Grade Trigger Group", "zh": "比赛级精密扳机组", "mat": "tool_alloy", "hazardous": False},
+    {"id": "recoil_spring_std", "tier": "r1", "en": "Standard Recoil Spring", "zh": "标准复进簧", "mat": "workbench_steel", "hazardous": False},
+    {"id": "recoil_spring_heavy", "tier": "r2", "en": "Heavy-Duty Recoil Spring", "zh": "加强型重磅复进簧", "mat": "tool_alloy", "hazardous": False},
+    {"id": "recoil_spring_light", "tier": "r3", "en": "Competition Light Recoil Spring", "zh": "竞技轻型复进簧", "mat": "tool_alloy", "hazardous": False},
     {"id": "polymer_furniture", "tier": "r3", "en": "Reinforced Polymer Furniture", "zh": "增强聚合物护木枪托", "mat": "polymer_composite", "hazardous": False},
     # Propellants, Primers, Casings & Projectiles
     {"id": "black_powder", "tier": "r1", "en": "Standardized Black Powder", "zh": "制式黑火药", "mat": "energetic_powder", "hazardous": True},
@@ -593,6 +1373,12 @@ MATERIALS_AND_PARTS: list[dict[str, Any]] = [
     {"id": "casing_556x45", "tier": "r3", "en": "5.56x45mm Brass Casing", "zh": "5.56x45mm 黄铜弹壳", "mat": "brass_ammo", "hazardous": False},
     {"id": "casing_762x51", "tier": "r1", "en": "7.62x51mm Brass Casing", "zh": "7.62x51mm 黄铜弹壳", "mat": "brass_ammo", "hazardous": False},
     {"id": "casing_127x99", "tier": "r4", "en": "12.7x99mm Heavy Brass Casing", "zh": "12.7x99mm 重型黄铜弹壳", "mat": "brass_ammo", "hazardous": False},
+    {"id": "casing_45acp", "tier": "r1", "en": ".45 ACP Brass Casing", "zh": ".45 ACP 黄铜弹壳", "mat": "brass_ammo", "hazardous": False},
+    {"id": "casing_545x39", "tier": "r2", "en": "5.45x39mm Steel-Brass Casing", "zh": "5.45x39mm 钢铜复合弹壳", "mat": "brass_ammo", "hazardous": False},
+    {"id": "casing_762x54r", "tier": "r1", "en": "7.62x54mmR Rimmed Brass Casing", "zh": "7.62x54mmR 凸缘黄铜弹壳", "mat": "brass_ammo", "hazardous": False},
+    {"id": "casing_57x28", "tier": "r3", "en": "5.7x28mm Coated Brass Casing", "zh": "5.7x28mm 涂层黄铜弹壳", "mat": "brass_ammo", "hazardous": False},
+    {"id": "casing_9x39", "tier": "r3", "en": "9x39mm Heavy Steel-Brass Casing", "zh": "9x39mm 重型亚音速弹壳", "mat": "brass_ammo", "hazardous": False},
+    {"id": "casing_338lm", "tier": "r4", "en": ".338 Lapua Magnum Brass Casing", "zh": ".338 拉普阿马格南黄铜弹壳", "mat": "brass_ammo", "hazardous": False},
     {"id": "proj_lead_core", "tier": "r1", "en": "Swaged Lead Projectile Core", "zh": "模压铅弹芯", "mat": "lead_proj", "hazardous": False},
     {"id": "proj_fmj_jacketed", "tier": "r2", "en": "Copper-Jacketed FMJ Projectile", "zh": "铜被甲弹头", "mat": "brass_ammo", "hazardous": False},
     {"id": "proj_steel_penetrator", "tier": "r3", "en": "Hardened Steel Penetrator Core", "zh": "硬化钢芯穿甲弹头", "mat": "tool_alloy", "hazardous": False},
@@ -615,6 +1401,24 @@ BLOCK_BALLISTICS: list[dict[str, Any]] = [
     {"file": "machine_casing", "target": "mi:machine_casing", "rha_um": 25000, "ricochet_angle_deg": 65, "shatters": False, "spall_bp": 4500},
     {"file": "obsidian", "target": "minecraft:obsidian", "rha_um": 60000, "ricochet_angle_deg": 60, "shatters": False, "spall_bp": 1000},
 ]
+
+
+def weapon_recipe_inputs(w: dict[str, Any]) -> list[tuple[str, int]]:
+    """Canonical recipe inputs for both JSON assembly recipes and GunsmithBenchCore."""
+    items: list[tuple[str, int]] = []
+    if w["recipe_barrel"]:
+        items.append((w["recipe_barrel"], 1))
+    if w["recipe_receiver"]:
+        items.append((w["recipe_receiver"], 1))
+    for iid, cnt in w["recipe_extra"]:
+        items.append((iid, cnt))
+    if w["recipe_mag"]:
+        items.append((w["recipe_mag"], 1))
+    # Combine duplicate item IDs deterministically while preserving order
+    merged: dict[str, int] = {}
+    for iid, cnt in items:
+        merged[iid] = merged.get(iid, 0) + cnt
+    return list(merged.items())
 
 
 def all_block_ids() -> list[str]:

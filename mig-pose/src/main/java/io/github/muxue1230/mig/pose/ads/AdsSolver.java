@@ -176,8 +176,11 @@ public final class AdsSolver {
         float cameraLeanDipY = -0.030f * leanRatio * leanRatio;
         Transform6D weaponLean = new Transform6D(0f, 0f, 0f, 0f, 0f, cameraLeanRollDeg * (1.0f - 0.15f * smoothAds));
 
-        // Breath-hold sway reduction
-        float baseSway = 1.0f - 0.45f * smoothAds; // 1.0 hipfire -> 0.55 ADS
+        // Breath-hold sway reduction scaled by firearm ergonomic sway and optional attachment sway modifier
+        float weaponSwayFactor = input.weapon() != null
+                ? input.weapon().handling().ergonomicSwayBp() / (float) MigConstants.BP_ONE
+                : 1.0f;
+        float baseSway = (1.0f - 0.45f * smoothAds) * weaponSwayFactor;
         float swayScale = input.breathHold() ? baseSway * 0.35f : baseSway;
 
         // Stencil eye-relief mask radius: peaks when ADS=1 and eye relief delta=0
@@ -202,6 +205,22 @@ public final class AdsSolver {
                 stencilRadius,
                 thermalActive,
                 zeroElevDeg
+        );
+    }
+
+    public static AdsResult solve(AdsInput input, int attachmentSwayModBp) {
+        AdsResult base = solve(input);
+        float factor = Math.max(0.25f, Math.min(2.5f, attachmentSwayModBp / (float) MigConstants.BP_ONE));
+        if (Math.abs(factor - 1.0f) <= 1e-4f) {
+            return base;
+        }
+        return new AdsResult(
+                base.adsProgress(), base.smoothAds(), base.eyeReliefM(),
+                base.magnification(), base.effectiveMagnification(), base.effectiveFovDeg(),
+                base.scopeFovDeg(), base.weaponAlignTransform(),
+                base.cameraLeanX(), base.cameraLeanDipY(), base.cameraLeanRollDeg(),
+                base.weaponLeanTransform(), base.swayScale() * factor,
+                base.stencilMaskRadius(), base.thermalActive(), base.zeroElevationDeg()
         );
     }
 

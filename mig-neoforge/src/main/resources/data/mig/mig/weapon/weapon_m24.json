@@ -24,5 +24,25 @@
     "underbarrel"
   ],
   "base_dispersion_001_mrad": 26,
-  "thermal_mass_j_per_k": 620
+  "thermal_mass_j_per_k": 620,
+  "handling": {
+    "mass_mg": 5400000,
+    "recoil_pitch_001_mrad": 880,
+    "recoil_yaw_001_mrad": 135,
+    "recoil_bias_bp": 150,
+    "recoil_kick_z_mm": 44,
+    "first_shot_recoil_bp": 10200,
+    "recovery_omega_x10": 145,
+    "ads_time_ticks": 10,
+    "tac_reload_ticks": 34,
+    "dry_reload_ticks": 38,
+    "chamber_ticks": 9,
+    "heat_dissipation_bp": 10800,
+    "fouling_sensitivity_bp": 4200,
+    "base_sound_mod_bp": 10000,
+    "burst_count": 0,
+    "burst_rpm": 0,
+    "ergonomic_sway_bp": 10800,
+    "temperament_tag": "bolt_precision"
+  }
 }

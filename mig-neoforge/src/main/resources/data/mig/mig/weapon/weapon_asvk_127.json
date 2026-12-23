@@ -1,0 +1,51 @@
+{
+  "id": "mig:weapon_asvk_127",
+  "display_name": "MI-ARSENAL ASVK-127",
+  "tier": "r4",
+  "caliber": "mig:caliber_127x99",
+  "barrel_mm": 1000,
+  "feed_action": "box_mag_bolt",
+  "open_bolt": false,
+  "fire_modes": [
+    "bolt"
+  ],
+  "rpm": 22,
+  "rail_standards": [
+    "mil_std_1913"
+  ],
+  "capacity": 5,
+  "base_faults_per_10k": {
+    "misfire": 4,
+    "stovepipe": 4
+  },
+  "slots": [
+    "optic",
+    "muzzle",
+    "underbarrel",
+    "magazine",
+    "stock",
+    "rail_adapter"
+  ],
+  "base_dispersion_001_mrad": 19,
+  "thermal_mass_j_per_k": 1280,
+  "handling": {
+    "mass_mg": 12500000,
+    "recoil_pitch_001_mrad": 2200,
+    "recoil_yaw_001_mrad": 290,
+    "recoil_bias_bp": 250,
+    "recoil_kick_z_mm": 96,
+    "first_shot_recoil_bp": 10400,
+    "recovery_omega_x10": 100,
+    "ads_time_ticks": 17,
+    "tac_reload_ticks": 38,
+    "dry_reload_ticks": 46,
+    "chamber_ticks": 13,
+    "heat_dissipation_bp": 12600,
+    "fouling_sensitivity_bp": 4800,
+    "base_sound_mod_bp": 10000,
+    "burst_count": 0,
+    "burst_rpm": 0,
+    "ergonomic_sway_bp": 19000,
+    "temperament_tag": "amr_bullpup_bolt"
+  }
+}

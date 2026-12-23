@@ -1,0 +1,19 @@
+{
+  "id": "mig:ammo_45acp_fmj",
+  "tier": "r2",
+  "caliber": "mig:caliber_45acp",
+  "proj_mass_mg": 14900,
+  "prop_mass_mg": 380,
+  "ref_barrel_mm": 127,
+  "ref_velocity_mm_s": 255000,
+  "chamber_pressure_pa": 145000000,
+  "bc_milli": 195,
+  "rha_ref_um": 2800,
+  "pellets": 1,
+  "expansion_bp": 11500,
+  "wear_bp": 8800,
+  "fouling_bp": 9500,
+  "frag_threshold_mm_s": 0,
+  "tracer": false,
+  "black_powder": false
+}

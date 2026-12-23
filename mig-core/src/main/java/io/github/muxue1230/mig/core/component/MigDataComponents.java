@@ -7,11 +7,14 @@ import io.github.muxue1230.mig.api.MigConstants;
 import io.github.muxue1230.mig.api.component.ArmorPlateData;
 import io.github.muxue1230.mig.api.component.AttachmentsData;
 import io.github.muxue1230.mig.api.component.HiddenFaultData;
+import io.github.muxue1230.mig.api.component.InstalledServicePart;
 import io.github.muxue1230.mig.api.component.MagazineStateData;
 import io.github.muxue1230.mig.api.component.OpticStateData;
+import io.github.muxue1230.mig.api.component.ServicePartsData;
 import io.github.muxue1230.mig.api.component.WeaponStateData;
 import io.github.muxue1230.mig.api.spec.AttachmentSlot;
 import io.github.muxue1230.mig.api.spec.FireMode;
+import io.github.muxue1230.mig.api.spec.ServicePartSlot;
 import io.github.muxue1230.mig.api.weapon.FaultType;
 import io.github.muxue1230.mig.api.weapon.WeaponFsmState;
 import io.github.muxue1230.mig.platform.MigPlatform;
@@ -48,6 +51,8 @@ public final class MigDataComponents {
     public static final ResourceLocation MIG_ATTACHMENTS = ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, "attachments");
     public static final ResourceLocation MIG_OPTIC_STATE = ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, "optic_state");
     public static final ResourceLocation MIG_ARMOR_PLATE = ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, "armor_plate");
+    public static final ResourceLocation MIG_SERVICE_PARTS = ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, "service_parts");
+    public static final ResourceLocation MIG_PART_WEAR = ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, "part_wear");
 
     // Enum codecs
     public static final Codec<WeaponFsmState> FSM_STATE_CODEC = Codec.STRING.xmap(
@@ -57,6 +62,7 @@ public final class MigDataComponents {
     public static final Codec<FireMode> FIRE_MODE_CODEC = Codec.STRING.xmap(FireMode::fromString, FireMode::id);
     public static final Codec<FaultType> FAULT_TYPE_CODEC = Codec.STRING.xmap(FaultType::fromString, FaultType::id);
     public static final Codec<AttachmentSlot> ATTACHMENT_SLOT_CODEC = Codec.STRING.xmap(AttachmentSlot::fromString, AttachmentSlot::id);
+    public static final Codec<ServicePartSlot> SERVICE_PART_SLOT_CODEC = Codec.STRING.xmap(ServicePartSlot::fromString, ServicePartSlot::id);
 
     // Persistent codecs
     public static final Codec<WeaponStateData> WEAPON_STATE_CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -69,9 +75,10 @@ public final class MigDataComponents {
             Codec.BOOL.optionalFieldOf("bolt_locked", false).forGetter(WeaponStateData::boltLocked),
             Codec.INT.optionalFieldOf("state_timer", 0).forGetter(WeaponStateData::stateTimerTicks),
             Codec.INT.optionalFieldOf("cook_off_ticks", 0).forGetter(WeaponStateData::cookOffTicks),
-            FAULT_TYPE_CODEC.optionalFieldOf("fault_tag", FaultType.NONE).forGetter(WeaponStateData::diagnosticFaultTag)
-    ).apply(i, (fsm, mode, chambered, temp, wear, fouling, bolt, timer, cookOff, fault) ->
-            new WeaponStateData(fsm, mode, chambered.orElse(null), temp, wear, fouling, bolt, timer, cookOff, fault)));
+            FAULT_TYPE_CODEC.optionalFieldOf("fault_tag", FaultType.NONE).forGetter(WeaponStateData::diagnosticFaultTag),
+            Codec.INT.optionalFieldOf("burst_remaining", 0).forGetter(WeaponStateData::burstRemaining)
+    ).apply(i, (fsm, mode, chambered, temp, wear, fouling, bolt, timer, cookOff, fault, burst) ->
+            new WeaponStateData(fsm, mode, chambered.orElse(null), temp, wear, fouling, bolt, timer, cookOff, fault, burst)));
 
     /**
      * Network StreamCodec for {@code mig:weapon_state}: strictly strips {@code diagnosticFaultTag} to {@link FaultType#NONE}
@@ -134,9 +141,25 @@ public final class MigDataComponents {
             MagazineStateData::new
     );
 
+    public static final Codec<AttachmentsData.PartMeta> PART_META_CODEC = RecordCodecBuilder.create(i -> i.group(
+            Codec.INT.optionalFieldOf("wear_bp", 0).forGetter(AttachmentsData.PartMeta::wearBp),
+            Codec.INT.optionalFieldOf("workmanship", MigConstants.DEFAULT_WORKMANSHIP).forGetter(AttachmentsData.PartMeta::workmanship),
+            Codec.INT.optionalFieldOf("heat_treatment", MigConstants.DEFAULT_HEAT_TREATMENT).forGetter(AttachmentsData.PartMeta::heatTreatment),
+            Codec.INT.optionalFieldOf("temperature_01k", MigConstants.AMBIENT_TEMP_01K).forGetter(AttachmentsData.PartMeta::temperature01K)
+    ).apply(i, AttachmentsData.PartMeta::new));
+
+    public static final StreamCodec<ByteBuf, AttachmentsData.PartMeta> PART_META_STREAM_CODEC = StreamCodec.composite(
+            ByteBufCodecs.VAR_INT, AttachmentsData.PartMeta::wearBp,
+            ByteBufCodecs.VAR_INT, AttachmentsData.PartMeta::workmanship,
+            ByteBufCodecs.VAR_INT, AttachmentsData.PartMeta::heatTreatment,
+            ByteBufCodecs.VAR_INT, AttachmentsData.PartMeta::temperature01K,
+            AttachmentsData.PartMeta::new
+    );
+
     public static final Codec<AttachmentsData> ATTACHMENTS_CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.unboundedMap(ATTACHMENT_SLOT_CODEC, ResourceLocation.CODEC).optionalFieldOf("parts", Map.of()).forGetter(AttachmentsData::attachedParts),
-            Codec.BOOL.optionalFieldOf("tac_active", false).forGetter(AttachmentsData::tacticalDeviceActive)
+            Codec.BOOL.optionalFieldOf("tac_active", false).forGetter(AttachmentsData::tacticalDeviceActive),
+            Codec.unboundedMap(ATTACHMENT_SLOT_CODEC, PART_META_CODEC).optionalFieldOf("meta", Map.of()).forGetter(AttachmentsData::partMeta)
     ).apply(i, AttachmentsData::new));
 
     public static final StreamCodec<ByteBuf, AttachmentsData> ATTACHMENTS_STREAM_CODEC = StreamCodec.composite(
@@ -146,8 +169,44 @@ public final class MigDataComponents {
                     ResourceLocation.STREAM_CODEC
             ), AttachmentsData::attachedParts,
             ByteBufCodecs.BOOL, AttachmentsData::tacticalDeviceActive,
+            ByteBufCodecs.map(
+                    size -> new EnumMap<AttachmentSlot, AttachmentsData.PartMeta>(AttachmentSlot.class),
+                    ByteBufCodecs.idMapper(idx -> AttachmentSlot.values()[idx], AttachmentSlot::ordinal),
+                    PART_META_STREAM_CODEC
+            ), AttachmentsData::partMeta,
             AttachmentsData::new
     );
+
+    public static final Codec<InstalledServicePart> INSTALLED_SERVICE_PART_CODEC = RecordCodecBuilder.create(i -> i.group(
+            ResourceLocation.CODEC.fieldOf("part_id").forGetter(InstalledServicePart::partId),
+            Codec.INT.optionalFieldOf("wear_bp", 0).forGetter(InstalledServicePart::wearBp),
+            Codec.INT.optionalFieldOf("workmanship", MigConstants.DEFAULT_WORKMANSHIP).forGetter(InstalledServicePart::workmanship),
+            Codec.INT.optionalFieldOf("heat_treatment", MigConstants.DEFAULT_HEAT_TREATMENT).forGetter(InstalledServicePart::heatTreatment)
+    ).apply(i, InstalledServicePart::new));
+
+    public static final StreamCodec<ByteBuf, InstalledServicePart> INSTALLED_SERVICE_PART_STREAM_CODEC = StreamCodec.composite(
+            ResourceLocation.STREAM_CODEC, InstalledServicePart::partId,
+            ByteBufCodecs.VAR_INT, InstalledServicePart::wearBp,
+            ByteBufCodecs.VAR_INT, InstalledServicePart::workmanship,
+            ByteBufCodecs.VAR_INT, InstalledServicePart::heatTreatment,
+            InstalledServicePart::new
+    );
+
+    public static final Codec<ServicePartsData> SERVICE_PARTS_CODEC = RecordCodecBuilder.create(i -> i.group(
+            Codec.unboundedMap(SERVICE_PART_SLOT_CODEC, INSTALLED_SERVICE_PART_CODEC).optionalFieldOf("parts", Map.of()).forGetter(ServicePartsData::parts)
+    ).apply(i, ServicePartsData::new));
+
+    public static final StreamCodec<ByteBuf, ServicePartsData> SERVICE_PARTS_STREAM_CODEC = StreamCodec.composite(
+            ByteBufCodecs.map(
+                    size -> new EnumMap<ServicePartSlot, InstalledServicePart>(ServicePartSlot.class),
+                    ByteBufCodecs.idMapper(idx -> ServicePartSlot.values()[idx], ServicePartSlot::ordinal),
+                    INSTALLED_SERVICE_PART_STREAM_CODEC
+            ), ServicePartsData::parts,
+            ServicePartsData::new
+    );
+
+    public static final Codec<Integer> PART_WEAR_CODEC = Codec.INT;
+    public static final StreamCodec<ByteBuf, Integer> PART_WEAR_STREAM_CODEC = ByteBufCodecs.VAR_INT;
 
     public static final Codec<OpticStateData> OPTIC_STATE_CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.INT.optionalFieldOf("zoom_index", 0).forGetter(OpticStateData::zoomIndex),

@@ -1,0 +1,51 @@
+{
+  "id": "mig:weapon_pkm_762r",
+  "display_name": "MI-ARSENAL PKM",
+  "tier": "r3",
+  "caliber": "mig:caliber_762x54r",
+  "barrel_mm": 605,
+  "feed_action": "belt_box_gas_piston",
+  "open_bolt": true,
+  "fire_modes": [
+    "auto"
+  ],
+  "rpm": 650,
+  "rail_standards": [
+    "dovetail"
+  ],
+  "capacity": 100,
+  "base_faults_per_10k": {
+    "failure_to_feed": 6,
+    "stovepipe": 5
+  },
+  "slots": [
+    "optic",
+    "muzzle",
+    "underbarrel",
+    "magazine",
+    "stock",
+    "rail_adapter"
+  ],
+  "base_dispersion_001_mrad": 60,
+  "thermal_mass_j_per_k": 810,
+  "handling": {
+    "mass_mg": 7500000,
+    "recoil_pitch_001_mrad": 620,
+    "recoil_yaw_001_mrad": 230,
+    "recoil_bias_bp": 1800,
+    "recoil_kick_z_mm": 40,
+    "first_shot_recoil_bp": 11800,
+    "recovery_omega_x10": 138,
+    "ads_time_ticks": 12,
+    "tac_reload_ticks": 42,
+    "dry_reload_ticks": 46,
+    "chamber_ticks": 9,
+    "heat_dissipation_bp": 13500,
+    "fouling_sensitivity_bp": 4800,
+    "base_sound_mod_bp": 10000,
+    "burst_count": 0,
+    "burst_rpm": 0,
+    "ergonomic_sway_bp": 13000,
+    "temperament_tag": "gpmg_agile_open"
+  }
+}

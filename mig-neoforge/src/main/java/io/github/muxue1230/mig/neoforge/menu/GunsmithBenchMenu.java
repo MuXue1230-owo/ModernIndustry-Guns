@@ -1,6 +1,9 @@
 package io.github.muxue1230.mig.neoforge.menu;
 
+import io.github.muxue1230.mig.api.component.ServicePartsData;
+import io.github.muxue1230.mig.api.component.WeaponStateData;
 import io.github.muxue1230.mig.api.spec.AttachmentSlot;
+import io.github.muxue1230.mig.api.spec.ServicePartSlot;
 import io.github.muxue1230.mig.api.weapon.FaultType;
 import io.github.muxue1230.mig.industry.machine.GunsmithBenchCore;
 import io.github.muxue1230.mig.neoforge.blockentity.GunsmithBenchBlockEntity;
@@ -27,10 +30,18 @@ public class GunsmithBenchMenu extends AbstractContainerMenu {
     public static final int BTN_AUTHOR_DOSSIER = 6;
     public static final int BTN_INSTALL_PLATE = 7;
     public static final int BTN_REMOVE_PLATE = 8;
+    public static final int BTN_SWAP_SERVICE_PART = 9;
+    public static final int BTN_UNMOUNT_OPTIC = 10;
+    public static final int BTN_UNMOUNT_MUZZLE = 11;
+    public static final int BTN_UNMOUNT_UNDERBARREL = 12;
+    public static final int BTN_UNMOUNT_MAGAZINE = 13;
+    public static final int BTN_UNMOUNT_STOCK = 14;
+    public static final int BTN_UNMOUNT_ADAPTER = 15;
 
     private final Container container;
     private final @Nullable GunsmithBenchBlockEntity blockEntity;
     private int diagnosedFaultOrdinal;
+    private final int[] serviceWearPct = new int[]{-1, -1, -1, -1};
 
     public GunsmithBenchMenu(int containerId, Inventory playerInv, FriendlyByteBuf buf) {
         this(containerId, playerInv,
@@ -57,14 +68,14 @@ public class GunsmithBenchMenu extends AbstractContainerMenu {
             }
         });
 
-        // Player inventory (shifted down 20px for 9-slot + button layout)
+        // Player inventory (shifted down for 9-slot + service-part/per-slot unmount buttons)
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                addSlot(new Slot(playerInv, col + row * 9 + 9, 8 + col * 18, 104 + row * 18));
+                addSlot(new Slot(playerInv, col + row * 9 + 9, 8 + col * 18, 120 + row * 18));
             }
         }
         for (int col = 0; col < 9; col++) {
-            addSlot(new Slot(playerInv, col, 8 + col * 18, 162));
+            addSlot(new Slot(playerInv, col, 8 + col * 18, 178));
         }
 
         // Server-side fault diagnostic status synced only while viewing the bench menu
@@ -83,6 +94,37 @@ public class GunsmithBenchMenu extends AbstractContainerMenu {
                 diagnosedFaultOrdinal = value;
             }
         });
+
+        ServicePartSlot[] spSlots = ServicePartSlot.values();
+        for (int i = 0; i < spSlots.length; i++) {
+            final int idx = i;
+            final ServicePartSlot spSlot = spSlots[i];
+            addDataSlot(new DataSlot() {
+                @Override
+                public int get() {
+                    if (blockEntity == null) return serviceWearPct[idx];
+                    ItemStack w = blockEntity.getItem(GunsmithBenchCore.SLOT_WEAPON);
+                    if (w.isEmpty()) return -1;
+                    ServicePartsData sp = w.getOrDefault(MigRegistriesNeo.SERVICE_PARTS.get(), ServicePartsData.EMPTY);
+                    var inst = sp.get(spSlot);
+                    if (inst != null) return inst.wearBp() / 100;
+                    if (spSlot == ServicePartSlot.BARREL) {
+                        WeaponStateData st = w.getOrDefault(MigRegistriesNeo.WEAPON_STATE.get(), WeaponStateData.DEFAULT);
+                        return st.barrelWearBp() / 100;
+                    }
+                    return -1;
+                }
+
+                @Override
+                public void set(int value) {
+                    serviceWearPct[idx] = value;
+                }
+            });
+        }
+    }
+
+    public int serviceWearPercent(ServicePartSlot slot) {
+        return serviceWearPct[slot.ordinal()];
     }
 
     public FaultType diagnosedFault() {
@@ -107,6 +149,13 @@ public class GunsmithBenchMenu extends AbstractContainerMenu {
             case BTN_AUTHOR_DOSSIER -> authorMatchingDossier(core);
             case BTN_INSTALL_PLATE -> core.installArmorPlate(blockEntity);
             case BTN_REMOVE_PLATE -> core.removeArmorPlate(blockEntity);
+            case BTN_SWAP_SERVICE_PART -> core.swapServicePart(blockEntity);
+            case BTN_UNMOUNT_OPTIC -> core.unmountAttachment(blockEntity, AttachmentSlot.OPTIC);
+            case BTN_UNMOUNT_MUZZLE -> core.unmountAttachment(blockEntity, AttachmentSlot.MUZZLE);
+            case BTN_UNMOUNT_UNDERBARREL -> core.unmountAttachment(blockEntity, AttachmentSlot.UNDERBARREL);
+            case BTN_UNMOUNT_MAGAZINE -> core.unmountAttachment(blockEntity, AttachmentSlot.MAGAZINE);
+            case BTN_UNMOUNT_STOCK -> core.unmountAttachment(blockEntity, AttachmentSlot.STOCK);
+            case BTN_UNMOUNT_ADAPTER -> core.unmountAttachment(blockEntity, AttachmentSlot.RAIL_ADAPTER);
             default -> GunsmithBenchCore.OperationResult.fail("invalid_button");
         };
         if (res.success()) {

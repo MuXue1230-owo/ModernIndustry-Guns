@@ -1,0 +1,54 @@
+{
+  "type": "mi:process",
+  "process": "mi:assembly",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "mig:casing_762x54r"
+      },
+      "count": 4,
+      "consumed": true
+    },
+    {
+      "ingredient": {
+        "item": "mig:proj_lead_core"
+      },
+      "count": 4,
+      "consumed": true
+    },
+    {
+      "ingredient": {
+        "item": "mig:black_powder"
+      },
+      "count": 2,
+      "consumed": true
+    },
+    {
+      "ingredient": {
+        "item": "mig:primer_percussion"
+      },
+      "count": 4,
+      "consumed": true
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mig:ammo_762x54r_r1",
+        "count": 4
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 60,
+  "energy": {
+    "medium": "mi:electric",
+    "power": 4000
+  },
+  "operations": [
+    {
+      "operation": "mi:fastening",
+      "duration": 60
+    }
+  ]
+}

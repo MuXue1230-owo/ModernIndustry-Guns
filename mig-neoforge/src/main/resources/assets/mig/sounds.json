@@ -5,10 +5,34 @@
       "mig:weapon/fire_pistol"
     ]
   },
+  "weapon.fire_smg": {
+    "subtitle": "subtitles.mig.weapon.fire_smg",
+    "sounds": [
+      "mig:weapon/fire_smg"
+    ]
+  },
   "weapon.fire_rifle": {
     "subtitle": "subtitles.mig.weapon.fire_rifle",
     "sounds": [
       "mig:weapon/fire_rifle"
+    ]
+  },
+  "weapon.fire_battle_rifle": {
+    "subtitle": "subtitles.mig.weapon.fire_battle_rifle",
+    "sounds": [
+      "mig:weapon/fire_battle_rifle"
+    ]
+  },
+  "weapon.fire_dmr": {
+    "subtitle": "subtitles.mig.weapon.fire_dmr",
+    "sounds": [
+      "mig:weapon/fire_dmr"
+    ]
+  },
+  "weapon.fire_sniper": {
+    "subtitle": "subtitles.mig.weapon.fire_sniper",
+    "sounds": [
+      "mig:weapon/fire_sniper"
     ]
   },
   "weapon.fire_shotgun": {

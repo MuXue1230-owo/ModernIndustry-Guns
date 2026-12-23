@@ -143,14 +143,33 @@ public final class BarrelThermalModel {
      * Convenience overload using {@link MigConstants#AMBIENT_TEMP_01K} and {@link #DEFAULT_COOL_RATE_BP}.
      */
     public static ThermalTickResult tick(WeaponSpec weapon, WeaponStateData state, boolean hasLiveChamberedRound) {
+        return tick(weapon, state, hasLiveChamberedRound, MigConstants.BP_ONE);
+    }
+
+    /**
+     * Steps barrel cooling scaled by the firearm's {@code heatDissipationBp} and any attached muzzle heat modifier.
+     */
+    public static ThermalTickResult tick(
+            WeaponSpec weapon,
+            WeaponStateData state,
+            boolean hasLiveChamberedRound,
+            int attachmentHeatModBp
+    ) {
         Objects.requireNonNull(state, "state");
+        int dissBp = weapon.handling().heatDissipationBp();
+        int effHeatMod = Math.max(5_000, attachmentHeatModBp);
+        int coolBp = (int) Math.max(1L, FixedMath.mulDiv(
+                FixedMath.mulDiv(DEFAULT_COOL_RATE_BP, dissBp, MigConstants.BP_ONE),
+                MigConstants.BP_ONE,
+                effHeatMod
+        ));
         return tick(
                 weapon,
                 state.barrelTemp01K(),
                 state.cookOffTicks(),
                 hasLiveChamberedRound,
                 MigConstants.AMBIENT_TEMP_01K,
-                DEFAULT_COOL_RATE_BP
+                coolBp
         );
     }
 }

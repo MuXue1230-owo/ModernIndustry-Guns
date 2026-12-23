@@ -26,6 +26,7 @@ import java.util.Set;
  * @param slots                 supported attachment slots
  * @param baseDispersion001Mrad mechanical MOA/dispersion in 0.01 mrad
  * @param thermalMassJPerK      barrel thermal capacity in J/K
+ * @param handling              real-world mass, recoil feel, recovery, reload, cooling, fouling &amp; burst profile
  */
 public record WeaponSpec(
         ResourceLocation id,
@@ -42,14 +43,41 @@ public record WeaponSpec(
         Map<FaultType, Integer> baseFaultRatesPer10k,
         Set<AttachmentSlot> slots,
         int baseDispersion001Mrad,
-        int thermalMassJPerK
+        int thermalMassJPerK,
+        WeaponHandling handling
 ) {
+    /** Backwards-compatible constructor using {@link WeaponHandling#DEFAULT}. */
+    public WeaponSpec(
+            ResourceLocation id,
+            String displayName,
+            TechTier tier,
+            ResourceLocation caliberId,
+            int barrelMm,
+            String feedAction,
+            boolean openBolt,
+            List<FireMode> fireModes,
+            int rpm,
+            Set<RailStandard> railStandards,
+            int capacity,
+            Map<FaultType, Integer> baseFaultRatesPer10k,
+            Set<AttachmentSlot> slots,
+            int baseDispersion001Mrad,
+            int thermalMassJPerK
+    ) {
+        this(
+                id, displayName, tier, caliberId, barrelMm, feedAction, openBolt,
+                fireModes, rpm, railStandards, capacity, baseFaultRatesPer10k,
+                slots, baseDispersion001Mrad, thermalMassJPerK, WeaponHandling.DEFAULT
+        );
+    }
+
     public WeaponSpec {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(displayName, "displayName");
         Objects.requireNonNull(tier, "tier");
         Objects.requireNonNull(caliberId, "caliberId");
         Objects.requireNonNull(feedAction, "feedAction");
+        handling = handling != null ? handling : WeaponHandling.DEFAULT;
         fireModes = List.copyOf(fireModes);
         railStandards = Set.copyOf(railStandards);
         baseFaultRatesPer10k = Map.copyOf(baseFaultRatesPer10k);

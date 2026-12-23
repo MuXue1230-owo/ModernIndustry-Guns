@@ -11,5 +11,10 @@
   "recoil_mod_bp": 10000,
   "velocity_mod_bp": 10000,
   "sound_mod_bp": 10000,
-  "capacity": 17
+  "capacity": 17,
+  "ads_speed_mod_bp": 10000,
+  "sway_mod_bp": 10000,
+  "heat_mod_bp": 10000,
+  "provides_rail": "none",
+  "tactical_device": false
 }

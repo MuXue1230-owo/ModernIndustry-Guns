@@ -18,12 +18,30 @@
       "barrel_rifle_r1",
       "barrel_rifle_std",
       "barrel_shotgun_r1",
+      "weapon_ak74m",
       "weapon_akm",
+      "weapon_aks74u",
+      "weapon_b35_hp",
+      "weapon_g3a3_br",
       "weapon_k54_9",
+      "weapon_k98_sport",
+      "weapon_l1a1_br",
+      "weapon_m14_wood",
+      "weapon_m1911a1",
       "weapon_m24",
       "weapon_m357_service",
+      "weapon_m3_grease",
+      "weapon_m590a1",
+      "weapon_m75b",
       "weapon_m870",
-      "weapon_m9"
+      "weapon_m9",
+      "weapon_m91_30",
+      "weapon_pm9",
+      "weapon_pps43_9",
+      "weapon_s686_db",
+      "weapon_sks45",
+      "weapon_svd_63",
+      "weapon_u9_smg"
     ]
   },
   "barrel_match": {
@@ -41,13 +59,42 @@
       "barrel_pistol_match",
       "barrel_rifle_match",
       "part_flash_hider_556",
+      "part_muzzle_brake_556",
+      "part_suppressor_12ga",
       "part_suppressor_9mm",
       "part_suppressor_rifle",
       "receiver_precision",
+      "weapon_an94_hb",
+      "weapon_as_9x39",
+      "weapon_f57_pistol",
+      "weapon_g36c_k",
+      "weapon_iar_416",
+      "weapon_k45_u",
+      "weapon_m1014",
       "weapon_m110",
+      "weapon_m14_ebr",
+      "weapon_m16a4",
       "weapon_m17",
       "weapon_m240b",
-      "weapon_m4a1"
+      "weapon_m249_saw",
+      "weapon_m40a5_bolt",
+      "weapon_m4a1",
+      "weapon_m93r_burst",
+      "weapon_mk17_h",
+      "weapon_mk18_cqb",
+      "weapon_p226m",
+      "weapon_pdw_57",
+      "weapon_pkm_762r",
+      "weapon_pp19_v",
+      "weapon_r357_hunter",
+      "weapon_rpk74m",
+      "weapon_s12_d",
+      "weapon_s12_tac",
+      "weapon_stg77_bullpup",
+      "weapon_sv98_bolt",
+      "weapon_usp45",
+      "weapon_v45_crb",
+      "weapon_vss_9x39"
     ]
   },
   "barrel_heavy": {
@@ -64,9 +111,16 @@
     "items": [
       "barrel_blank_heavy",
       "barrel_heavy_match",
+      "barrel_magnum_match",
       "part_muzzle_brake_127",
+      "part_muzzle_brake_338",
+      "part_suppressor_338",
       "receiver_anti_materiel",
-      "weapon_m107"
+      "weapon_asvk_127",
+      "weapon_l96_338",
+      "weapon_m107",
+      "weapon_m95_127",
+      "weapon_psr_338"
     ]
   },
   "tool_alloy": {
@@ -82,8 +136,12 @@
     "thermal_w_mk": 32.0,
     "items": [
       "bolt_carrier_group",
+      "bolt_carrier_match",
       "proj_steel_penetrator",
-      "rifling_broach"
+      "recoil_spring_heavy",
+      "recoil_spring_light",
+      "rifling_broach",
+      "trigger_match"
     ]
   },
   "polymer_composite": {
@@ -98,10 +156,25 @@
     "toughness": 85,
     "thermal_w_mk": 0.42,
     "items": [
+      "mag_12ga_8",
+      "mag_45acp_12",
+      "mag_45acp_25",
+      "mag_545_45",
+      "mag_556_100_belt",
+      "mag_556_60_drum",
+      "mag_57_20",
+      "mag_57_50",
+      "mag_762x39_75_drum",
+      "mag_762x54r_100",
+      "mag_9x19_20",
+      "mag_9x19_50_drum",
+      "mag_9x39_10",
+      "mag_9x39_20",
       "mag_m110_20",
       "mag_m17_17",
       "mag_m240b_100",
       "mag_m4a1_30",
+      "part_stock_precision",
       "polymer_furniture"
     ]
   }

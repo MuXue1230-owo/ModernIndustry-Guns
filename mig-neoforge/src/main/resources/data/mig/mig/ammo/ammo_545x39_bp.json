@@ -1,0 +1,19 @@
+{
+  "id": "mig:ammo_545x39_bp",
+  "tier": "r3",
+  "caliber": "mig:caliber_545x39",
+  "proj_mass_mg": 3690,
+  "prop_mass_mg": 1520,
+  "ref_barrel_mm": 415,
+  "ref_velocity_mm_s": 890000,
+  "chamber_pressure_pa": 380000000,
+  "bc_milli": 350,
+  "rha_ref_um": 14200,
+  "pellets": 1,
+  "expansion_bp": 9000,
+  "wear_bp": 14000,
+  "fouling_bp": 10500,
+  "frag_threshold_mm_s": 680000,
+  "tracer": false,
+  "black_powder": false
+}

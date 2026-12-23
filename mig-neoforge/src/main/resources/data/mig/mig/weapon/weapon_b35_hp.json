@@ -1,0 +1,46 @@
+{
+  "id": "mig:weapon_b35_hp",
+  "display_name": "MI-ARSENAL B35-HP",
+  "tier": "r2",
+  "caliber": "mig:caliber_9x19",
+  "barrel_mm": 118,
+  "feed_action": "box_mag_short_recoil",
+  "open_bolt": false,
+  "fire_modes": [
+    "semi"
+  ],
+  "rpm": 390,
+  "rail_standards": [],
+  "capacity": 13,
+  "base_faults_per_10k": {
+    "stovepipe": 7,
+    "failure_to_feed": 7
+  },
+  "slots": [
+    "muzzle",
+    "magazine",
+    "rail_adapter"
+  ],
+  "base_dispersion_001_mrad": 104,
+  "thermal_mass_j_per_k": 325,
+  "handling": {
+    "mass_mg": 995000,
+    "recoil_pitch_001_mrad": 430,
+    "recoil_yaw_001_mrad": 120,
+    "recoil_bias_bp": 300,
+    "recoil_kick_z_mm": 24,
+    "first_shot_recoil_bp": 10600,
+    "recovery_omega_x10": 245,
+    "ads_time_ticks": 3,
+    "tac_reload_ticks": 17,
+    "dry_reload_ticks": 23,
+    "chamber_ticks": 5,
+    "heat_dissipation_bp": 9800,
+    "fouling_sensitivity_bp": 8800,
+    "base_sound_mod_bp": 10000,
+    "burst_count": 0,
+    "burst_rpm": 0,
+    "ergonomic_sway_bp": 6600,
+    "temperament_tag": "steel_classic_9mm"
+  }
+}

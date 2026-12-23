@@ -1,0 +1,51 @@
+{
+  "id": "mig:weapon_m1014",
+  "display_name": "MI-ARSENAL M1014",
+  "tier": "r3",
+  "caliber": "mig:caliber_12ga",
+  "barrel_mm": 470,
+  "feed_action": "tube_auto_gas",
+  "open_bolt": false,
+  "fire_modes": [
+    "semi"
+  ],
+  "rpm": 240,
+  "rail_standards": [
+    "mil_std_1913",
+    "slot_rail"
+  ],
+  "capacity": 7,
+  "base_faults_per_10k": {
+    "stovepipe": 8,
+    "failure_to_feed": 8
+  },
+  "slots": [
+    "optic",
+    "muzzle",
+    "underbarrel",
+    "stock",
+    "rail_adapter"
+  ],
+  "base_dispersion_001_mrad": 125,
+  "thermal_mass_j_per_k": 560,
+  "handling": {
+    "mass_mg": 3820000,
+    "recoil_pitch_001_mrad": 960,
+    "recoil_yaw_001_mrad": 195,
+    "recoil_bias_bp": 350,
+    "recoil_kick_z_mm": 48,
+    "first_shot_recoil_bp": 10800,
+    "recovery_omega_x10": 155,
+    "ads_time_ticks": 7,
+    "tac_reload_ticks": 38,
+    "dry_reload_ticks": 42,
+    "chamber_ticks": 7,
+    "heat_dissipation_bp": 10600,
+    "fouling_sensitivity_bp": 7800,
+    "base_sound_mod_bp": 10000,
+    "burst_count": 0,
+    "burst_rpm": 0,
+    "ergonomic_sway_bp": 9200,
+    "temperament_tag": "gas_shotgun_fast"
+  }
+}

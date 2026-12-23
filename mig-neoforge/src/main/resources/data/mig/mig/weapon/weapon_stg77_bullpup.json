@@ -1,0 +1,50 @@
+{
+  "id": "mig:weapon_stg77_bullpup",
+  "display_name": "MI-ARSENAL STG-77",
+  "tier": "r3",
+  "caliber": "mig:caliber_556x45",
+  "barrel_mm": 508,
+  "feed_action": "box_mag_short_stroke",
+  "open_bolt": false,
+  "fire_modes": [
+    "semi",
+    "auto"
+  ],
+  "rpm": 720,
+  "rail_standards": [
+    "mil_std_1913"
+  ],
+  "capacity": 30,
+  "base_faults_per_10k": {
+    "stovepipe": 5,
+    "failure_to_feed": 5
+  },
+  "slots": [
+    "optic",
+    "muzzle",
+    "underbarrel",
+    "magazine"
+  ],
+  "base_dispersion_001_mrad": 38,
+  "thermal_mass_j_per_k": 520,
+  "handling": {
+    "mass_mg": 3600000,
+    "recoil_pitch_001_mrad": 325,
+    "recoil_yaw_001_mrad": 115,
+    "recoil_bias_bp": 500,
+    "recoil_kick_z_mm": 27,
+    "first_shot_recoil_bp": 10500,
+    "recovery_omega_x10": 208,
+    "ads_time_ticks": 6,
+    "tac_reload_ticks": 23,
+    "dry_reload_ticks": 32,
+    "chamber_ticks": 7,
+    "heat_dissipation_bp": 10500,
+    "fouling_sensitivity_bp": 6600,
+    "base_sound_mod_bp": 10000,
+    "burst_count": 0,
+    "burst_rpm": 0,
+    "ergonomic_sway_bp": 7600,
+    "temperament_tag": "bullpup_balanced"
+  }
+}

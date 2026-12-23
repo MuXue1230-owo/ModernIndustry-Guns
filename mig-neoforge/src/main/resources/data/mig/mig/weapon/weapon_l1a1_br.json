@@ -1,0 +1,51 @@
+{
+  "id": "mig:weapon_l1a1_br",
+  "display_name": "MI-ARSENAL L1A1",
+  "tier": "r2",
+  "caliber": "mig:caliber_762x51",
+  "barrel_mm": 533,
+  "feed_action": "box_mag_tilting",
+  "open_bolt": false,
+  "fire_modes": [
+    "semi"
+  ],
+  "rpm": 360,
+  "rail_standards": [
+    "mil_std_1913"
+  ],
+  "capacity": 20,
+  "base_faults_per_10k": {
+    "stovepipe": 5,
+    "failure_to_feed": 5
+  },
+  "slots": [
+    "optic",
+    "muzzle",
+    "underbarrel",
+    "magazine",
+    "stock",
+    "rail_adapter"
+  ],
+  "base_dispersion_001_mrad": 44,
+  "thermal_mass_j_per_k": 575,
+  "handling": {
+    "mass_mg": 4340000,
+    "recoil_pitch_001_mrad": 740,
+    "recoil_yaw_001_mrad": 175,
+    "recoil_bias_bp": 1100,
+    "recoil_kick_z_mm": 44,
+    "first_shot_recoil_bp": 11000,
+    "recovery_omega_x10": 160,
+    "ads_time_ticks": 9,
+    "tac_reload_ticks": 23,
+    "dry_reload_ticks": 30,
+    "chamber_ticks": 7,
+    "heat_dissipation_bp": 10600,
+    "fouling_sensitivity_bp": 5800,
+    "base_sound_mod_bp": 10000,
+    "burst_count": 0,
+    "burst_rpm": 0,
+    "ergonomic_sway_bp": 10200,
+    "temperament_tag": "long_tilting_br"
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "id": "mig:weapon_k45_u",
+  "display_name": "MI-ARSENAL K45-U",
+  "tier": "r3",
+  "caliber": "mig:caliber_45acp",
+  "barrel_mm": 200,
+  "feed_action": "box_mag_blowback",
+  "open_bolt": false,
+  "fire_modes": [
+    "semi",
+    "burst",
+    "auto"
+  ],
+  "rpm": 600,
+  "rail_standards": [
+    "mil_std_1913",
+    "slot_rail"
+  ],
+  "capacity": 25,
+  "base_faults_per_10k": {
+    "stovepipe": 7,
+    "failure_to_feed": 6
+  },
+  "slots": [
+    "optic",
+    "muzzle",
+    "underbarrel",
+    "magazine",
+    "stock",
+    "rail_adapter"
+  ],
+  "base_dispersion_001_mrad": 88,
+  "thermal_mass_j_per_k": 400,
+  "handling": {
+    "mass_mg": 2500000,
+    "recoil_pitch_001_mrad": 440,
+    "recoil_yaw_001_mrad": 150,
+    "recoil_bias_bp": 450,
+    "recoil_kick_z_mm": 30,
+    "first_shot_recoil_bp": 11400,
+    "recovery_omega_x10": 195,
+    "ads_time_ticks": 5,
+    "tac_reload_ticks": 20,
+    "dry_reload_ticks": 27,
+    "chamber_ticks": 6,
+    "heat_dissipation_bp": 9800,
+    "fouling_sensitivity_bp": 7600,
+    "base_sound_mod_bp": 10000,
+    "burst_count": 2,
+    "burst_rpm": 600,
+    "ergonomic_sway_bp": 7600,
+    "temperament_tag": "slow_thump"
+  }
+}

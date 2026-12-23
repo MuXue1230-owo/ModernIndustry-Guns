@@ -1,0 +1,19 @@
+{
+  "id": "mig:ammo_57x28_ss197",
+  "tier": "r3",
+  "caliber": "mig:caliber_57x28",
+  "proj_mass_mg": 2590,
+  "prop_mass_mg": 420,
+  "ref_barrel_mm": 263,
+  "ref_velocity_mm_s": 585000,
+  "chamber_pressure_pa": 345000000,
+  "bc_milli": 200,
+  "rha_ref_um": 4600,
+  "pellets": 1,
+  "expansion_bp": 12500,
+  "wear_bp": 9500,
+  "fouling_bp": 8500,
+  "frag_threshold_mm_s": 0,
+  "tracer": false,
+  "black_powder": false
+}

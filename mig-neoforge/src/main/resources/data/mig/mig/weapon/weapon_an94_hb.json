@@ -1,0 +1,53 @@
+{
+  "id": "mig:weapon_an94_hb",
+  "display_name": "MI-ARSENAL AN-94",
+  "tier": "r3",
+  "caliber": "mig:caliber_545x39",
+  "barrel_mm": 405,
+  "feed_action": "box_mag_pulley_delayed",
+  "open_bolt": false,
+  "fire_modes": [
+    "semi",
+    "burst",
+    "auto"
+  ],
+  "rpm": 600,
+  "rail_standards": [
+    "dovetail"
+  ],
+  "capacity": 30,
+  "base_faults_per_10k": {
+    "stovepipe": 9,
+    "double_feed": 10
+  },
+  "slots": [
+    "optic",
+    "muzzle",
+    "underbarrel",
+    "magazine",
+    "stock",
+    "rail_adapter"
+  ],
+  "base_dispersion_001_mrad": 44,
+  "thermal_mass_j_per_k": 515,
+  "handling": {
+    "mass_mg": 3850000,
+    "recoil_pitch_001_mrad": 370,
+    "recoil_yaw_001_mrad": 135,
+    "recoil_bias_bp": 1600,
+    "recoil_kick_z_mm": 28,
+    "first_shot_recoil_bp": 6000,
+    "recovery_omega_x10": 195,
+    "ads_time_ticks": 7,
+    "tac_reload_ticks": 22,
+    "dry_reload_ticks": 30,
+    "chamber_ticks": 7,
+    "heat_dissipation_bp": 9800,
+    "fouling_sensitivity_bp": 14200,
+    "base_sound_mod_bp": 10000,
+    "burst_count": 2,
+    "burst_rpm": 1800,
+    "ergonomic_sway_bp": 9200,
+    "temperament_tag": "hyper_burst"
+  }
+}

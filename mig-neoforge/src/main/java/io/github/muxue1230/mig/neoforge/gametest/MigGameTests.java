@@ -3,7 +3,18 @@ package io.github.muxue1230.mig.neoforge.gametest;
 import io.github.muxue1230.mi.api.fluid.TemperedFluid;
 import io.github.muxue1230.mig.api.MigConstants;
 import io.github.muxue1230.mig.api.component.ArmorPlateData;
+import io.github.muxue1230.mig.api.component.AttachmentsData;
+import io.github.muxue1230.mig.api.component.HiddenFaultData;
 import io.github.muxue1230.mig.api.component.MagazineStateData;
+import io.github.muxue1230.mig.api.component.OpticStateData;
+import io.github.muxue1230.mig.api.component.ServicePartsData;
+import io.github.muxue1230.mig.api.component.WeaponStateData;
+import io.github.muxue1230.mig.api.network.C2SFirePacket;
+import io.github.muxue1230.mig.api.spec.AttachmentSlot;
+import io.github.muxue1230.mig.api.spec.FireMode;
+import io.github.muxue1230.mig.api.spec.WeaponSpec;
+import io.github.muxue1230.mig.api.weapon.FaultType;
+import io.github.muxue1230.mig.api.weapon.WeaponFsmState;
 import io.github.muxue1230.mig.core.data.MigEngineeringCatalogue;
 import io.github.muxue1230.mig.industry.machine.GunsmithBenchCore;
 import io.github.muxue1230.mig.industry.machine.MagLoaderCore;
@@ -11,6 +22,9 @@ import io.github.muxue1230.mig.neoforge.blockentity.GunsmithBenchBlockEntity;
 import io.github.muxue1230.mig.neoforge.blockentity.MagLoaderBlockEntity;
 import io.github.muxue1230.mig.neoforge.registry.MigRegistriesNeo;
 import io.github.muxue1230.mig.platform.MigPlatform;
+import io.github.muxue1230.mig.weapon.catalog.MigCanonicalCatalog;
+import io.github.muxue1230.mig.weapon.mag.MagazineOps;
+import io.github.muxue1230.mig.weapon.service.WeaponFireCoordinator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -45,14 +59,15 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Live NeoForge GameTests verifying all 116 items, engineering bindings,
+ * Live NeoForge GameTests verifying all 240 items, engineering bindings,
+ * modular attachments/adapters/service parts, weapon temperament/burst/suppression,
  * and end-to-end {@code mig:ammo_assembly_line} + {@code mig:mag_loader} automation
  * against {@code modern-industry-neoforge-0.7.0.jar}.
  */
 @GameTestHolder(MigConstants.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class MigGameTests {
-    private static final int EXPECTED_MIG_ITEMS = 116;
+    private static final int EXPECTED_MIG_ITEMS = 240;
 
     @GameTest(template = "empty_9x9")
     public static void everyMigItemHasARecipe(GameTestHelper helper) {
@@ -365,6 +380,106 @@ public final class MigGameTests {
             helper.assertTrue(remaining.amount() == 950L,
                     "Expected 50 mB mi:cutting_fluid consumed (950 mB left), got: " + remaining.amount());
         });
+    }
+
+    @GameTest(template = "empty_9x9", timeoutTicks = 100)
+    public static void modularAttachmentsServicePartsAndWeaponFeelE2E(GameTestHelper helper) {
+        // 1. Verify 60 firearms with distinct handling temperaments
+        var allWeapons = MigCanonicalCatalog.allWeapons();
+        helper.assertTrue(allWeapons.size() == 60, "Expected 60 registered weapons, got " + allWeapons.size());
+        Set<String> temperaments = new HashSet<>();
+        for (WeaponSpec ws : allWeapons.values()) {
+            temperaments.add(ws.handling().temperamentTag());
+        }
+        helper.assertTrue(temperaments.size() >= 50,
+                "Expected >= 50 distinct weapon temperament tags, got " + temperaments.size());
+
+        // 2. Live GunsmithBench rail-adapter mounting, adapter_in_use lock, and PartMeta preservation
+        BlockPos benchPos = new BlockPos(1, 3, 1);
+        helper.setBlock(benchPos, withFacing(MigRegistriesNeo.GUNSMITH_BENCH.get(), Direction.NORTH));
+        GunsmithBenchBlockEntity bench = (GunsmithBenchBlockEntity) helper.getBlockEntity(benchPos);
+        helper.assertTrue(bench != null, "Missing GunsmithBenchBlockEntity");
+
+        ItemStack akm = new ItemStack(requireItem("mig:weapon_akm"), 1);
+        bench.setItem(GunsmithBenchCore.SLOT_WEAPON, akm);
+        bench.setItem(GunsmithBenchCore.SLOT_PART, new ItemStack(requireItem("mig:optic_lpvo_1_8x24"), 1));
+        helper.assertTrue(!bench.core().mountAttachment(bench).success(),
+                "AKM without 1913 adapter must reject LPVO");
+
+        ItemStack adapter = new ItemStack(requireItem("mig:part_adapter_dovetail_1913"), 1);
+        adapter.set(MigRegistriesNeo.PART_WEAR.get(), 1_200);
+        bench.setItem(GunsmithBenchCore.SLOT_PART, adapter);
+        helper.assertTrue(bench.core().mountAttachment(bench).success(), "AKM must accept dovetail->1913 adapter");
+
+        bench.setItem(GunsmithBenchCore.SLOT_PART, new ItemStack(requireItem("mig:optic_lpvo_1_8x24"), 1));
+        helper.assertTrue(bench.core().mountAttachment(bench).success(), "AKM with adapter must accept LPVO");
+
+        GunsmithBenchCore.OperationResult lockRes = bench.core().unmountAttachment(bench, AttachmentSlot.RAIL_ADAPTER);
+        helper.assertTrue(!lockRes.success() && "adapter_in_use".equals(lockRes.code()),
+                "Removing adapter while LPVO relies on it must fail with adapter_in_use, got: " + lockRes.code());
+
+        helper.assertTrue(bench.core().unmountAttachment(bench, AttachmentSlot.OPTIC).success(),
+                "Must unmount LPVO cleanly");
+        bench.setItem(GunsmithBenchCore.SLOT_OUTPUT, ItemStack.EMPTY);
+        helper.assertTrue(bench.core().unmountAttachment(bench, AttachmentSlot.RAIL_ADAPTER).success(),
+                "Must unmount adapter after removing LPVO");
+        ItemStack returnedAdapter = bench.getItem(GunsmithBenchCore.SLOT_OUTPUT);
+        helper.assertTrue(Integer.valueOf(1_200).equals(returnedAdapter.get(MigRegistriesNeo.PART_WEAR.get())),
+                "Adapter round-trip must preserve mig:part_wear=1200");
+
+        // 3. Service-part swapping on M4A1 preserving attachments, optic zero, magazine, and returning old part
+        bench.clearContent();
+        ItemStack m4 = new ItemStack(requireItem("mig:weapon_m4a1"), 1);
+        OpticStateData zeroed = new OpticStateData(2, 400, 7, false);
+        MagazineStateData loadedMag = MagazineOps.createFilled(MigCanonicalCatalog.CALIBER_556X45, 30, MigCanonicalCatalog.AMMO_556_M855, 17);
+        m4.set(MigRegistriesNeo.OPTIC_STATE.get(), zeroed);
+        m4.set(MigRegistriesNeo.MAGAZINE_STATE.get(), loadedMag);
+        m4.set(MigRegistriesNeo.ATTACHMENTS.get(), AttachmentsData.EMPTY.withSlot(AttachmentSlot.OPTIC, MigCanonicalCatalog.OPTIC_LPVO_1_8X24));
+        m4.set(MigRegistriesNeo.WEAPON_STATE.get(), new WeaponStateData(
+                WeaponFsmState.READY, FireMode.SEMI, MigCanonicalCatalog.AMMO_556_M855,
+                3_600, 3_500, 1_500, false, 0, 0, FaultType.NONE
+        ));
+        bench.setItem(GunsmithBenchCore.SLOT_WEAPON, m4);
+        bench.setItem(GunsmithBenchCore.SLOT_PART, new ItemStack(requireItem("mig:barrel_rifle_match"), 1));
+        helper.assertTrue(bench.core().swapServicePart(bench).success(), "M4A1 barrel swap must succeed");
+        ItemStack oldBarrel = bench.getItem(GunsmithBenchCore.SLOT_OUTPUT);
+        helper.assertTrue(!oldBarrel.isEmpty() && Integer.valueOf(3_500).equals(oldBarrel.get(MigRegistriesNeo.PART_WEAR.get())),
+                "Old barrel returned to SLOT_OUTPUT must retain wear=3500");
+        helper.assertTrue(zeroed.equals(m4.get(MigRegistriesNeo.OPTIC_STATE.get())), "Barrel swap must preserve optic zeroing");
+        helper.assertTrue(loadedMag.equals(m4.get(MigRegistriesNeo.MAGAZINE_STATE.get())), "Barrel swap must preserve magazine contents");
+        helper.assertTrue(MigCanonicalCatalog.OPTIC_LPVO_1_8X24.equals(m4.get(MigRegistriesNeo.ATTACHMENTS.get()).get(AttachmentSlot.OPTIC)),
+                "Barrel swap must preserve mounted optic");
+
+        // 4. AN-94 2-round hyper-burst & VSS-9x39 integral suppression
+        WeaponSpec an94 = MigCanonicalCatalog.requireWeapon(ResourceLocation.fromNamespaceAndPath("mig", "weapon_an94_hb"));
+        ResourceLocation ammo545 = ResourceLocation.fromNamespaceAndPath("mig", "ammo_545x39_ps");
+        WeaponStateData anReady = new WeaponStateData(
+                WeaponFsmState.READY, FireMode.BURST, ammo545,
+                MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE
+        );
+        MagazineStateData anMag = MagazineOps.createFilled(an94.caliberId(), 30, ammo545, 5);
+        WeaponFireCoordinator.FireResolution b1 = WeaponFireCoordinator.resolveFire(
+                1, 0, an94, anReady, HiddenFaultData.NONE, anMag,
+                OpticStateData.DEFAULT, AttachmentsData.EMPTY, ServicePartsData.EMPTY,
+                new C2SFirePacket(1, 0, 0, 0, false), 0, 1_620_000L, 0, 2_000_000L,
+                MigConstants.AMBIENT_TEMP_01K, 8, 100L, 9_999, 1L, false
+        );
+        helper.assertTrue(b1.shotFired() && b1.fsmResult().state().burstRemaining() == 1,
+                "AN-94 BURST shot 1 must queue 1 follow-up round");
+        WeaponFireCoordinator.TickResolution b2 = WeaponFireCoordinator.tickWeapon(
+                1, 0, an94, b1.fsmResult().state(), b1.fsmResult().hiddenFault(), b1.fsmResult().magazine(),
+                OpticStateData.DEFAULT, AttachmentsData.EMPTY, ServicePartsData.EMPTY,
+                0, 1_620_000L, 0, 0, 0, MigConstants.AMBIENT_TEMP_01K, 8, 101L, 9_999, false, false
+        );
+        helper.assertTrue(b2.burstShotFired() && b2.fsmResult().state().burstRemaining() == 0,
+                "AN-94 1800 RPM hyper-burst must fire follow-up round on tick+1");
+
+        WeaponSpec vss = MigCanonicalCatalog.requireWeapon(ResourceLocation.fromNamespaceAndPath("mig", "weapon_vss_9x39"));
+        int vssSoundBp = WeaponFireCoordinator.computeEffectiveSoundModBp(vss, MigCanonicalCatalog.AttachmentModifiers.IDENTITY);
+        helper.assertTrue(vssSoundBp < WeaponFireCoordinator.SUPPRESSED_SOUND_THRESHOLD_BP,
+                "VSS-9x39 must be integrally suppressed out of the box, got soundModBp=" + vssSoundBp);
+
+        helper.succeed();
     }
 
     private static boolean containsItem(Container container, Item item) {

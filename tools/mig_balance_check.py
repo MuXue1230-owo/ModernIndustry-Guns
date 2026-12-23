@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify 27 ammo parameters, caliber/tier/armor monotonicity, zero arbitrage loops, and G1 RK2 golden table."""
+"""Verify 43 ammo parameters, 60 weapons, caliber/tier/armor monotonicity, zero arbitrage loops, and G1 RK2 golden table."""
 from __future__ import annotations
 
 import argparse
@@ -151,8 +151,8 @@ def verify_ammo_specs(data_dir: Path) -> tuple[dict[str, dict[str, Any]], list[s
             val = exp[field]
             if actual.get(field) != val:
                 errors.append(f"Ammo {aid}.{field}: expected {val!r}, got {actual.get(field)!r}")
-    if len(list(ammo_dir.glob("*.json"))) != 27:
-        errors.append(f"Expected 27 ammo JSON files, got {len(list(ammo_dir.glob('*.json')))}")
+    if len(list(ammo_dir.glob("*.json"))) != len(cat.AMMOS):
+        errors.append(f"Expected {len(cat.AMMOS)} ammo JSON files, got {len(list(ammo_dir.glob('*.json')))}")
     return loaded, errors
 
 
@@ -187,19 +187,61 @@ def verify_monotonicity(mig_data_dir: Path, ammos: dict[str, dict[str, Any]]) ->
         ("ammo_556_m855a1", "ammo_556_m855"),
         ("ammo_762x51_m993", "ammo_762x51_m80"),
         ("ammo_127_m903", "ammo_127_m33"),
+        ("ammo_545x39_bp", "ammo_545x39_ps"),
+        ("ammo_545x39_pp", "ammo_545x39_ps"),
+        ("ammo_762x54r_7n13", "ammo_762x54r_lps"),
+        ("ammo_57x28_ss190", "ammo_57x28_ss197"),
+        ("ammo_9x39_sp6", "ammo_9x39_sp5"),
+        ("ammo_338lm_ap", "ammo_338lm_fmj"),
     ]:
         if ammos[ap]["rha_ref_um"] <= ammos[ball]["rha_ref_um"]:
             errors.append(f"AP RHA monotonicity violated: {ap} <= {ball}")
+
+    # New calibers: .338 LM sits cleanly between 7.62x51 M80 and 12.7x99 M33 in both KE and RHA
+    if not (ke_j(ammos["ammo_762x51_m80"]) < ke_j(ammos["ammo_338lm_fmj"]) < ke_j(ammos["ammo_127_m33"])):
+        errors.append(".338 LM KE progression violated")
+    if not (ammos["ammo_762x51_m80"]["rha_ref_um"] < ammos["ammo_338lm_fmj"]["rha_ref_um"] < ammos["ammo_127_m33"]["rha_ref_um"]):
+        errors.append(".338 LM RHA progression violated")
+    if not (ammos["ammo_45acp_jhp"]["expansion_bp"] > ammos["ammo_45acp_fmj"]["expansion_bp"]):
+        errors.append(".45 ACP JHP expansion monotonicity violated")
 
     for bp, smk in [
         ("ammo_357_bp", "ammo_357_fmj"),
         ("ammo_12ga_buck00_bp", "ammo_12ga_buck00"),
         ("ammo_762x51_r1", "ammo_762x51_m80"),
+        ("ammo_45acp_bp", "ammo_45acp_fmj"),
+        ("ammo_762x54r_r1", "ammo_762x54r_lps"),
     ]:
         if ammos[bp]["fouling_bp"] <= ammos[smk]["fouling_bp"]:
             errors.append(f"Black powder fouling monotonicity violated: {bp} <= {smk}")
         if ammos[bp]["ref_velocity_mm_s"] >= ammos[smk]["ref_velocity_mm_s"]:
             errors.append(f"Black powder velocity progression violated: {bp} >= {smk}")
+
+    # Verify >= 50 weapons with distinct real handling profiles and integral suppressors
+    weapon_dir = mig_data_dir / "mig" / "mig" / "weapon"
+    weapon_files = list(weapon_dir.glob("*.json"))
+    if len(weapon_files) < 50:
+        errors.append(f"Expected >= 50 weapons, got {len(weapon_files)}")
+    if len(weapon_files) != len(cat.WEAPONS):
+        errors.append(f"Weapon file count {len(weapon_files)} != catalog {len(cat.WEAPONS)}")
+    temperaments = set()
+    handling_tuples = set()
+    for wf in weapon_files:
+        wd = json.loads(wf.read_text(encoding="utf-8"))
+        h = wd.get("handling")
+        if not h:
+            errors.append(f"Weapon {wf.stem} missing handling profile")
+            continue
+        temperaments.add(h.get("temperament_tag"))
+        handling_tuples.add((
+            h["mass_mg"], h["recoil_pitch_001_mrad"], h["recoil_yaw_001_mrad"],
+            h["recovery_omega_x10"], h["ads_time_ticks"], h["ergonomic_sway_bp"],
+            h["temperament_tag"],
+        ))
+    if len(temperaments) < 50:
+        errors.append(f"Expected >= 50 distinct weapon temperament tags, got {len(temperaments)}")
+    if len(handling_tuples) != len(weapon_files):
+        errors.append(f"Duplicate handling profiles detected: {len(handling_tuples)} unique / {len(weapon_files)}")
 
     return errors
 
@@ -362,7 +404,7 @@ def main() -> int:
             print(f"[FAIL] {e}", file=sys.stderr)
         return 1
 
-    print("[mig_balance_check] PASS: 27/27 ammo parameters exact, caliber/tier/armor monotonic, 0 arbitrage loops, G1 RK2 golden table verified.")
+    print(f"[mig_balance_check] PASS: {len(cat.AMMOS)}/{len(cat.AMMOS)} ammo parameters exact, {len(cat.WEAPONS)} distinct firearms, caliber/tier/armor monotonic, 0 arbitrage loops, G1 RK2 golden table verified.")
     return 0
 
 

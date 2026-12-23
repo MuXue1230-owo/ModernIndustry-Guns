@@ -1,0 +1,60 @@
+{
+  "type": "mi:process",
+  "process": "mi:assembly",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "mig:barrel_rifle_match"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mig:receiver_precision"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mig:part_suppressor_rifle"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:oak_planks"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mig:mag_9x39_10"
+      },
+      "count": 1
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mig:weapon_vss_9x39",
+        "count": 1
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 160,
+  "energy": {
+    "medium": "mi:electric",
+    "power": 4000
+  },
+  "operations": [
+    {
+      "operation": "mi:fastening",
+      "duration": 80
+    },
+    {
+      "operation": "mi:testing",
+      "duration": 80
+    }
+  ]
+}

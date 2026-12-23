@@ -6,7 +6,9 @@ import io.github.muxue1230.mig.api.component.AttachmentsData;
 import io.github.muxue1230.mig.api.component.HiddenFaultData;
 import io.github.muxue1230.mig.api.component.MagazineStateData;
 import io.github.muxue1230.mig.api.component.OpticStateData;
+import io.github.muxue1230.mig.api.component.ServicePartsData;
 import io.github.muxue1230.mig.api.component.WeaponStateData;
+import io.github.muxue1230.mig.api.MigConstants;
 import io.github.muxue1230.mig.core.component.MigDataComponents;
 import io.github.muxue1230.mig.platform.MigPlatform;
 import net.minecraft.core.component.DataComponentType;
@@ -107,6 +109,25 @@ public final class ComponentStorageAdapter {
         write(stack, MigDataComponents.MIG_OPTIC_STATE, MigDataComponents.OPTIC_STATE_CODEC, data);
     }
 
+    public ServicePartsData readServiceParts(ItemStack stack) {
+        ServicePartsData data = read(stack, MigDataComponents.MIG_SERVICE_PARTS, MigDataComponents.SERVICE_PARTS_CODEC);
+        return data != null ? data : ServicePartsData.EMPTY;
+    }
+
+    public void writeServiceParts(ItemStack stack, ServicePartsData data) {
+        write(stack, MigDataComponents.MIG_SERVICE_PARTS, MigDataComponents.SERVICE_PARTS_CODEC, data);
+    }
+
+    public int readPartWear(ItemStack stack) {
+        Integer v = read(stack, MigDataComponents.MIG_PART_WEAR, MigDataComponents.PART_WEAR_CODEC);
+        return v != null ? Math.max(0, Math.min(MigConstants.BP_ONE, v)) : 0;
+    }
+
+    public void writePartWear(ItemStack stack, int wearBp) {
+        write(stack, MigDataComponents.MIG_PART_WEAR, MigDataComponents.PART_WEAR_CODEC,
+                Math.max(0, Math.min(MigConstants.BP_ONE, wearBp)));
+    }
+
     public @Nullable ArmorPlateData readArmorPlate(ItemStack stack) {
         return read(stack, MigDataComponents.MIG_ARMOR_PLATE, MigDataComponents.ARMOR_PLATE_CODEC);
     }
@@ -139,6 +160,19 @@ public final class ComponentStorageAdapter {
     public int readHeatTreatment(ItemStack stack) {
         Integer v = read(stack, MigDataComponents.MI_HEAT_TREATMENT, Codec.INT);
         return v != null ? Math.max(0, Math.min(3, v)) : 0;
+    }
+
+    public void writeHeatTreatment(ItemStack stack, int heatTreatment) {
+        write(stack, MigDataComponents.MI_HEAT_TREATMENT, Codec.INT, Math.max(0, Math.min(3, heatTreatment)));
+    }
+
+    public int readTemperature(ItemStack stack) {
+        Integer v = read(stack, MigDataComponents.MI_TEMPERATURE, Codec.INT);
+        return v != null ? v : MigConstants.AMBIENT_TEMP_01K;
+    }
+
+    public void writeTemperature(ItemStack stack, int temp01K) {
+        write(stack, MigDataComponents.MI_TEMPERATURE, Codec.INT, temp01K);
     }
 
     private <T> @Nullable T read(ItemStack stack, ResourceLocation id, Codec<T> codec) {

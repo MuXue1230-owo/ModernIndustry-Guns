@@ -2,25 +2,28 @@ package io.github.muxue1230.mig.weapon.catalog;
 
 import io.github.muxue1230.mig.api.MigConstants;
 import io.github.muxue1230.mig.api.component.AttachmentsData;
+import io.github.muxue1230.mig.api.component.InstalledServicePart;
+import io.github.muxue1230.mig.api.component.ServicePartsData;
 import io.github.muxue1230.mig.api.spec.AmmoSpec;
 import io.github.muxue1230.mig.api.spec.ArmorPlateSpec;
 import io.github.muxue1230.mig.api.spec.AttachmentSlot;
 import io.github.muxue1230.mig.api.spec.BlockBallisticsSpec;
 import io.github.muxue1230.mig.api.spec.CaliberSpec;
-import io.github.muxue1230.mig.api.spec.FireMode;
 import io.github.muxue1230.mig.api.spec.NijLevel;
 import io.github.muxue1230.mig.api.spec.OpticSpec;
 import io.github.muxue1230.mig.api.spec.PartSpec;
 import io.github.muxue1230.mig.api.spec.RailStandard;
+import io.github.muxue1230.mig.api.spec.ServicePartSlot;
 import io.github.muxue1230.mig.api.spec.TechTier;
 import io.github.muxue1230.mig.api.spec.WeaponSpec;
-import io.github.muxue1230.mig.api.weapon.FaultType;
 import io.github.muxue1230.mig.core.data.MigDatapackReloaders;
+import io.github.muxue1230.mig.core.material.MigMaterialSheet;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -44,6 +47,12 @@ public final class MigCanonicalCatalog {
     public static final ResourceLocation CALIBER_556X45 = mig("caliber_556x45");
     public static final ResourceLocation CALIBER_762X51 = mig("caliber_762x51");
     public static final ResourceLocation CALIBER_127X99 = mig("caliber_127x99");
+    public static final ResourceLocation CALIBER_45ACP = mig("caliber_45acp");
+    public static final ResourceLocation CALIBER_545X39 = mig("caliber_545x39");
+    public static final ResourceLocation CALIBER_762X54R = mig("caliber_762x54r");
+    public static final ResourceLocation CALIBER_57X28 = mig("caliber_57x28");
+    public static final ResourceLocation CALIBER_9X39 = mig("caliber_9x39");
+    public static final ResourceLocation CALIBER_338LM = mig("caliber_338lm");
 
     // --- Firearm IDs ---
     public static final ResourceLocation WEAPON_M357_SERVICE = mig("weapon_m357_service");
@@ -133,177 +142,75 @@ public final class MigCanonicalCatalog {
     private static final Map<ResourceLocation, WeaponSpec> BUILTIN_WEAPONS;
     private static final Map<ResourceLocation, OpticSpec> BUILTIN_OPTICS;
     private static final Map<ResourceLocation, PartSpec> BUILTIN_PARTS;
+    private static final Map<ResourceLocation, ServicePartSpec> BUILTIN_SERVICE_PARTS;
     private static final Map<ResourceLocation, ArmorPlateSpec> BUILTIN_PLATES;
     private static final List<BlockBallisticsSpec> BUILTIN_BLOCK_BALLISTICS;
 
+    public record ServicePartSpec(
+            ResourceLocation id,
+            ServicePartSlot slot,
+            TechTier tier,
+            int dispersionModBp,
+            int velocityModBp,
+            int recoilModBp,
+            int adsSpeedModBp,
+            int misfireModBp,
+            int stovepipeModBp,
+            int ftfModBp,
+            int doubleFeedModBp,
+            int wearRateModBp
+    ) {}
+
+    public record ServicePartEffects(
+            int dispersionModBp,
+            int velocityModBp,
+            int recoilModBp,
+            int adsSpeedModBp,
+            int misfireModBp,
+            int stovepipeModBp,
+            int ftfModBp,
+            int doubleFeedModBp,
+            int barrelLifeBp,
+            int boltLifeBp,
+            int triggerLifeBp,
+            int springLifeBp
+    ) {
+        public static final ServicePartEffects IDENTITY = new ServicePartEffects(
+                MigConstants.BP_ONE, MigConstants.BP_ONE, MigConstants.BP_ONE, MigConstants.BP_ONE,
+                MigConstants.BP_ONE, MigConstants.BP_ONE, MigConstants.BP_ONE, MigConstants.BP_ONE,
+                MigConstants.BP_ONE, MigConstants.BP_ONE, MigConstants.BP_ONE, MigConstants.BP_ONE
+        );
+    }
+
     static {
-        Map<ResourceLocation, CaliberSpec> cals = new LinkedHashMap<>();
-        putCal(cals, CALIBER_357, ".357 Magnum", 9_070);
-        putCal(cals, CALIBER_12GA, "12/70 Gauge", 18_530);
-        putCal(cals, CALIBER_9X19, "9x19mm NATO", 9_020);
-        putCal(cals, CALIBER_762X39, "7.62x39mm", 7_620);
-        putCal(cals, CALIBER_556X45, "5.56x45mm NATO", 5_560);
-        putCal(cals, CALIBER_762X51, "7.62x51mm NATO", 7_620);
-        putCal(cals, CALIBER_127X99, "12.7x99mm NATO", 12_700);
-        BUILTIN_CALIBERS = Collections.unmodifiableMap(cals);
+        BUILTIN_CALIBERS = MigWeaponCatalogGenerated.createCalibers();
+        BUILTIN_AMMOS = MigWeaponCatalogGenerated.createAmmos();
+        BUILTIN_WEAPONS = MigWeaponCatalogGenerated.createWeapons();
+        BUILTIN_OPTICS = MigWeaponCatalogGenerated.createOptics();
+        BUILTIN_PARTS = MigWeaponCatalogGenerated.createParts();
 
-        Map<ResourceLocation, AmmoSpec> ammos = new LinkedHashMap<>();
-        // .357
-        putAmmo(ammos, AMMO_357_BP, TechTier.R1, CALIBER_357, 10_240L, 1_200L, 152, 310_000, 160_000_000L, 145, 2_200, 1, 11_500, 14_000, 35_000, 0, false, true);
-        putAmmo(ammos, AMMO_357_FMJ, TechTier.R2, CALIBER_357, 10_240L, 950L, 152, 395_000, 300_000_000L, 155, 3_800, 1, 10_000, 10_000, 10_000, 0, false, false);
-        putAmmo(ammos, AMMO_357_JHP, TechTier.R3, CALIBER_357, 8_100L, 1_050L, 152, 440_000, 300_000_000L, 130, 2_600, 1, 15_500, 10_500, 10_000, 0, false, false);
-        // 12ga
-        putAmmo(ammos, AMMO_12GA_BUCK00_BP, TechTier.R1, CALIBER_12GA, 3_500L, 4_500L, 508, 340_000, 55_000_000L, 55, 1_400, 9, 11_000, 12_000, 40_000, 0, false, true);
-        putAmmo(ammos, AMMO_12GA_BUCK00, TechTier.R2, CALIBER_12GA, 3_500L, 2_200L, 508, 400_000, 74_000_000L, 55, 1_800, 9, 11_000, 10_000, 10_000, 0, false, false);
-        putAmmo(ammos, AMMO_12GA_SLUG, TechTier.R2, CALIBER_12GA, 28_350L, 2_400L, 508, 480_000, 74_000_000L, 70, 4_500, 1, 14_000, 10_500, 11_000, 0, false, false);
-        putAmmo(ammos, AMMO_12GA_AP20, TechTier.R3, CALIBER_12GA, 24_000L, 2_900L, 508, 510_000, 105_000_000L, 110, 8_500, 1, 10_000, 12_500, 10_000, 0, false, false);
-        // 9x19
-        putAmmo(ammos, AMMO_9X19_FMJ, TechTier.R2, CALIBER_9X19, 8_040L, 380L, 115, 360_000, 235_000_000L, 145, 3_200, 1, 10_000, 10_000, 10_000, 0, false, false);
-        putAmmo(ammos, AMMO_9X19_JHP, TechTier.R3, CALIBER_9X19, 8_040L, 390L, 115, 355_000, 235_000_000L, 130, 2_000, 1, 15_000, 10_000, 9_500, 0, false, false);
-        putAmmo(ammos, AMMO_9X19_SUB, TechTier.R3, CALIBER_9X19, 9_530L, 310L, 115, 300_000, 210_000_000L, 165, 2_900, 1, 10_500, 9_000, 9_000, 0, false, false);
-        putAmmo(ammos, AMMO_9X19_AP, TechTier.R3, CALIBER_9X19, 5_400L, 490L, 115, 460_000, 280_000_000L, 115, 7_200, 1, 8_500, 16_000, 13_000, 0, false, false);
-        // 7.62x39
-        putAmmo(ammos, AMMO_762X39_PS, TechTier.R2, CALIBER_762X39, 7_970L, 1_600L, 415, 715_000, 355_000_000L, 275, 7_800, 1, 10_000, 10_000, 12_000, 0, false, false);
-        putAmmo(ammos, AMMO_762X39_HP, TechTier.R3, CALIBER_762X39, 7_970L, 1_600L, 415, 720_000, 355_000_000L, 250, 5_200, 1, 14_500, 10_000, 11_000, 0, false, false);
-        putAmmo(ammos, AMMO_762X39_AP, TechTier.R3, CALIBER_762X39, 7_900L, 1_680L, 415, 730_000, 355_000_000L, 280, 11_500, 1, 8_500, 13_500, 11_500, 0, false, false);
-        putAmmo(ammos, AMMO_762X39_US, TechTier.R3, CALIBER_762X39, 12_500L, 750L, 415, 303_000, 220_000_000L, 340, 4_200, 1, 10_000, 8_500, 14_000, 0, false, false);
-        // 5.56x45
-        putAmmo(ammos, AMMO_556_M855, TechTier.R3, CALIBER_556X45, 4_020L, 1_650L, 508, 940_000, 430_000_000L, 304, 10_500, 1, 10_000, 10_000, 9_000, 760_000, false, false);
-        putAmmo(ammos, AMMO_556_M855A1, TechTier.R3, CALIBER_556X45, 4_020L, 1_750L, 508, 960_000, 430_000_000L, 310, 13_200, 1, 10_500, 13_000, 9_500, 650_000, false, false);
-        putAmmo(ammos, AMMO_556_MK262, TechTier.R3, CALIBER_556X45, 4_990L, 1_620L, 508, 845_000, 420_000_000L, 372, 8_200, 1, 13_500, 9_500, 8_500, 620_000, false, false);
-        putAmmo(ammos, AMMO_556_M856, TechTier.R3, CALIBER_556X45, 4_130L, 1_650L, 508, 900_000, 430_000_000L, 290, 8_500, 1, 10_000, 11_500, 12_000, 780_000, true, false);
-        // 7.62x51
-        putAmmo(ammos, AMMO_762X51_R1, TechTier.R1, CALIBER_762X51, 9_720L, 2_600L, 610, 620_000, 250_000_000L, 360, 7_000, 1, 11_000, 13_000, 32_000, 0, false, true);
-        putAmmo(ammos, AMMO_762X51_M80, TechTier.R2, CALIBER_762X51, 9_530L, 2_850L, 508, 840_000, 415_000_000L, 393, 12_000, 1, 10_000, 10_000, 10_000, 0, false, false);
-        putAmmo(ammos, AMMO_762X51_M62, TechTier.R3, CALIBER_762X51, 9_200L, 2_850L, 508, 835_000, 415_000_000L, 375, 10_500, 1, 10_000, 11_500, 12_500, 0, true, false);
-        putAmmo(ammos, AMMO_762X51_M118, TechTier.R3, CALIBER_762X51, 11_340L, 2_800L, 610, 790_000, 415_000_000L, 496, 11_200, 1, 12_500, 9_500, 8_500, 0, false, false);
-        putAmmo(ammos, AMMO_762X51_M993, TechTier.R4, CALIBER_762X51, 8_200L, 3_050L, 508, 910_000, 415_000_000L, 385, 20_500, 1, 8_000, 14_500, 10_000, 0, false, false);
-        // 12.7x99
-        putAmmo(ammos, AMMO_127_M33, TechTier.R4, CALIBER_127X99, 42_800L, 15_200L, 737, 855_000, 380_000_000L, 670, 24_000, 1, 10_000, 10_000, 10_000, 0, false, false);
-        putAmmo(ammos, AMMO_127_M8_API, TechTier.R4, CALIBER_127X99, 40_300L, 15_200L, 737, 870_000, 380_000_000L, 640, 28_500, 1, 11_000, 12_500, 11_500, 0, false, false);
-        putAmmo(ammos, AMMO_127_M903, TechTier.R4, CALIBER_127X99, 23_200L, 16_500L, 737, 1_219_000, 417_000_000L, 520, 42_000, 1, 8_500, 16_000, 11_000, 0, false, false);
-        BUILTIN_AMMOS = Collections.unmodifiableMap(ammos);
-
-        Map<ResourceLocation, WeaponSpec> weapons = new LinkedHashMap<>();
-        putWeapon(weapons, new WeaponSpec(
-                WEAPON_M357_SERVICE, "MI-ARSENAL M357 Service", TechTier.R1, CALIBER_357, 152,
-                "cylinder_da_sa", false, List.of(FireMode.SEMI), 180,
-                Set.of(), 6, Map.of(FaultType.MISFIRE, 15),
-                Set.of(AttachmentSlot.MUZZLE), 95, 380
-        ));
-        putWeapon(weapons, new WeaponSpec(
-                WEAPON_M870, "MI-ARSENAL M870", TechTier.R1, CALIBER_12GA, 508,
-                "tube_pump", false, List.of(FireMode.PUMP), 75,
-                Set.of(RailStandard.MIL_STD_1913, RailStandard.SLOT_RAIL), 8,
-                Map.of(FaultType.STOVEPIPE, 12, FaultType.FAILURE_TO_FEED, 10),
-                Set.of(AttachmentSlot.OPTIC, AttachmentSlot.UNDERBARREL), 140, 520
-        ));
-        putWeapon(weapons, new WeaponSpec(
-                WEAPON_M24, "MI-ARSENAL M24", TechTier.R1, CALIBER_762X51, 610,
-                "internal_box_bolt", false, List.of(FireMode.BOLT), 38,
-                Set.of(RailStandard.MIL_STD_1913), 5,
-                Map.of(FaultType.STOVEPIPE, 6, FaultType.MISFIRE, 5),
-                Set.of(AttachmentSlot.OPTIC, AttachmentSlot.MUZZLE, AttachmentSlot.UNDERBARREL), 26, 620
-        ));
-        putWeapon(weapons, new WeaponSpec(
-                WEAPON_M9, "MI-ARSENAL M9", TechTier.R2, CALIBER_9X19, 125,
-                "box_mag_short_recoil", false, List.of(FireMode.SEMI), 400,
-                Set.of(RailStandard.MIL_STD_1913), 15,
-                Map.of(FaultType.STOVEPIPE, 8, FaultType.FAILURE_TO_FEED, 8),
-                Set.of(AttachmentSlot.MUZZLE, AttachmentSlot.UNDERBARREL, AttachmentSlot.MAGAZINE), 110, 320
-        ));
-        putWeapon(weapons, new WeaponSpec(
-                WEAPON_K54_9, "MI-ARSENAL K54-9", TechTier.R2, CALIBER_9X19, 225,
-                "box_mag_roller_delayed", false, List.of(FireMode.SEMI, FireMode.AUTO), 800,
-                Set.of(RailStandard.MIL_STD_1913, RailStandard.SLOT_RAIL), 30,
-                Map.of(FaultType.STOVEPIPE, 10, FaultType.DOUBLE_FEED, 8),
-                Set.of(AttachmentSlot.OPTIC, AttachmentSlot.MUZZLE, AttachmentSlot.UNDERBARREL, AttachmentSlot.MAGAZINE), 78, 440
-        ));
-        putWeapon(weapons, new WeaponSpec(
-                WEAPON_AKM, "MI-ARSENAL AKM", TechTier.R2, CALIBER_762X39, 415,
-                "box_mag_long_stroke", false, List.of(FireMode.SEMI, FireMode.AUTO), 600,
-                Set.of(RailStandard.DOVETAIL, RailStandard.SLOT_RAIL), 30,
-                Map.of(FaultType.STOVEPIPE, 6, FaultType.FAILURE_TO_FEED, 6, FaultType.DOUBLE_FEED, 5),
-                Set.of(AttachmentSlot.OPTIC, AttachmentSlot.MUZZLE, AttachmentSlot.UNDERBARREL, AttachmentSlot.MAGAZINE), 68, 490
-        ));
-        putWeapon(weapons, new WeaponSpec(
-                WEAPON_M17, "MI-ARSENAL M17", TechTier.R3, CALIBER_9X19, 119,
-                "box_mag_striker", false, List.of(FireMode.SEMI), 420,
-                Set.of(RailStandard.MIL_STD_1913), 17,
-                Map.of(FaultType.STOVEPIPE, 6, FaultType.FAILURE_TO_FEED, 6),
-                Set.of(AttachmentSlot.OPTIC, AttachmentSlot.MUZZLE, AttachmentSlot.UNDERBARREL, AttachmentSlot.MAGAZINE), 98, 330
-        ));
-        putWeapon(weapons, new WeaponSpec(
-                WEAPON_M4A1, "MI-ARSENAL M4A1", TechTier.R3, CALIBER_556X45, 368,
-                "box_mag_direct_impingement", false, List.of(FireMode.SEMI, FireMode.AUTO), 800,
-                Set.of(RailStandard.MIL_STD_1913, RailStandard.SLOT_RAIL), 30,
-                Map.of(FaultType.STOVEPIPE, 7, FaultType.DOUBLE_FEED, 9),
-                Set.of(AttachmentSlot.OPTIC, AttachmentSlot.MUZZLE, AttachmentSlot.UNDERBARREL, AttachmentSlot.MAGAZINE), 42, 460
-        ));
-        putWeapon(weapons, new WeaponSpec(
-                WEAPON_M110, "MI-ARSENAL M110", TechTier.R3, CALIBER_762X51, 508,
-                "box_mag_direct_impingement", false, List.of(FireMode.SEMI), 300,
-                Set.of(RailStandard.MIL_STD_1913, RailStandard.SLOT_RAIL), 20,
-                Map.of(FaultType.STOVEPIPE, 7, FaultType.FAILURE_TO_FEED, 7),
-                Set.of(AttachmentSlot.OPTIC, AttachmentSlot.MUZZLE, AttachmentSlot.UNDERBARREL, AttachmentSlot.MAGAZINE), 29, 580
-        ));
-        putWeapon(weapons, new WeaponSpec(
-                WEAPON_M240B, "MI-ARSENAL M240B", TechTier.R3, CALIBER_762X51, 550,
-                "belt_box_gas_piston", true, List.of(FireMode.AUTO), 650,
-                Set.of(RailStandard.MIL_STD_1913), 100,
-                Map.of(FaultType.FAILURE_TO_FEED, 8, FaultType.STOVEPIPE, 6),
-                Set.of(AttachmentSlot.OPTIC, AttachmentSlot.UNDERBARREL, AttachmentSlot.MAGAZINE), 64, 820
-        ));
-        putWeapon(weapons, new WeaponSpec(
-                WEAPON_M107, "MI-ARSENAL M107", TechTier.R4, CALIBER_127X99, 737,
-                "box_mag_short_recoil", false, List.of(FireMode.SEMI), 120,
-                Set.of(RailStandard.MIL_STD_1913), 10,
-                Map.of(FaultType.FAILURE_TO_FEED, 8, FaultType.STOVEPIPE, 5),
-                Set.of(AttachmentSlot.OPTIC, AttachmentSlot.MUZZLE, AttachmentSlot.UNDERBARREL, AttachmentSlot.MAGAZINE), 28, 1_150
-        ));
-        BUILTIN_WEAPONS = Collections.unmodifiableMap(weapons);
-
-        Map<ResourceLocation, OpticSpec> optics = new LinkedHashMap<>();
-        putOptic(optics, new OpticSpec(OPTIC_M68_CCO, "MI-ARSENAL M68 CCO Reflex", TechTier.R3, RailStandard.MIL_STD_1913, List.of(10_000), 120_000, false, 50, 200, 50));
-        putOptic(optics, new OpticSpec(OPTIC_SU231, "MI-ARSENAL SU-231 Holographic", TechTier.R3, RailStandard.MIL_STD_1913, List.of(10_000), 110_000, false, 50, 300, 50));
-        putOptic(optics, new OpticSpec(OPTIC_PRISM_4X32, "MI-ARSENAL 4x32 Prism Optic", TechTier.R3, RailStandard.MIL_STD_1913, List.of(40_000), 68_000, false, 100, 600, 100));
-        putOptic(optics, new OpticSpec(OPTIC_LPVO_1_8X24, "MI-ARSENAL 1-8x24 LPVO", TechTier.R3, RailStandard.MIL_STD_1913, List.of(10_000, 20_000, 40_000, 60_000, 80_000), 90_000, false, 100, 800, 100));
-        putOptic(optics, new OpticSpec(OPTIC_SNIPER_10X42, "MI-ARSENAL 10x42 Mil Sniper Scope", TechTier.R4, RailStandard.MIL_STD_1913, List.of(100_000), 85_000, false, 100, 1_000, 50));
-        putOptic(optics, new OpticSpec(OPTIC_PAS13, "MI-ARSENAL PAS-13 Thermal Sight", TechTier.R4, RailStandard.MIL_STD_1913, List.of(20_000, 40_000), 75_000, true, 100, 800, 100));
-        BUILTIN_OPTICS = Collections.unmodifiableMap(optics);
-
-        Map<ResourceLocation, PartSpec> parts = new LinkedHashMap<>();
-        // 6 Optics as PartSpecs
-        putPart(parts, new PartSpec(OPTIC_M68_CCO, "MI-ARSENAL M68 CCO Reflex", TechTier.R3, AttachmentSlot.OPTIC, RailStandard.MIL_STD_1913, Set.of(), 9_400, 10_000, 10_000, 10_000, 0));
-        putPart(parts, new PartSpec(OPTIC_SU231, "MI-ARSENAL SU-231 Holographic", TechTier.R3, AttachmentSlot.OPTIC, RailStandard.MIL_STD_1913, Set.of(), 9_200, 10_000, 10_000, 10_000, 0));
-        putPart(parts, new PartSpec(OPTIC_PRISM_4X32, "MI-ARSENAL 4x32 Prism Optic", TechTier.R3, AttachmentSlot.OPTIC, RailStandard.MIL_STD_1913, Set.of(), 9_000, 10_000, 10_000, 10_000, 0));
-        putPart(parts, new PartSpec(OPTIC_LPVO_1_8X24, "MI-ARSENAL 1-8x24 LPVO", TechTier.R3, AttachmentSlot.OPTIC, RailStandard.MIL_STD_1913, Set.of(), 8_800, 10_000, 10_000, 10_000, 0));
-        putPart(parts, new PartSpec(OPTIC_SNIPER_10X42, "MI-ARSENAL 10x42 Mil Sniper Scope", TechTier.R4, AttachmentSlot.OPTIC, RailStandard.MIL_STD_1913, Set.of(), 8_200, 10_000, 10_000, 10_000, 0));
-        putPart(parts, new PartSpec(OPTIC_PAS13, "MI-ARSENAL PAS-13 Thermal Sight", TechTier.R4, AttachmentSlot.OPTIC, RailStandard.MIL_STD_1913, Set.of(), 8_500, 10_000, 10_000, 10_000, 0));
-        // 3 Rails
-        putPart(parts, new PartSpec(PART_RAIL_MIL_STD_1913, "MI-ARSENAL MIL-STD-1913 Rail", TechTier.R2, AttachmentSlot.OPTIC, RailStandard.MIL_STD_1913, Set.of(), 9_800, 10_000, 10_000, 10_000, 0));
-        putPart(parts, new PartSpec(PART_RAIL_SLOT_RAIL, "MI-ARSENAL Slot-Rail Segment", TechTier.R2, AttachmentSlot.UNDERBARREL, RailStandard.SLOT_RAIL, Set.of(), 9_900, 9_800, 10_000, 10_000, 0));
-        putPart(parts, new PartSpec(PART_RAIL_DOVETAIL, "MI-ARSENAL Dovetail Side Mount", TechTier.R2, AttachmentSlot.OPTIC, RailStandard.DOVETAIL, Set.of(CALIBER_762X39), 9_600, 10_000, 10_000, 10_000, 0));
-        // 5 Muzzle devices
-        putPart(parts, new PartSpec(PART_MUZZLE_BRAKE_762, "MI-ARSENAL 7.62 Muzzle Brake", TechTier.R2, AttachmentSlot.MUZZLE, RailStandard.NONE, Set.of(CALIBER_762X39, CALIBER_762X51), 9_800, 7_800, 10_000, 11_500, 0));
-        putPart(parts, new PartSpec(PART_FLASH_HIDER_556, "MI-ARSENAL 5.56 Flash Hider", TechTier.R3, AttachmentSlot.MUZZLE, RailStandard.NONE, Set.of(CALIBER_556X45), 9_400, 9_200, 10_000, 9_800, 0));
-        putPart(parts, new PartSpec(PART_SUPPRESSOR_9MM, "MI-ARSENAL 9mm Sound Suppressor", TechTier.R3, AttachmentSlot.MUZZLE, RailStandard.NONE, Set.of(CALIBER_9X19, CALIBER_357), 9_600, 9_000, 10_150, 4_500, 0));
-        putPart(parts, new PartSpec(PART_SUPPRESSOR_RIFLE, "MI-ARSENAL Rifle Sound Suppressor", TechTier.R3, AttachmentSlot.MUZZLE, RailStandard.NONE, Set.of(CALIBER_556X45, CALIBER_762X39, CALIBER_762X51), 9_500, 8_800, 10_100, 5_000, 0));
-        putPart(parts, new PartSpec(PART_MUZZLE_BRAKE_127, "MI-ARSENAL 12.7mm Tank Brake", TechTier.R4, AttachmentSlot.MUZZLE, RailStandard.NONE, Set.of(CALIBER_127X99), 9_800, 6_500, 10_000, 12_000, 0));
-        // 3 Underbarrels
-        putPart(parts, new PartSpec(PART_VERTICAL_FOREGRIP, "MI-ARSENAL Vertical Foregrip", TechTier.R2, AttachmentSlot.UNDERBARREL, RailStandard.SLOT_RAIL, Set.of(), 9_600, 8_500, 10_000, 10_000, 0));
-        putPart(parts, new PartSpec(PART_TACTICAL_LIGHT, "MI-ARSENAL Tactical Weapon Light", TechTier.R3, AttachmentSlot.UNDERBARREL, RailStandard.MIL_STD_1913, Set.of(), 9_500, 9_800, 10_000, 10_000, 0));
-        putPart(parts, new PartSpec(PART_FOLDING_BIPOD, "MI-ARSENAL Folding Bipod", TechTier.R2, AttachmentSlot.UNDERBARREL, RailStandard.MIL_STD_1913, Set.of(), 8_200, 7_500, 10_000, 10_000, 0));
-        // 8 Magazines
-        putPart(parts, new PartSpec(PART_MAG_M9_15, "MI-ARSENAL M9 15-Round Magazine", TechTier.R2, AttachmentSlot.MAGAZINE, RailStandard.NONE, Set.of(CALIBER_9X19), 10_000, 10_000, 10_000, 10_000, 15));
-        putPart(parts, new PartSpec(PART_MAG_K54_9_30, "MI-ARSENAL K54-9 30-Round Magazine", TechTier.R2, AttachmentSlot.MAGAZINE, RailStandard.NONE, Set.of(CALIBER_9X19), 10_000, 10_000, 10_000, 10_000, 30));
-        putPart(parts, new PartSpec(PART_MAG_AKM_30, "MI-ARSENAL AKM 30-Round Magazine", TechTier.R2, AttachmentSlot.MAGAZINE, RailStandard.NONE, Set.of(CALIBER_762X39), 10_000, 10_000, 10_000, 10_000, 30));
-        putPart(parts, new PartSpec(PART_MAG_M17_17, "MI-ARSENAL M17 17-Round Magazine", TechTier.R3, AttachmentSlot.MAGAZINE, RailStandard.NONE, Set.of(CALIBER_9X19), 10_000, 10_000, 10_000, 10_000, 17));
-        putPart(parts, new PartSpec(PART_MAG_M4A1_30, "MI-ARSENAL M4A1 30-Round Magazine", TechTier.R3, AttachmentSlot.MAGAZINE, RailStandard.NONE, Set.of(CALIBER_556X45), 10_000, 10_000, 10_000, 10_000, 30));
-        putPart(parts, new PartSpec(PART_MAG_M110_20, "MI-ARSENAL M110 20-Round Magazine", TechTier.R3, AttachmentSlot.MAGAZINE, RailStandard.NONE, Set.of(CALIBER_762X51), 10_000, 10_000, 10_000, 10_000, 20));
-        putPart(parts, new PartSpec(PART_MAG_M240B_100, "MI-ARSENAL M240B 100-Round Belt Box", TechTier.R3, AttachmentSlot.MAGAZINE, RailStandard.NONE, Set.of(CALIBER_762X51), 10_000, 10_000, 10_000, 10_000, 100));
-        putPart(parts, new PartSpec(PART_MAG_M107_10, "MI-ARSENAL M107 10-Round Magazine", TechTier.R4, AttachmentSlot.MAGAZINE, RailStandard.NONE, Set.of(CALIBER_127X99), 10_000, 10_000, 10_000, 10_000, 10));
-        BUILTIN_PARTS = Collections.unmodifiableMap(parts);
+        Map<ResourceLocation, ServicePartSpec> sp = new LinkedHashMap<>();
+        // Barrels
+        putService(sp, "barrel_revolver_r1", ServicePartSlot.BARREL, TechTier.R1, 10_400, 9_850, 10_000, 10_000, 10_000, 10_500, 10_000, 10_000, 11_000);
+        putService(sp, "barrel_shotgun_r1", ServicePartSlot.BARREL, TechTier.R1, 10_200, 9_900, 10_000, 10_000, 10_000, 10_400, 10_000, 10_000, 10_500);
+        putService(sp, "barrel_rifle_r1", ServicePartSlot.BARREL, TechTier.R1, 10_500, 9_850, 10_000, 10_000, 10_000, 10_500, 10_000, 10_000, 11_000);
+        putService(sp, "barrel_pistol_std", ServicePartSlot.BARREL, TechTier.R2, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000);
+        putService(sp, "barrel_rifle_std", ServicePartSlot.BARREL, TechTier.R2, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000);
+        putService(sp, "barrel_pistol_match", ServicePartSlot.BARREL, TechTier.R3, 8_600, 10_200, 9_800, 10_000, 9_500, 9_200, 9_500, 9_500, 8_500);
+        putService(sp, "barrel_rifle_match", ServicePartSlot.BARREL, TechTier.R3, 8_500, 10_200, 9_800, 10_000, 9_500, 9_200, 9_500, 9_500, 8_500);
+        putService(sp, "barrel_heavy_match", ServicePartSlot.BARREL, TechTier.R4, 8_200, 10_250, 9_600, 10_200, 9_500, 9_000, 9_200, 9_200, 8_000);
+        putService(sp, "barrel_magnum_match", ServicePartSlot.BARREL, TechTier.R4, 8_000, 10_250, 9_600, 10_200, 9_500, 9_000, 9_200, 9_200, 8_000);
+        // Bolt Carrier Groups
+        putService(sp, "bolt_carrier_group", ServicePartSlot.BOLT_CARRIER, TechTier.R2, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000);
+        putService(sp, "bolt_carrier_match", ServicePartSlot.BOLT_CARRIER, TechTier.R3, 9_700, 10_050, 9_500, 9_800, 9_200, 7_500, 7_500, 8_000, 8_000);
+        // Trigger Groups
+        putService(sp, "trigger_assembly", ServicePartSlot.TRIGGER_GROUP, TechTier.R1, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000);
+        putService(sp, "trigger_match", ServicePartSlot.TRIGGER_GROUP, TechTier.R3, 9_100, 10_000, 9_800, 9_600, 6_500, 10_000, 10_000, 10_000, 9_000);
+        // Recoil Springs
+        putService(sp, "recoil_spring_std", ServicePartSlot.RECOIL_SPRING, TechTier.R1, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000);
+        putService(sp, "recoil_spring_heavy", ServicePartSlot.RECOIL_SPRING, TechTier.R2, 9_800, 10_000, 8_800, 10_400, 10_000, 9_000, 9_000, 7_500, 8_500);
+        putService(sp, "recoil_spring_light", ServicePartSlot.RECOIL_SPRING, TechTier.R3, 9_700, 10_000, 10_400, 9_000, 10_000, 10_800, 9_200, 11_000, 11_200);
+        BUILTIN_SERVICE_PARTS = Collections.unmodifiableMap(sp);
 
         Map<ResourceLocation, ArmorPlateSpec> plates = new LinkedHashMap<>();
         putPlate(plates, new ArmorPlateSpec(PLATE_NIJ_IIA, "MI-ARSENAL NIJ IIA Plate", TechTier.R2, NijLevel.IIA, MigConstants.RHA_NIJ_IIA_UM, MigConstants.BP_ONE, 1_200_000L));
@@ -444,6 +351,76 @@ public final class MigCanonicalCatalog {
         return new ArrayList<>(merged.values());
     }
 
+    public static Optional<ServicePartSpec> findServicePart(ResourceLocation id) {
+        Objects.requireNonNull(id, "id");
+        return Optional.ofNullable(BUILTIN_SERVICE_PARTS.get(id));
+    }
+
+    public static Map<ResourceLocation, ServicePartSpec> allServiceParts() {
+        return BUILTIN_SERVICE_PARTS;
+    }
+
+    public static boolean isServicePartCompatible(WeaponSpec weapon, ServicePartSlot slot, ResourceLocation partId) {
+        Objects.requireNonNull(weapon, "weapon");
+        Objects.requireNonNull(slot, "slot");
+        Objects.requireNonNull(partId, "partId");
+        ServicePartSpec spec = BUILTIN_SERVICE_PARTS.get(partId);
+        if (spec == null || spec.slot() != slot) {
+            return false;
+        }
+        if (slot != ServicePartSlot.BARREL) {
+            return true;
+        }
+        String p = partId.getPath();
+        if (weapon.caliberId().equals(CALIBER_127X99)) {
+            return p.equals("barrel_heavy_match");
+        }
+        if (weapon.caliberId().equals(CALIBER_338LM)) {
+            return p.equals("barrel_magnum_match");
+        }
+        if (weapon.caliberId().equals(CALIBER_357)) {
+            return p.equals("barrel_revolver_r1") || p.equals("barrel_pistol_std") || p.equals("barrel_pistol_match");
+        }
+        if (weapon.caliberId().equals(CALIBER_12GA)) {
+            return p.equals("barrel_shotgun_r1");
+        }
+        if (weapon.caliberId().equals(CALIBER_9X19) || weapon.caliberId().equals(CALIBER_45ACP) || weapon.caliberId().equals(CALIBER_57X28)) {
+            if (weapon.tier() == TechTier.R3) {
+                return p.equals("barrel_pistol_match");
+            }
+            if (weapon.tier() == TechTier.R1) {
+                return p.equals("barrel_revolver_r1") || p.equals("barrel_shotgun_r1") || p.equals("barrel_pistol_std") || p.equals("barrel_pistol_match");
+            }
+            return p.equals("barrel_pistol_std") || p.equals("barrel_pistol_match");
+        }
+        if (weapon.tier() == TechTier.R1) {
+            return p.equals("barrel_rifle_r1") || p.equals("barrel_rifle_std") || p.equals("barrel_rifle_match");
+        }
+        if (weapon.tier() == TechTier.R3) {
+            return p.equals("barrel_rifle_match");
+        }
+        return p.equals("barrel_rifle_std") || p.equals("barrel_rifle_match");
+    }
+
+    /**
+     * Returns the weapon's effective rail standards including any rail provided by an installed {@link AttachmentSlot#RAIL_ADAPTER}.
+     */
+    public static Set<RailStandard> effectiveRailStandards(WeaponSpec weapon, @Nullable AttachmentsData attachments) {
+        EnumSet<RailStandard> rails = EnumSet.noneOf(RailStandard.class);
+        rails.addAll(weapon.railStandards());
+        if (attachments != null) {
+            ResourceLocation adapterId = attachments.get(AttachmentSlot.RAIL_ADAPTER);
+            if (adapterId != null) {
+                findPart(adapterId).ifPresent(part -> {
+                    if (part.providesRail() != RailStandard.NONE) {
+                        rails.add(part.providesRail());
+                    }
+                });
+            }
+        }
+        return rails;
+    }
+
     /**
      * Validates mounting {@code part} onto {@code weapon} in {@code slot}, checking slot support,
      * rail standard compatibility, and caliber compatibility.
@@ -452,6 +429,18 @@ public final class MigCanonicalCatalog {
             WeaponSpec weapon,
             AttachmentSlot slot,
             PartSpec part
+    ) {
+        return validateAttachment(weapon, slot, part, null);
+    }
+
+    /**
+     * Validates mounting {@code part} onto {@code weapon} in {@code slot}, honoring installed rail adapters.
+     */
+    public static AttachmentValidationResult validateAttachment(
+            WeaponSpec weapon,
+            AttachmentSlot slot,
+            PartSpec part,
+            @Nullable AttachmentsData currentAttachments
     ) {
         Objects.requireNonNull(weapon, "weapon");
         Objects.requireNonNull(slot, "slot");
@@ -463,7 +452,8 @@ public final class MigCanonicalCatalog {
         if (part.slot() != slot) {
             return new AttachmentValidationResult(false, AttachmentCompatibility.SLOT_MISMATCH);
         }
-        if (part.railStandard() != RailStandard.NONE && !weapon.railStandards().contains(part.railStandard())) {
+        Set<RailStandard> hostRails = effectiveRailStandards(weapon, currentAttachments);
+        if (part.railStandard() != RailStandard.NONE && !hostRails.contains(part.railStandard())) {
             return new AttachmentValidationResult(false, AttachmentCompatibility.RAIL_INCOMPATIBLE);
         }
         if (!part.compatibleCalibers().isEmpty() && !part.compatibleCalibers().contains(weapon.caliberId())) {
@@ -476,20 +466,32 @@ public final class MigCanonicalCatalog {
      * Validates mounting an optic onto a firearm.
      */
     public static AttachmentValidationResult validateOptic(WeaponSpec weapon, OpticSpec optic) {
+        return validateOptic(weapon, optic, null);
+    }
+
+    /**
+     * Validates mounting an optic onto a firearm, honoring installed rail adapters.
+     */
+    public static AttachmentValidationResult validateOptic(
+            WeaponSpec weapon,
+            OpticSpec optic,
+            @Nullable AttachmentsData currentAttachments
+    ) {
         Objects.requireNonNull(weapon, "weapon");
         Objects.requireNonNull(optic, "optic");
         if (!weapon.slots().contains(AttachmentSlot.OPTIC)) {
             return new AttachmentValidationResult(false, AttachmentCompatibility.SLOT_UNSUPPORTED);
         }
-        if (optic.railStandard() != RailStandard.NONE && !weapon.railStandards().contains(optic.railStandard())) {
+        Set<RailStandard> hostRails = effectiveRailStandards(weapon, currentAttachments);
+        if (optic.railStandard() != RailStandard.NONE && !hostRails.contains(optic.railStandard())) {
             return new AttachmentValidationResult(false, AttachmentCompatibility.RAIL_INCOMPATIBLE);
         }
         return AttachmentValidationResult.OK;
     }
 
     /**
-     * Aggregates dispersion, recoil, velocity, and sound modifiers (in basis points, {@code 10_000 = 1.0x})
-     * across all attached parts on a firearm.
+     * Aggregates dispersion, recoil, velocity, sound, ADS speed, sway, and heat modifiers
+     * across all attached parts, including mild wear/workmanship degradation on worn attachments.
      */
     public static AttachmentModifiers aggregateModifiers(@Nullable AttachmentsData attachments) {
         if (attachments == null || attachments.attachedParts().isEmpty()) {
@@ -499,74 +501,146 @@ public final class MigCanonicalCatalog {
         int recoilBp = MigConstants.BP_ONE;
         int velBp = MigConstants.BP_ONE;
         int soundBp = MigConstants.BP_ONE;
-        for (ResourceLocation partId : attachments.attachedParts().values()) {
-            PartSpec part = findPart(partId).orElse(null);
+        int adsBp = MigConstants.BP_ONE;
+        int swayBp = MigConstants.BP_ONE;
+        int heatBp = MigConstants.BP_ONE;
+        for (Map.Entry<AttachmentSlot, ResourceLocation> entry : attachments.attachedParts().entrySet()) {
+            PartSpec part = findPart(entry.getValue()).orElse(null);
             if (part != null) {
-                dispBp = (int) (((long) dispBp * part.dispersionModBp()) / MigConstants.BP_ONE);
+                AttachmentsData.PartMeta meta = attachments.meta(entry.getKey());
+                int wearPenalty = meta.wearBp() / 10; // up to +10% degradation at 100% wear
+                int workPenalty = (MigConstants.MAX_WORKMANSHIP - meta.workmanship()) * 150;
+                int pDisp = part.dispersionModBp() < MigConstants.BP_ONE
+                        ? Math.min(MigConstants.BP_ONE + 500, part.dispersionModBp() + wearPenalty / 2 + workPenalty / 2)
+                        : part.dispersionModBp();
+                int pSnd = part.soundModBp() < MigConstants.BP_ONE
+                        ? Math.min(MigConstants.BP_ONE, part.soundModBp() + wearPenalty)
+                        : part.soundModBp();
+                dispBp = (int) (((long) dispBp * pDisp) / MigConstants.BP_ONE);
                 recoilBp = (int) (((long) recoilBp * part.recoilModBp()) / MigConstants.BP_ONE);
                 velBp = (int) (((long) velBp * part.velocityModBp()) / MigConstants.BP_ONE);
-                soundBp = (int) (((long) soundBp * part.soundModBp()) / MigConstants.BP_ONE);
+                soundBp = (int) (((long) soundBp * pSnd) / MigConstants.BP_ONE);
+                adsBp = (int) (((long) adsBp * part.adsSpeedModBp()) / MigConstants.BP_ONE);
+                swayBp = (int) (((long) swayBp * part.swayModBp()) / MigConstants.BP_ONE);
+                heatBp = (int) (((long) heatBp * part.heatModBp()) / MigConstants.BP_ONE);
             }
         }
-        return new AttachmentModifiers(dispBp, recoilBp, velBp, soundBp);
+        return new AttachmentModifiers(dispBp, recoilBp, velBp, soundBp, adsBp, swayBp, heatBp);
+    }
+
+    /**
+     * Aggregates effective ballistic, ergonomic, reliability, and service-life multipliers from
+     * installed replaceable service parts ({@link ServicePartSlot}), incorporating {@code mi:workmanship},
+     * {@code mi:heat_treatment}, and individual wear.
+     */
+    public static ServicePartEffects aggregateServiceParts(@Nullable ServicePartsData serviceParts) {
+        if (serviceParts == null || serviceParts.parts().isEmpty()) {
+            return ServicePartEffects.IDENTITY;
+        }
+        int dispBp = MigConstants.BP_ONE;
+        int velBp = MigConstants.BP_ONE;
+        int recoilBp = MigConstants.BP_ONE;
+        int adsBp = MigConstants.BP_ONE;
+        int misfireBp = MigConstants.BP_ONE;
+        int stovepipeBp = MigConstants.BP_ONE;
+        int ftfBp = MigConstants.BP_ONE;
+        int doubleFeedBp = MigConstants.BP_ONE;
+        int barrelLife = MigConstants.BP_ONE;
+        int boltLife = MigConstants.BP_ONE;
+        int triggerLife = MigConstants.BP_ONE;
+        int springLife = MigConstants.BP_ONE;
+
+        for (Map.Entry<ServicePartSlot, InstalledServicePart> entry : serviceParts.parts().entrySet()) {
+            ServicePartSlot slot = entry.getKey();
+            InstalledServicePart inst = entry.getValue();
+            ServicePartSpec spec = BUILTIN_SERVICE_PARTS.get(inst.partId());
+            if (spec == null) {
+                continue;
+            }
+            int wear = inst.wearBp();
+            int deficit = MigConstants.MAX_WORKMANSHIP - inst.workmanship();
+            int lifeFactor = MigMaterialSheet.lifeFactorBp(inst.workmanship(), inst.heatTreatment());
+            int effectiveLife = (int) (((long) lifeFactor * MigConstants.BP_ONE) / Math.max(2_500, spec.wearRateModBp()));
+
+            int pDisp = spec.dispersionModBp() + (deficit * 180) + (slot == ServicePartSlot.BARREL ? (wear * 3_500) / MigConstants.BP_ONE : 0);
+            int pVel = spec.velocityModBp() - (slot == ServicePartSlot.BARREL ? (wear * 600) / MigConstants.BP_ONE : 0);
+            int pRec = spec.recoilModBp() + (slot == ServicePartSlot.RECOIL_SPRING ? (wear * 1_800) / MigConstants.BP_ONE : 0);
+            int pMisfire = spec.misfireModBp() + (slot == ServicePartSlot.TRIGGER_GROUP ? (wear * 8_000) / MigConstants.BP_ONE + deficit * 400 : 0);
+            int pStove = spec.stovepipeModBp() + (slot == ServicePartSlot.BOLT_CARRIER ? (wear * 8_000) / MigConstants.BP_ONE + deficit * 350 : 0)
+                    + (slot == ServicePartSlot.RECOIL_SPRING ? (wear * 4_000) / MigConstants.BP_ONE : 0);
+            int pFtf = spec.ftfModBp() + (slot == ServicePartSlot.BOLT_CARRIER ? (wear * 6_500) / MigConstants.BP_ONE + deficit * 300 : 0);
+            int pDbl = spec.doubleFeedModBp() + (slot == ServicePartSlot.RECOIL_SPRING ? (wear * 6_000) / MigConstants.BP_ONE + deficit * 300 : 0);
+
+            dispBp = mulBp(dispBp, Math.max(5_000, pDisp));
+            velBp = mulBp(velBp, Math.max(8_000, pVel));
+            recoilBp = mulBp(recoilBp, Math.max(5_000, pRec));
+            adsBp = mulBp(adsBp, spec.adsSpeedModBp());
+            misfireBp = mulBp(misfireBp, Math.max(3_000, pMisfire));
+            stovepipeBp = mulBp(stovepipeBp, Math.max(3_000, pStove));
+            ftfBp = mulBp(ftfBp, Math.max(3_000, pFtf));
+            doubleFeedBp = mulBp(doubleFeedBp, Math.max(3_000, pDbl));
+
+            switch (slot) {
+                case BARREL -> barrelLife = effectiveLife;
+                case BOLT_CARRIER -> boltLife = effectiveLife;
+                case TRIGGER_GROUP -> triggerLife = effectiveLife;
+                case RECOIL_SPRING -> springLife = effectiveLife;
+            }
+        }
+        return new ServicePartEffects(
+                dispBp, velBp, recoilBp, adsBp,
+                misfireBp, stovepipeBp, ftfBp, doubleFeedBp,
+                Math.max(2_500, barrelLife), Math.max(2_500, boltLife),
+                Math.max(2_500, triggerLife), Math.max(2_500, springLife)
+        );
+    }
+
+    private static int mulBp(int a, int b) {
+        return (int) (((long) a * b) / MigConstants.BP_ONE);
     }
 
     public record AttachmentModifiers(
             int dispersionModBp,
             int recoilModBp,
             int velocityModBp,
-            int soundModBp
+            int soundModBp,
+            int adsSpeedModBp,
+            int swayModBp,
+            int heatModBp
     ) {
         public static final AttachmentModifiers IDENTITY = new AttachmentModifiers(
-                MigConstants.BP_ONE, MigConstants.BP_ONE, MigConstants.BP_ONE, MigConstants.BP_ONE
+                MigConstants.BP_ONE, MigConstants.BP_ONE, MigConstants.BP_ONE, MigConstants.BP_ONE,
+                MigConstants.BP_ONE, MigConstants.BP_ONE, MigConstants.BP_ONE
         );
+
+        /** Backwards-compatible 4-arg constructor. */
+        public AttachmentModifiers(int dispersionModBp, int recoilModBp, int velocityModBp, int soundModBp) {
+            this(dispersionModBp, recoilModBp, velocityModBp, soundModBp,
+                    MigConstants.BP_ONE, MigConstants.BP_ONE, MigConstants.BP_ONE);
+        }
     }
 
     private static ResourceLocation mig(String path) {
         return ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, path);
     }
 
-    private static void putCal(Map<ResourceLocation, CaliberSpec> map, ResourceLocation id, String name, int boreUm) {
-        map.put(id, new CaliberSpec(id, name, boreUm));
-    }
-
-    private static void putAmmo(
-            Map<ResourceLocation, AmmoSpec> map,
-            ResourceLocation id,
+    private static void putService(
+            Map<ResourceLocation, ServicePartSpec> map,
+            String path,
+            ServicePartSlot slot,
             TechTier tier,
-            ResourceLocation caliberId,
-            long projMassMg,
-            long propMassMg,
-            int refBarrelMm,
-            int refVelocityMmS,
-            long chamberPressurePa,
-            int bcMilli,
-            int rhaRefUm,
-            int pellets,
-            int expansionBp,
-            int wearBp,
-            int foulingBp,
-            int fragThresholdMmS,
-            boolean tracer,
-            boolean blackPowder
+            int dispBp,
+            int velBp,
+            int recBp,
+            int adsBp,
+            int misfireBp,
+            int stovepipeBp,
+            int ftfBp,
+            int doubleFeedBp,
+            int wearRateBp
     ) {
-        map.put(id, new AmmoSpec(
-                id, tier, caliberId, projMassMg, propMassMg, refBarrelMm, refVelocityMmS,
-                chamberPressurePa, bcMilli, rhaRefUm, pellets, expansionBp, wearBp, foulingBp,
-                fragThresholdMmS, tracer, blackPowder
-        ));
-    }
-
-    private static void putWeapon(Map<ResourceLocation, WeaponSpec> map, WeaponSpec spec) {
-        map.put(spec.id(), spec);
-    }
-
-    private static void putOptic(Map<ResourceLocation, OpticSpec> map, OpticSpec spec) {
-        map.put(spec.id(), spec);
-    }
-
-    private static void putPart(Map<ResourceLocation, PartSpec> map, PartSpec spec) {
-        map.put(spec.id(), spec);
+        ResourceLocation id = mig(path);
+        map.put(id, new ServicePartSpec(id, slot, tier, dispBp, velBp, recBp, adsBp, misfireBp, stovepipeBp, ftfBp, doubleFeedBp, wearRateBp));
     }
 
     private static void putPlate(Map<ResourceLocation, ArmorPlateSpec> map, ArmorPlateSpec spec) {

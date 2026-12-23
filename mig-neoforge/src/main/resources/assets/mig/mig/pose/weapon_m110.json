@@ -157,7 +157,7 @@
       ]
     },
     "ads": {
-      "duration_ms": 180,
+      "duration_ms": 500,
       "loop": false,
       "interpolation": "cubic",
       "keyframes": [
@@ -177,7 +177,7 @@
           }
         },
         {
-          "t_ms": 180,
+          "t_ms": 500,
           "receiver": {
             "pos": [
               0.0,
@@ -194,7 +194,7 @@
       ]
     },
     "fire": {
-      "duration_ms": 120,
+      "duration_ms": 200,
       "loop": false,
       "interpolation": "linear",
       "keyframes": [
@@ -221,15 +221,15 @@
           }
         },
         {
-          "t_ms": 35,
+          "t_ms": 66,
           "receiver": {
             "pos": [
               0.0,
               0.012,
-              0.038
+              0.035
             ],
             "rot": [
-              3.2,
+              3.5,
               0.0,
               0.0
             ]
@@ -244,7 +244,7 @@
           "cue": "eject_brass"
         },
         {
-          "t_ms": 120,
+          "t_ms": 200,
           "receiver": {
             "pos": [
               0.0,
@@ -268,7 +268,7 @@
       ]
     },
     "reload_tac": {
-      "duration_ms": 1600,
+      "duration_ms": 1100,
       "loop": false,
       "interpolation": "cubic",
       "keyframes": [
@@ -283,7 +283,7 @@
           }
         },
         {
-          "t_ms": 450,
+          "t_ms": 308,
           "magazine": {
             "pos": [
               0.0,
@@ -294,7 +294,7 @@
           "cue": "sound:mig:weapon.mag_out"
         },
         {
-          "t_ms": 1150,
+          "t_ms": 792,
           "magazine": {
             "pos": [
               0.0,
@@ -304,7 +304,7 @@
           }
         },
         {
-          "t_ms": 1500,
+          "t_ms": 1034,
           "magazine": {
             "pos": [
               0.0,
@@ -315,7 +315,7 @@
           "cue": "sound:mig:weapon.mag_in"
         },
         {
-          "t_ms": 1600,
+          "t_ms": 1100,
           "magazine": {
             "pos": [
               0.0,
@@ -327,7 +327,7 @@
       ]
     },
     "reload_dry": {
-      "duration_ms": 2100,
+      "duration_ms": 1500,
       "loop": false,
       "interpolation": "cubic",
       "keyframes": [
@@ -349,7 +349,7 @@
           }
         },
         {
-          "t_ms": 400,
+          "t_ms": 300,
           "magazine": {
             "pos": [
               0.0,
@@ -360,7 +360,7 @@
           "cue": "sound:mig:weapon.mag_out"
         },
         {
-          "t_ms": 1350,
+          "t_ms": 960,
           "magazine": {
             "pos": [
               0.0,
@@ -371,7 +371,7 @@
           "cue": "sound:mig:weapon.mag_in"
         },
         {
-          "t_ms": 1750,
+          "t_ms": 1260,
           "bolt": {
             "pos": [
               0.0,
@@ -388,7 +388,7 @@
           }
         },
         {
-          "t_ms": 2100,
+          "t_ms": 1500,
           "bolt": {
             "pos": [
               0.0,

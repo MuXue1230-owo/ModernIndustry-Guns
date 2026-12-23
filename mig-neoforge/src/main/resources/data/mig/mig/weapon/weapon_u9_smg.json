@@ -1,0 +1,52 @@
+{
+  "id": "mig:weapon_u9_smg",
+  "display_name": "MI-ARSENAL U9-SMG",
+  "tier": "r2",
+  "caliber": "mig:caliber_9x19",
+  "barrel_mm": 260,
+  "feed_action": "box_mag_open_bolt",
+  "open_bolt": true,
+  "fire_modes": [
+    "semi",
+    "auto"
+  ],
+  "rpm": 600,
+  "rail_standards": [
+    "slot_rail"
+  ],
+  "capacity": 32,
+  "base_faults_per_10k": {
+    "failure_to_feed": 7,
+    "stovepipe": 6
+  },
+  "slots": [
+    "optic",
+    "muzzle",
+    "underbarrel",
+    "magazine",
+    "stock",
+    "rail_adapter"
+  ],
+  "base_dispersion_001_mrad": 96,
+  "thermal_mass_j_per_k": 460,
+  "handling": {
+    "mass_mg": 3500000,
+    "recoil_pitch_001_mrad": 275,
+    "recoil_yaw_001_mrad": 145,
+    "recoil_bias_bp": 500,
+    "recoil_kick_z_mm": 21,
+    "first_shot_recoil_bp": 11600,
+    "recovery_omega_x10": 195,
+    "ads_time_ticks": 5,
+    "tac_reload_ticks": 20,
+    "dry_reload_ticks": 24,
+    "chamber_ticks": 6,
+    "heat_dissipation_bp": 11200,
+    "fouling_sensitivity_bp": 4600,
+    "base_sound_mod_bp": 10000,
+    "burst_count": 0,
+    "burst_rpm": 0,
+    "ergonomic_sway_bp": 7600,
+    "temperament_tag": "telescoping_steady"
+  }
+}

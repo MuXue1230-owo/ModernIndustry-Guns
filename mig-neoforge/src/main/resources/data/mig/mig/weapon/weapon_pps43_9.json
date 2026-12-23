@@ -1,0 +1,46 @@
+{
+  "id": "mig:weapon_pps43_9",
+  "display_name": "MI-ARSENAL PPS-43/9",
+  "tier": "r2",
+  "caliber": "mig:caliber_9x19",
+  "barrel_mm": 255,
+  "feed_action": "box_mag_open_bolt",
+  "open_bolt": true,
+  "fire_modes": [
+    "auto"
+  ],
+  "rpm": 650,
+  "rail_standards": [],
+  "capacity": 35,
+  "base_faults_per_10k": {
+    "failure_to_feed": 9,
+    "stovepipe": 7
+  },
+  "slots": [
+    "muzzle",
+    "magazine",
+    "rail_adapter"
+  ],
+  "base_dispersion_001_mrad": 112,
+  "thermal_mass_j_per_k": 420,
+  "handling": {
+    "mass_mg": 3040000,
+    "recoil_pitch_001_mrad": 320,
+    "recoil_yaw_001_mrad": 210,
+    "recoil_bias_bp": 1300,
+    "recoil_kick_z_mm": 24,
+    "first_shot_recoil_bp": 11800,
+    "recovery_omega_x10": 185,
+    "ads_time_ticks": 5,
+    "tac_reload_ticks": 21,
+    "dry_reload_ticks": 25,
+    "chamber_ticks": 6,
+    "heat_dissipation_bp": 11400,
+    "fouling_sensitivity_bp": 4200,
+    "base_sound_mod_bp": 10000,
+    "burst_count": 0,
+    "burst_rpm": 0,
+    "ergonomic_sway_bp": 8000,
+    "temperament_tag": "stamped_buzz"
+  }
+}

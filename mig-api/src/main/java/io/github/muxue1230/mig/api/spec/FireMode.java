@@ -5,7 +5,8 @@ public enum FireMode {
     SEMI("semi"),
     AUTO("auto"),
     PUMP("pump"),
-    BOLT("bolt");
+    BOLT("bolt"),
+    BURST("burst");
 
     private final String id;
 

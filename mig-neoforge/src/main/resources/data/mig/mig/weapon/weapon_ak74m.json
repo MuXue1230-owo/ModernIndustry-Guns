@@ -1,0 +1,54 @@
+{
+  "id": "mig:weapon_ak74m",
+  "display_name": "MI-ARSENAL AK-74M",
+  "tier": "r2",
+  "caliber": "mig:caliber_545x39",
+  "barrel_mm": 415,
+  "feed_action": "box_mag_long_stroke",
+  "open_bolt": false,
+  "fire_modes": [
+    "semi",
+    "auto"
+  ],
+  "rpm": 650,
+  "rail_standards": [
+    "dovetail",
+    "slot_rail"
+  ],
+  "capacity": 30,
+  "base_faults_per_10k": {
+    "stovepipe": 5,
+    "failure_to_feed": 5,
+    "double_feed": 4
+  },
+  "slots": [
+    "optic",
+    "muzzle",
+    "underbarrel",
+    "magazine",
+    "stock",
+    "rail_adapter"
+  ],
+  "base_dispersion_001_mrad": 52,
+  "thermal_mass_j_per_k": 505,
+  "handling": {
+    "mass_mg": 3400000,
+    "recoil_pitch_001_mrad": 390,
+    "recoil_yaw_001_mrad": 145,
+    "recoil_bias_bp": 2200,
+    "recoil_kick_z_mm": 31,
+    "first_shot_recoil_bp": 10800,
+    "recovery_omega_x10": 192,
+    "ads_time_ticks": 7,
+    "tac_reload_ticks": 21,
+    "dry_reload_ticks": 29,
+    "chamber_ticks": 7,
+    "heat_dissipation_bp": 10400,
+    "fouling_sensitivity_bp": 4600,
+    "base_sound_mod_bp": 10000,
+    "burst_count": 0,
+    "burst_rpm": 0,
+    "ergonomic_sway_bp": 8600,
+    "temperament_tag": "ak74_flat"
+  }
+}

@@ -3,8 +3,10 @@ package io.github.muxue1230.mig.weapon;
 import io.github.muxue1230.mig.api.MigConstants;
 import io.github.muxue1230.mig.api.component.AttachmentsData;
 import io.github.muxue1230.mig.api.component.HiddenFaultData;
+import io.github.muxue1230.mig.api.component.InstalledServicePart;
 import io.github.muxue1230.mig.api.component.MagazineStateData;
 import io.github.muxue1230.mig.api.component.OpticStateData;
+import io.github.muxue1230.mig.api.component.ServicePartsData;
 import io.github.muxue1230.mig.api.component.WeaponStateData;
 import io.github.muxue1230.mig.api.network.C2SClearStepPacket;
 import io.github.muxue1230.mig.api.network.C2SFireModePacket;
@@ -44,10 +46,10 @@ import static org.junit.jupiter.api.Assertions.*;
 class WeaponFsmAndFaultTest {
     @Test
     void canonicalCatalogHasAllSpecsAndValidatesRails() {
-        assertEquals(7, MigCanonicalCatalog.allCalibers().size());
-        assertEquals(27, MigCanonicalCatalog.allAmmos().size());
-        assertEquals(11, MigCanonicalCatalog.allWeapons().size());
-        assertEquals(6, MigCanonicalCatalog.allOptics().size());
+        assertEquals(13, MigCanonicalCatalog.allCalibers().size());
+        assertEquals(43, MigCanonicalCatalog.allAmmos().size());
+        assertEquals(60, MigCanonicalCatalog.allWeapons().size());
+        assertEquals(10, MigCanonicalCatalog.allOptics().size());
         assertEquals(4, MigCanonicalCatalog.allArmorPlates().size());
         assertFalse(MigCanonicalCatalog.allBlockBallistics().isEmpty());
 
@@ -480,7 +482,7 @@ class WeaponFsmAndFaultTest {
                 "optic_m68_cco", "optic_su231", "optic_prism_4x32",
                 "optic_lpvo_1_8x24", "optic_sniper_10x42", "optic_pas13"
         );
-        assertEquals(25, MigCanonicalCatalog.allParts().size());
+        assertEquals(72, MigCanonicalCatalog.allParts().size());
         for (String path : expectedPartPaths) {
             ResourceLocation id = ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, path);
             assertTrue(MigCanonicalCatalog.findPart(id).isPresent(), "Missing canonical part: " + id);
@@ -676,5 +678,109 @@ class WeaponFsmAndFaultTest {
         int unbracedRecoil = WeaponFireCoordinator.computeEffectiveRecoilBp(mods, false);
         int bracedRecoil = WeaponFireCoordinator.computeEffectiveRecoilBp(mods, true);
         assertTrue(bracedRecoil < unbracedRecoil, "proneOrBrace must reduce effective recoil");
+    }
+
+    @Test
+    void burstHyperBurstIntegralSuppressionAdaptersAndServicePartScalingWork() {
+        // 1. Distinct handling & temperament profiles across >= 50 firearms
+        assertTrue(MigCanonicalCatalog.allWeapons().size() >= 50);
+        Set<String> temperaments = new java.util.HashSet<>();
+        for (WeaponSpec w : MigCanonicalCatalog.allWeapons().values()) {
+            assertTrue(w.handling().massMg() > 0, "Zero mass on " + w.id());
+            assertTrue(w.handling().adsTimeTicks() >= 2, "Invalid ADS ticks on " + w.id());
+            temperaments.add(w.handling().temperamentTag());
+        }
+        assertTrue(temperaments.size() >= 50, "Expected >= 50 distinct temperament tags");
+
+        // 2. M16A4 3-round burst queues 2 follow-ups and stops after round 3
+        WeaponSpec m16 = MigCanonicalCatalog.requireWeapon(ResourceLocation.fromNamespaceAndPath("mig", "weapon_m16a4"));
+        WeaponStateData m16Ready = new WeaponStateData(
+                WeaponFsmState.READY, FireMode.BURST, MigCanonicalCatalog.AMMO_556_M855,
+                MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE
+        );
+        MagazineStateData m16Mag = MagazineOps.createFilled(m16.caliberId(), 30, MigCanonicalCatalog.AMMO_556_M855, 5);
+        WeaponFireCoordinator.FireResolution f1 = WeaponFireCoordinator.resolveFire(
+                1, 0, m16, m16Ready, HiddenFaultData.NONE, m16Mag, OpticStateData.DEFAULT,
+                AttachmentsData.EMPTY, ServicePartsData.EMPTY, new C2SFirePacket(1, 0, 0, 0, false),
+                0, 1_620_000L, 0, 2_000_000L, MigConstants.AMBIENT_TEMP_01K, 8, 1L, 9_999, 1L, false
+        );
+        assertTrue(f1.shotFired());
+        assertEquals(2, f1.fsmResult().state().burstRemaining());
+        int shots = 1;
+        WeaponStateData st = f1.fsmResult().state();
+        MagazineStateData mg = f1.fsmResult().magazine();
+        for (int t = 2; t <= 12; t++) {
+            WeaponFireCoordinator.TickResolution tr = WeaponFireCoordinator.tickWeapon(
+                    1, 0, m16, st, HiddenFaultData.NONE, mg, OpticStateData.DEFAULT,
+                    AttachmentsData.EMPTY, ServicePartsData.EMPTY,
+                    0, 1_620_000L, 0, 0, 0, MigConstants.AMBIENT_TEMP_01K, 8, t, 9_999, false, false
+            );
+            st = tr.fsmResult().state();
+            mg = tr.fsmResult().magazine();
+            if (tr.burstShotFired()) shots++;
+        }
+        assertEquals(3, shots, "M16A4 BURST must fire exactly 3 rounds per trigger pull");
+        assertEquals(0, st.burstRemaining());
+
+        // 3. AN-94 2-round 1800 RPM hyper-burst fires follow-up round on tick+1
+        WeaponSpec an94 = MigCanonicalCatalog.requireWeapon(ResourceLocation.fromNamespaceAndPath("mig", "weapon_an94_hb"));
+        ResourceLocation ammo545 = ResourceLocation.fromNamespaceAndPath("mig", "ammo_545x39_ps");
+        WeaponStateData anReady = new WeaponStateData(
+                WeaponFsmState.READY, FireMode.BURST, ammo545,
+                MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE
+        );
+        MagazineStateData anMag = MagazineOps.createFilled(an94.caliberId(), 30, ammo545, 5);
+        WeaponFireCoordinator.FireResolution a1 = WeaponFireCoordinator.resolveFire(
+                1, 0, an94, anReady, HiddenFaultData.NONE, anMag, OpticStateData.DEFAULT,
+                AttachmentsData.EMPTY, ServicePartsData.EMPTY, new C2SFirePacket(1, 0, 0, 0, false),
+                0, 1_620_000L, 0, 2_000_000L, MigConstants.AMBIENT_TEMP_01K, 8, 10L, 9_999, 1L, false
+        );
+        assertEquals(1, a1.fsmResult().state().burstRemaining());
+        WeaponFireCoordinator.TickResolution a2 = WeaponFireCoordinator.tickWeapon(
+                1, 0, an94, a1.fsmResult().state(), HiddenFaultData.NONE, a1.fsmResult().magazine(),
+                OpticStateData.DEFAULT, AttachmentsData.EMPTY, ServicePartsData.EMPTY,
+                0, 1_620_000L, 0, 0, 0, MigConstants.AMBIENT_TEMP_01K, 8, 11L, 9_999, false, false
+        );
+        assertTrue(a2.burstShotFired(), "AN-94 hyper-burst must fire round 2 on tick+1");
+        assertEquals(0, a2.fsmResult().state().burstRemaining());
+        assertTrue(an94.handling().firstShotRecoilBp() < MigConstants.BP_ONE, "AN-94 must have delayed flat first-shot recoil");
+
+        // 4. Integral suppression on VSS-9x39 & AS-9x39
+        WeaponSpec vss = MigCanonicalCatalog.requireWeapon(ResourceLocation.fromNamespaceAndPath("mig", "weapon_vss_9x39"));
+        WeaponSpec asVal = MigCanonicalCatalog.requireWeapon(ResourceLocation.fromNamespaceAndPath("mig", "weapon_as_9x39"));
+        assertTrue(WeaponFireCoordinator.computeEffectiveSoundModBp(vss, MigCanonicalCatalog.AttachmentModifiers.IDENTITY)
+                < WeaponFireCoordinator.SUPPRESSED_SOUND_THRESHOLD_BP);
+        assertTrue(WeaponFireCoordinator.computeEffectiveSoundModBp(asVal, MigCanonicalCatalog.AttachmentModifiers.IDENTITY)
+                < WeaponFireCoordinator.SUPPRESSED_SOUND_THRESHOLD_BP);
+
+        // 5. Rail adapter unlocks 1913 optics on AKM
+        WeaponSpec akm = MigCanonicalCatalog.requireWeapon(MigCanonicalCatalog.WEAPON_AKM);
+        var lpvo = MigCanonicalCatalog.findOptic(MigCanonicalCatalog.OPTIC_LPVO_1_8X24).orElseThrow();
+        assertFalse(MigCanonicalCatalog.validateOptic(akm, lpvo, AttachmentsData.EMPTY).valid());
+        AttachmentsData withAdapter = AttachmentsData.EMPTY.withSlot(
+                AttachmentSlot.RAIL_ADAPTER, ResourceLocation.fromNamespaceAndPath("mig", "part_adapter_dovetail_1913")
+        );
+        assertTrue(MigCanonicalCatalog.validateOptic(akm, lpvo, withAdapter).valid());
+
+        // 6. Service-part effects degrade with wear and improve with match parts
+        ServicePartsData matchParts = ServicePartsData.EMPTY
+                .withPart(io.github.muxue1230.mig.api.spec.ServicePartSlot.BARREL,
+                        new InstalledServicePart(ResourceLocation.fromNamespaceAndPath("mig", "barrel_rifle_match"), 0, 8, 2))
+                .withPart(io.github.muxue1230.mig.api.spec.ServicePartSlot.TRIGGER_GROUP,
+                        new InstalledServicePart(ResourceLocation.fromNamespaceAndPath("mig", "trigger_match"), 0, 8, 1));
+        ServicePartsData wornParts = ServicePartsData.EMPTY
+                .withPart(io.github.muxue1230.mig.api.spec.ServicePartSlot.BARREL,
+                        new InstalledServicePart(ResourceLocation.fromNamespaceAndPath("mig", "barrel_rifle_match"), 9_000, 3, 0))
+                .withPart(io.github.muxue1230.mig.api.spec.ServicePartSlot.TRIGGER_GROUP,
+                        new InstalledServicePart(ResourceLocation.fromNamespaceAndPath("mig", "trigger_match"), 9_000, 3, 0));
+        MigCanonicalCatalog.ServicePartEffects matchEff = MigCanonicalCatalog.aggregateServiceParts(matchParts);
+        MigCanonicalCatalog.ServicePartEffects wornEff = MigCanonicalCatalog.aggregateServiceParts(wornParts);
+        assertTrue(matchEff.dispersionModBp() < wornEff.dispersionModBp());
+        assertTrue(matchEff.velocityModBp() > wornEff.velocityModBp());
+        assertTrue(matchEff.misfireModBp() < wornEff.misfireModBp());
+
+        // 7. Fouling sensitivity differs (AKM long-stroke < M4A1 DI)
+        WeaponSpec m4a1 = MigCanonicalCatalog.requireWeapon(MigCanonicalCatalog.WEAPON_M4A1);
+        assertTrue(akm.handling().foulingSensitivityBp() < m4a1.handling().foulingSensitivityBp());
     }
 }

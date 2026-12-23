@@ -1,0 +1,44 @@
+{
+  "type": "mi:process",
+  "process": "mi:assembly",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "mi:steel_plate"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "mi:synthetic_rubber"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:blaze_powder"
+      },
+      "count": 1
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mig:part_stock_recoil_pad",
+        "count": 1
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 60,
+  "energy": {
+    "medium": "mi:electric",
+    "power": 4000
+  },
+  "operations": [
+    {
+      "operation": "mi:fastening",
+      "duration": 60
+    }
+  ]
+}

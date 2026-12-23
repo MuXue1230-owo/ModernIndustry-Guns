@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "mig:item/part_muzzle_brake_338"
+  }
+}

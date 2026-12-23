@@ -119,14 +119,25 @@ public final class PoseTrackLoader {
     }
 
     public static ResourceLocation archetypeForWeapon(WeaponSpec weapon) {
-        if (weapon.barrelMm() <= 160) {
-            return ResourceLocation.fromNamespaceAndPath("mig", "default_pistol");
-        }
-        if (weapon.feedAction().contains("tube_pump")) {
+        String action = weapon.feedAction();
+        String cal = weapon.caliberId().getPath();
+        if (action.contains("tube_pump") || cal.equals("caliber_12ga")) {
             return ResourceLocation.fromNamespaceAndPath("mig", "default_shotgun");
         }
-        if (weapon.barrelMm() >= 600 || weapon.openBolt()) {
+        if (cal.equals("caliber_127x99") || weapon.openBolt()) {
             return ResourceLocation.fromNamespaceAndPath("mig", "default_heavy");
+        }
+        if (action.contains("bolt") && (cal.equals("caliber_338lm") || cal.equals("caliber_762x54r") || cal.equals("caliber_762x51"))) {
+            return ResourceLocation.fromNamespaceAndPath("mig", "default_sniper");
+        }
+        if (weapon.barrelMm() >= 600) {
+            return ResourceLocation.fromNamespaceAndPath("mig", "default_heavy");
+        }
+        if (weapon.barrelMm() <= 165) {
+            return ResourceLocation.fromNamespaceAndPath("mig", "default_pistol");
+        }
+        if (weapon.barrelMm() <= 270 && (cal.equals("caliber_9x19") || cal.equals("caliber_45acp") || cal.equals("caliber_57x28"))) {
+            return ResourceLocation.fromNamespaceAndPath("mig", "default_smg");
         }
         return ResourceLocation.fromNamespaceAndPath("mig", "default_rifle");
     }

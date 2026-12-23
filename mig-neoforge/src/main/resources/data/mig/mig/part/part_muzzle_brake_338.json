@@ -1,0 +1,22 @@
+{
+  "id": "mig:part_muzzle_brake_338",
+  "display_name": "MI-ARSENAL .338 Magnum Brake",
+  "tier": "r4",
+  "slot": "muzzle",
+  "rail_standard": "none",
+  "compatible_calibers": [
+    "mig:caliber_338lm",
+    "mig:caliber_762x54r",
+    "mig:caliber_762x51"
+  ],
+  "dispersion_mod_bp": 9600,
+  "recoil_mod_bp": 6800,
+  "velocity_mod_bp": 10000,
+  "sound_mod_bp": 12000,
+  "capacity": 0,
+  "ads_speed_mod_bp": 10000,
+  "sway_mod_bp": 10000,
+  "heat_mod_bp": 9300,
+  "provides_rail": "none",
+  "tactical_device": false
+}

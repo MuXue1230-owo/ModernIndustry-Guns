@@ -1,0 +1,18 @@
+{
+  "id": "mig:part_stock_recoil_pad",
+  "display_name": "MI-ARSENAL Heavy Recoil-Pad Stock",
+  "tier": "r2",
+  "slot": "stock",
+  "rail_standard": "none",
+  "compatible_calibers": [],
+  "dispersion_mod_bp": 9500,
+  "recoil_mod_bp": 8400,
+  "velocity_mod_bp": 10000,
+  "sound_mod_bp": 10000,
+  "capacity": 0,
+  "ads_speed_mod_bp": 10600,
+  "sway_mod_bp": 9600,
+  "heat_mod_bp": 10000,
+  "provides_rail": "none",
+  "tactical_device": false
+}

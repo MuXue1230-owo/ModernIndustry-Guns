@@ -4,18 +4,21 @@ import io.github.muxue1230.mig.api.MigConstants;
 import io.github.muxue1230.mig.api.component.ArmorPlateData;
 import io.github.muxue1230.mig.api.component.AttachmentsData;
 import io.github.muxue1230.mig.api.component.HiddenFaultData;
+import io.github.muxue1230.mig.api.component.InstalledServicePart;
 import io.github.muxue1230.mig.api.component.OpticStateData;
+import io.github.muxue1230.mig.api.component.ServicePartsData;
 import io.github.muxue1230.mig.api.component.WeaponStateData;
 import io.github.muxue1230.mig.api.spec.ArmorPlateSpec;
 import io.github.muxue1230.mig.api.spec.AttachmentSlot;
 import io.github.muxue1230.mig.api.spec.FireMode;
 import io.github.muxue1230.mig.api.spec.OpticSpec;
 import io.github.muxue1230.mig.api.spec.PartSpec;
-import io.github.muxue1230.mig.api.spec.TechTier;
+import io.github.muxue1230.mig.api.spec.ServicePartSlot;
 import io.github.muxue1230.mig.api.spec.WeaponSpec;
 import io.github.muxue1230.mig.api.weapon.FaultType;
 import io.github.muxue1230.mig.api.weapon.WeaponFsmState;
 import io.github.muxue1230.mig.weapon.catalog.MigCanonicalCatalog;
+import io.github.muxue1230.mig.weapon.catalog.MigWeaponCatalogGenerated;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -26,6 +29,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -114,81 +120,19 @@ public final class GunsmithBenchCore {
             )
     );
 
-    public static final Map<ResourceLocation, BenchRecipe> WEAPON_RECIPES = Map.ofEntries(
-            Map.entry(MigCanonicalCatalog.WEAPON_M357_SERVICE, new BenchRecipe(MigCanonicalCatalog.WEAPON_M357_SERVICE, List.of(
-                    req(MigConstants.MOD_ID, "barrel_revolver_r1", 1),
-                    req(MigConstants.MOD_ID, "receiver_revolver", 1),
-                    req(MigConstants.MOD_ID, "trigger_assembly", 1),
-                    req("minecraft", "oak_planks", 1)
-            ))),
-            Map.entry(MigCanonicalCatalog.WEAPON_M870, new BenchRecipe(MigCanonicalCatalog.WEAPON_M870, List.of(
-                    req(MigConstants.MOD_ID, "barrel_shotgun_r1", 1),
-                    req(MigConstants.MOD_ID, "receiver_shotgun", 1),
-                    req(MigConstants.MOD_ID, "trigger_assembly", 1),
-                    req("minecraft", "oak_planks", 2)
-            ))),
-            Map.entry(MigCanonicalCatalog.WEAPON_M24, new BenchRecipe(MigCanonicalCatalog.WEAPON_M24, List.of(
-                    req(MigConstants.MOD_ID, "barrel_rifle_r1", 1),
-                    req(MigConstants.MOD_ID, "receiver_bolt_action", 1),
-                    req(MigConstants.MOD_ID, "trigger_assembly", 1),
-                    req("mi", "steel_rod", 1)
-            ))),
-            Map.entry(MigCanonicalCatalog.WEAPON_M9, new BenchRecipe(MigCanonicalCatalog.WEAPON_M9, List.of(
-                    req(MigConstants.MOD_ID, "barrel_pistol_std", 1),
-                    req(MigConstants.MOD_ID, "receiver_pistol", 1),
-                    req(MigConstants.MOD_ID, "trigger_assembly", 1),
-                    req(MigConstants.MOD_ID, "mag_m9_15", 1)
-            ))),
-            Map.entry(MigCanonicalCatalog.WEAPON_K54_9, new BenchRecipe(MigCanonicalCatalog.WEAPON_K54_9, List.of(
-                    req(MigConstants.MOD_ID, "barrel_pistol_std", 1),
-                    req(MigConstants.MOD_ID, "receiver_stamped", 1),
-                    req(MigConstants.MOD_ID, "bolt_carrier_group", 1),
-                    req(MigConstants.MOD_ID, "trigger_assembly", 1),
-                    req(MigConstants.MOD_ID, "mag_k54_9_30", 1)
-            ))),
-            Map.entry(MigCanonicalCatalog.WEAPON_AKM, new BenchRecipe(MigCanonicalCatalog.WEAPON_AKM, List.of(
-                    req(MigConstants.MOD_ID, "barrel_rifle_std", 1),
-                    req(MigConstants.MOD_ID, "receiver_stamped", 1),
-                    req(MigConstants.MOD_ID, "bolt_carrier_group", 1),
-                    req(MigConstants.MOD_ID, "trigger_assembly", 1),
-                    req(MigConstants.MOD_ID, "mag_akm_30", 1)
-            ))),
-            Map.entry(MigCanonicalCatalog.WEAPON_M17, new BenchRecipe(MigCanonicalCatalog.WEAPON_M17, List.of(
-                    req(MigConstants.MOD_ID, "barrel_pistol_match", 1),
-                    req(MigConstants.MOD_ID, "receiver_precision", 1),
-                    req(MigConstants.MOD_ID, "polymer_furniture", 1),
-                    req(MigConstants.MOD_ID, "trigger_assembly", 1),
-                    req(MigConstants.MOD_ID, "mag_m17_17", 1)
-            ))),
-            Map.entry(MigCanonicalCatalog.WEAPON_M4A1, new BenchRecipe(MigCanonicalCatalog.WEAPON_M4A1, List.of(
-                    req(MigConstants.MOD_ID, "barrel_rifle_match", 1),
-                    req(MigConstants.MOD_ID, "receiver_precision", 1),
-                    req(MigConstants.MOD_ID, "bolt_carrier_group", 1),
-                    req(MigConstants.MOD_ID, "polymer_furniture", 1),
-                    req(MigConstants.MOD_ID, "mag_m4a1_30", 1)
-            ))),
-            Map.entry(MigCanonicalCatalog.WEAPON_M110, new BenchRecipe(MigCanonicalCatalog.WEAPON_M110, List.of(
-                    req(MigConstants.MOD_ID, "barrel_rifle_match", 1),
-                    req(MigConstants.MOD_ID, "receiver_precision", 1),
-                    req(MigConstants.MOD_ID, "bolt_carrier_group", 1),
-                    req(MigConstants.MOD_ID, "polymer_furniture", 1),
-                    req(MigConstants.MOD_ID, "mag_m110_20", 1)
-            ))),
-            Map.entry(MigCanonicalCatalog.WEAPON_M240B, new BenchRecipe(MigCanonicalCatalog.WEAPON_M240B, List.of(
-                    req(MigConstants.MOD_ID, "barrel_rifle_match", 1),
-                    req(MigConstants.MOD_ID, "receiver_precision", 2),
-                    req(MigConstants.MOD_ID, "bolt_carrier_group", 1),
-                    req(MigConstants.MOD_ID, "part_folding_bipod", 1),
-                    req(MigConstants.MOD_ID, "mag_m240b_100", 1)
-            ))),
-            Map.entry(MigCanonicalCatalog.WEAPON_M107, new BenchRecipe(MigCanonicalCatalog.WEAPON_M107, List.of(
-                    req(MigConstants.MOD_ID, "barrel_heavy_match", 1),
-                    req(MigConstants.MOD_ID, "receiver_anti_materiel", 1),
-                    req(MigConstants.MOD_ID, "bolt_carrier_group", 1),
-                    req(MigConstants.MOD_ID, "part_muzzle_brake_127", 1),
-                    req(MigConstants.MOD_ID, "mag_m107_10", 1)
-            )))
-    );
+    public static final Map<ResourceLocation, BenchRecipe> WEAPON_RECIPES = buildWeaponRecipes();
+
+    private static Map<ResourceLocation, BenchRecipe> buildWeaponRecipes() {
+        Map<ResourceLocation, BenchRecipe> out = new LinkedHashMap<>();
+        for (Map.Entry<ResourceLocation, List<MigWeaponCatalogGenerated.RecipeEntry>> e
+                : MigWeaponCatalogGenerated.weaponRecipes().entrySet()) {
+            List<ItemReq> reqs = e.getValue().stream()
+                    .map(r -> new ItemReq(r.itemId(), r.count()))
+                    .toList();
+            out.put(e.getKey(), new BenchRecipe(e.getKey(), reqs));
+        }
+        return Collections.unmodifiableMap(out);
+    }
 
     private final ComponentStorageAdapter storage;
 
@@ -269,15 +213,16 @@ public final class GunsmithBenchCore {
 
         OpticSpec optic = MigCanonicalCatalog.findOptic(partId).orElse(null);
         PartSpec part = MigCanonicalCatalog.findPart(partId).orElse(null);
+        AttachmentsData attachments = storage.readAttachments(weaponStack);
         AttachmentSlot targetSlot;
         if (optic != null) {
-            MigCanonicalCatalog.AttachmentValidationResult res = MigCanonicalCatalog.validateOptic(weapon, optic);
+            MigCanonicalCatalog.AttachmentValidationResult res = MigCanonicalCatalog.validateOptic(weapon, optic, attachments);
             if (!res.valid()) {
                 return OperationResult.fail("incompatible_" + res.reason().name().toLowerCase());
             }
             targetSlot = AttachmentSlot.OPTIC;
         } else if (part != null) {
-            MigCanonicalCatalog.AttachmentValidationResult res = MigCanonicalCatalog.validateAttachment(weapon, part.slot(), part);
+            MigCanonicalCatalog.AttachmentValidationResult res = MigCanonicalCatalog.validateAttachment(weapon, part.slot(), part, attachments);
             if (!res.valid()) {
                 return OperationResult.fail("incompatible_" + res.reason().name().toLowerCase());
             }
@@ -286,7 +231,10 @@ public final class GunsmithBenchCore {
             return OperationResult.fail("not_an_attachment");
         }
 
-        AttachmentsData attachments = storage.readAttachments(weaponStack);
+        if (targetSlot == AttachmentSlot.RAIL_ADAPTER && isAdapterRequiredByMountedParts(weapon, attachments, partId)) {
+            return OperationResult.fail("adapter_in_use");
+        }
+
         ResourceLocation previousId = attachments.get(targetSlot);
         if (previousId != null) {
             if (!container.getItem(SLOT_OUTPUT).isEmpty()) {
@@ -294,11 +242,19 @@ public final class GunsmithBenchCore {
             }
             Optional<Item> prevItem = storage.findItem(previousId);
             if (prevItem.isPresent()) {
-                container.setItem(SLOT_OUTPUT, new ItemStack(prevItem.get(), 1));
+                ItemStack prevOut = new ItemStack(prevItem.get(), 1);
+                writePartMetaToStack(prevOut, attachments.meta(targetSlot));
+                container.setItem(SLOT_OUTPUT, prevOut);
             }
         }
 
-        AttachmentsData nextAttachments = attachments.withSlot(targetSlot, partId);
+        AttachmentsData.PartMeta incomingMeta = new AttachmentsData.PartMeta(
+                storage.readPartWear(partStack),
+                storage.readWorkmanship(partStack),
+                storage.readHeatTreatment(partStack),
+                storage.readTemperature(partStack)
+        );
+        AttachmentsData nextAttachments = attachments.withSlot(targetSlot, partId, incomingMeta);
         storage.writeAttachments(weaponStack, nextAttachments);
         if (optic != null) {
             storage.writeOpticState(weaponStack, new OpticStateData(0, optic.zeroMinM(), 5, false));
@@ -313,7 +269,8 @@ public final class GunsmithBenchCore {
     }
 
     /**
-     * Unmounts an attachment from {@code slot} on the firearm in {@link #SLOT_WEAPON} into {@link #SLOT_OUTPUT}.
+     * Unmounts an attachment from {@code slot} on the firearm in {@link #SLOT_WEAPON} into {@link #SLOT_OUTPUT},
+     * restoring its original wear, workmanship, heat treatment, and temperature.
      */
     public OperationResult unmountAttachment(Container container, AttachmentSlot slot) {
         ItemStack weaponStack = container.getItem(SLOT_WEAPON);
@@ -323,16 +280,22 @@ public final class GunsmithBenchCore {
         if (!container.getItem(SLOT_OUTPUT).isEmpty()) {
             return OperationResult.fail("output_occupied");
         }
+        WeaponSpec weapon = resolveWeaponSpec(weaponStack);
         AttachmentsData attachments = storage.readAttachments(weaponStack);
         ResourceLocation current = attachments.get(slot);
         if (current == null) {
             return OperationResult.fail("slot_empty");
         }
+        if (slot == AttachmentSlot.RAIL_ADAPTER && weapon != null && isAdapterRequiredByMountedParts(weapon, attachments, null)) {
+            return OperationResult.fail("adapter_in_use");
+        }
         Optional<Item> item = storage.findItem(current);
         if (item.isEmpty()) {
             return OperationResult.fail("unknown_part_item");
         }
-        container.setItem(SLOT_OUTPUT, new ItemStack(item.get(), 1));
+        ItemStack out = new ItemStack(item.get(), 1);
+        writePartMetaToStack(out, attachments.meta(slot));
+        container.setItem(SLOT_OUTPUT, out);
         storage.writeAttachments(weaponStack, attachments.withSlot(slot, null));
         container.setChanged();
         return OperationResult.OK;
@@ -423,8 +386,83 @@ public final class GunsmithBenchCore {
     }
 
     /**
+     * Replaces a firearm's replaceable service part (barrel, bolt carrier, trigger group, or recoil spring)
+     * from {@link #SLOT_PART}, preserving receiver workmanship/heat treatment, attachments, optic zeroing,
+     * and magazine contents, and returning the old worn part to {@link #SLOT_OUTPUT}.
+     */
+    public OperationResult swapServicePart(Container container) {
+        ItemStack weaponStack = container.getItem(SLOT_WEAPON);
+        ItemStack partStack = container.getItem(SLOT_PART);
+        if (weaponStack.isEmpty() || partStack.isEmpty()) {
+            return OperationResult.fail("missing_inputs");
+        }
+        WeaponSpec weapon = resolveWeaponSpec(weaponStack);
+        if (weapon == null) {
+            if (isChestArmor(weaponStack)) {
+                return installArmorPlate(container);
+            }
+            return OperationResult.fail("not_a_weapon");
+        }
+        ResourceLocation partId = storage.itemId(partStack);
+        if (partId == null) {
+            return OperationResult.fail("unknown_part");
+        }
+        MigCanonicalCatalog.ServicePartSpec spec = MigCanonicalCatalog.findServicePart(partId).orElse(null);
+        if (spec == null || !MigCanonicalCatalog.isServicePartCompatible(weapon, spec.slot(), partId)) {
+            return OperationResult.fail("incompatible_service_part");
+        }
+
+        ServicePartSlot slot = spec.slot();
+        WeaponStateData state = storage.readWeaponState(weaponStack);
+        ServicePartsData serviceParts = storage.readServiceParts(weaponStack);
+        InstalledServicePart prev = serviceParts.get(slot);
+        ResourceLocation prevPartId = prev != null ? prev.partId() : defaultServicePartId(weapon, slot);
+        if (prevPartId != null) {
+            if (!container.getItem(SLOT_OUTPUT).isEmpty()) {
+                return OperationResult.fail("output_occupied");
+            }
+            Optional<Item> prevItem = storage.findItem(prevPartId);
+            if (prevItem.isPresent()) {
+                ItemStack oldOut = new ItemStack(prevItem.get(), 1);
+                int oldWear = prev != null ? prev.wearBp() : (slot == ServicePartSlot.BARREL ? state.barrelWearBp() : 0);
+                int oldWork = prev != null ? prev.workmanship() : storage.readWorkmanship(weaponStack);
+                int oldHt = prev != null ? prev.heatTreatment() : storage.readHeatTreatment(weaponStack);
+                storage.writePartWear(oldOut, oldWear);
+                storage.writeWorkmanship(oldOut, oldWork);
+                storage.writeHeatTreatment(oldOut, oldHt);
+                if (slot == ServicePartSlot.BARREL) {
+                    storage.writeTemperature(oldOut, state.barrelTemp01K());
+                }
+                container.setItem(SLOT_OUTPUT, oldOut);
+            }
+        }
+
+        int newWear = storage.readPartWear(partStack);
+        int newWork = storage.readWorkmanship(partStack);
+        int newHt = storage.readHeatTreatment(partStack);
+        InstalledServicePart installed = new InstalledServicePart(partId, newWear, newWork, newHt);
+        storage.writeServiceParts(weaponStack, serviceParts.withPart(slot, installed));
+
+        if (slot == ServicePartSlot.BARREL) {
+            WeaponStateData refreshed = new WeaponStateData(
+                    state.fsmState(), state.fireMode(), state.chamberedAmmoId(),
+                    MigConstants.AMBIENT_TEMP_01K, newWear, 0,
+                    state.boltLocked(), state.stateTimerTicks(), 0, FaultType.NONE, state.burstRemaining()
+            );
+            storage.writeWeaponState(weaponStack, refreshed);
+        }
+
+        partStack.shrink(1);
+        if (partStack.isEmpty()) {
+            container.setItem(SLOT_PART, ItemStack.EMPTY);
+        }
+        container.setChanged();
+        return OperationResult.OK;
+    }
+
+    /**
      * Replaces the firearm's barrel with a compatible replacement barrel in {@link #SLOT_PART},
-     * resetting barrel wear and fouling to {@code 0} and temperature to ambient {@code 2932}.
+     * preserving receiver workmanship, attachments, optic zeroing, and magazine contents.
      */
     public OperationResult swapBarrel(Container container) {
         ItemStack weaponStack = container.getItem(SLOT_WEAPON);
@@ -443,27 +481,11 @@ public final class GunsmithBenchCore {
         if (barrelId == null || !isBarrelCompatible(weapon, barrelId)) {
             return OperationResult.fail("incompatible_barrel");
         }
-
-        WeaponStateData state = storage.readWeaponState(weaponStack);
-        WeaponStateData refreshed = new WeaponStateData(
-                state.fsmState(), state.fireMode(), state.chamberedAmmoId(),
-                MigConstants.AMBIENT_TEMP_01K, 0, 0,
-                state.boltLocked(), state.stateTimerTicks(), 0, FaultType.NONE
-        );
-        storage.writeWeaponState(weaponStack, refreshed);
-        int barrelWorkmanship = storage.readWorkmanship(barrelStack);
-        storage.writeWorkmanship(weaponStack, barrelWorkmanship);
-
-        barrelStack.shrink(1);
-        if (barrelStack.isEmpty()) {
-            container.setItem(SLOT_PART, ItemStack.EMPTY);
-        }
-        container.setChanged();
-        return OperationResult.OK;
+        return swapServicePart(container);
     }
 
     /**
-     * Repairs barrel wear and removes propellant fouling using a maintenance material in {@link #SLOT_PART}.
+     * Repairs barrel/service-part wear and removes propellant fouling using a maintenance material in {@link #SLOT_PART}.
      */
     public OperationResult repairAndClean(Container container) {
         ItemStack weaponStack = container.getItem(SLOT_WEAPON);
@@ -492,7 +514,9 @@ public final class GunsmithBenchCore {
         }
 
         WeaponStateData state = storage.readWeaponState(weaponStack);
-        if (state.barrelWearBp() == 0 && state.foulingBp() == 0) {
+        ServicePartsData serviceParts = storage.readServiceParts(weaponStack);
+        boolean anyPartWorn = serviceParts.parts().values().stream().anyMatch(p -> p.wearBp() > 0);
+        if (state.barrelWearBp() == 0 && state.foulingBp() == 0 && !anyPartWorn) {
             return OperationResult.fail("already_mint");
         }
 
@@ -501,9 +525,18 @@ public final class GunsmithBenchCore {
         WeaponStateData repaired = new WeaponStateData(
                 state.fsmState(), state.fireMode(), state.chamberedAmmoId(),
                 state.barrelTemp01K(), nextWear, nextFouling,
-                state.boltLocked(), state.stateTimerTicks(), state.cookOffTicks(), FaultType.NONE
+                state.boltLocked(), state.stateTimerTicks(), state.cookOffTicks(), FaultType.NONE, state.burstRemaining()
         );
         storage.writeWeaponState(weaponStack, repaired);
+        if (!serviceParts.parts().isEmpty() && wearRestoreBp > 0) {
+            ServicePartsData updatedParts = serviceParts;
+            for (Map.Entry<ServicePartSlot, InstalledServicePart> entry : serviceParts.parts().entrySet()) {
+                int delta = entry.getKey() == ServicePartSlot.BARREL ? wearRestoreBp : wearRestoreBp / 2;
+                int restored = Math.max(0, entry.getValue().wearBp() - delta);
+                updatedParts = updatedParts.withWear(entry.getKey(), restored);
+            }
+            storage.writeServiceParts(weaponStack, updatedParts);
+        }
         matStack.shrink(1);
         if (matStack.isEmpty()) {
             container.setItem(SLOT_PART, ItemStack.EMPTY);
@@ -558,51 +591,97 @@ public final class GunsmithBenchCore {
         if (weaponItem.isEmpty()) {
             return OperationResult.fail("weapon_item_unregistered");
         }
+        Map<ServicePartSlot, InstalledServicePart> initialParts = captureServicePartsFromInputs(container, recipe.inputs());
         consumeInputs(container, recipe.inputs());
         ItemStack out = new ItemStack(weaponItem.get(), 1);
         FireMode initialMode = spec.fireModes().isEmpty() ? FireMode.SEMI : spec.fireModes().get(0);
+        int initialWear = initialParts.containsKey(ServicePartSlot.BARREL)
+                ? initialParts.get(ServicePartSlot.BARREL).wearBp()
+                : 0;
         storage.writeWeaponState(out, new WeaponStateData(
                 WeaponFsmState.IDLE, initialMode, null,
-                MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE
+                MigConstants.AMBIENT_TEMP_01K, initialWear, 0, false, 0, 0, FaultType.NONE
         ));
         storage.writeHiddenFault(out, HiddenFaultData.NONE);
         storage.writeAttachments(out, AttachmentsData.EMPTY);
+        if (!initialParts.isEmpty()) {
+            storage.writeServiceParts(out, new ServicePartsData(initialParts));
+        }
         container.setItem(SLOT_OUTPUT, out);
         container.setChanged();
         return OperationResult.OK;
     }
 
     public static boolean isBarrelCompatible(WeaponSpec weapon, ResourceLocation barrelId) {
-        if (!MigConstants.MOD_ID.equals(barrelId.getNamespace())) {
-            return false;
-        }
-        String p = barrelId.getPath();
-        if (!p.startsWith("barrel_") || p.contains("blank")) {
-            return false;
-        }
-        if (weapon.caliberId().equals(MigCanonicalCatalog.CALIBER_127X99)) {
-            return p.equals("barrel_heavy_match");
-        }
-        if (weapon.caliberId().equals(MigCanonicalCatalog.CALIBER_357)) {
-            return p.equals("barrel_revolver_r1") || p.equals("barrel_pistol_std") || p.equals("barrel_pistol_match");
-        }
-        if (weapon.caliberId().equals(MigCanonicalCatalog.CALIBER_12GA)) {
-            return p.equals("barrel_shotgun_r1");
-        }
-        if (weapon.caliberId().equals(MigCanonicalCatalog.CALIBER_9X19)) {
-            if (weapon.tier() == TechTier.R3) {
-                return p.equals("barrel_pistol_match");
+        return MigCanonicalCatalog.isServicePartCompatible(weapon, ServicePartSlot.BARREL, barrelId);
+    }
+
+    private boolean isAdapterRequiredByMountedParts(
+            WeaponSpec weapon,
+            AttachmentsData currentAttachments,
+            @Nullable ResourceLocation replacementAdapterId
+    ) {
+        AttachmentsData testAttachments = currentAttachments.withSlot(AttachmentSlot.RAIL_ADAPTER, replacementAdapterId);
+        ResourceLocation opticId = currentAttachments.get(AttachmentSlot.OPTIC);
+        if (opticId != null) {
+            OpticSpec optic = MigCanonicalCatalog.findOptic(opticId).orElse(null);
+            if (optic != null && !MigCanonicalCatalog.validateOptic(weapon, optic, testAttachments).valid()) {
+                return true;
             }
-            return p.equals("barrel_pistol_std") || p.equals("barrel_pistol_match");
         }
-        // Rifle calibers (7.62x39, 5.56x45, 7.62x51)
-        if (weapon.tier() == TechTier.R1) {
-            return p.equals("barrel_rifle_r1") || p.equals("barrel_rifle_std") || p.equals("barrel_rifle_match");
+        ResourceLocation underId = currentAttachments.get(AttachmentSlot.UNDERBARREL);
+        if (underId != null) {
+            PartSpec under = MigCanonicalCatalog.findPart(underId).orElse(null);
+            if (under != null && !MigCanonicalCatalog.validateAttachment(weapon, AttachmentSlot.UNDERBARREL, under, testAttachments).valid()) {
+                return true;
+            }
         }
-        if (weapon.tier() == TechTier.R3) {
-            return p.equals("barrel_rifle_match");
+        return false;
+    }
+
+    private void writePartMetaToStack(ItemStack stack, AttachmentsData.PartMeta meta) {
+        storage.writePartWear(stack, meta.wearBp());
+        storage.writeWorkmanship(stack, meta.workmanship());
+        storage.writeHeatTreatment(stack, meta.heatTreatment());
+        storage.writeTemperature(stack, meta.temperature01K());
+    }
+
+    private @Nullable ResourceLocation defaultServicePartId(WeaponSpec weapon, ServicePartSlot slot) {
+        BenchRecipe recipe = WEAPON_RECIPES.get(weapon.id());
+        if (recipe == null) {
+            return null;
         }
-        return p.equals("barrel_rifle_std") || p.equals("barrel_rifle_match");
+        for (ItemReq req : recipe.inputs()) {
+            MigCanonicalCatalog.ServicePartSpec sp = MigCanonicalCatalog.findServicePart(req.itemId()).orElse(null);
+            if (sp != null && sp.slot() == slot) {
+                return req.itemId();
+            }
+        }
+        return null;
+    }
+
+    private Map<ServicePartSlot, InstalledServicePart> captureServicePartsFromInputs(Container container, List<ItemReq> reqs) {
+        Map<ServicePartSlot, InstalledServicePart> parts = new EnumMap<>(ServicePartSlot.class);
+        int inputLimit = Math.min(SLOT_OUTPUT, container.getContainerSize());
+        for (ItemReq req : reqs) {
+            MigCanonicalCatalog.ServicePartSpec sp = MigCanonicalCatalog.findServicePart(req.itemId()).orElse(null);
+            if (sp == null || parts.containsKey(sp.slot())) {
+                continue;
+            }
+            for (int slot = 0; slot < inputLimit; slot++) {
+                ItemStack s = container.getItem(slot);
+                if (!s.isEmpty() && req.itemId().equals(storage.itemId(s))) {
+                    parts.put(sp.slot(), new InstalledServicePart(
+                            req.itemId(),
+                            storage.readPartWear(s),
+                            storage.readWorkmanship(s),
+                            storage.readHeatTreatment(s)
+                    ));
+                    break;
+                }
+            }
+        }
+        return parts;
     }
 
     private @Nullable WeaponSpec resolveWeaponSpec(ItemStack weaponStack) {

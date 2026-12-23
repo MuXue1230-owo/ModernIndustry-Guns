@@ -474,7 +474,9 @@ public final class MigClientRenderer {
     }
 
     private static AdsSolver.AdsResult solveCurrentAds(Player player, ItemStack stack, float baseFov) {
-        return AdsSolver.solve(solveCurrentAdsInput(player, stack, baseFov));
+        AttachmentsData attach = stack.getOrDefault(MigRegistriesNeo.ATTACHMENTS.get(), AttachmentsData.EMPTY);
+        int swayModBp = MigCanonicalCatalog.aggregateModifiers(attach).swayModBp();
+        return AdsSolver.solve(solveCurrentAdsInput(player, stack, baseFov), swayModBp);
     }
 
     /**
@@ -544,7 +546,11 @@ public final class MigClientRenderer {
                 renderAttachmentBone(poseStack, buffer, packedLight, packedOverlay, itemRenderer, evaluated,
                         BoneNode.UNDERBARREL, attach.get(AttachmentSlot.UNDERBARREL));
                 renderAttachmentBone(poseStack, buffer, packedLight, packedOverlay, itemRenderer, evaluated,
-                        BoneNode.MAGAZINE, attach.get(AttachmentSlot.MAGAZINE));
+                        BoneNode.MAGAZINE, attach.get(AttachmentSlot.MAGAZINE), 0f, 0f, 0f);
+                renderAttachmentBone(poseStack, buffer, packedLight, packedOverlay, itemRenderer, evaluated,
+                        BoneNode.RECEIVER, attach.get(AttachmentSlot.STOCK), 0f, 0f, 0.30f);
+                renderAttachmentBone(poseStack, buffer, packedLight, packedOverlay, itemRenderer, evaluated,
+                        BoneNode.OPTIC, attach.get(AttachmentSlot.RAIL_ADAPTER), 0f, -0.025f, 0f);
             }
             poseStack.popPose();
         }
@@ -579,6 +585,23 @@ public final class MigClientRenderer {
                 String boneName,
                 @Nullable ResourceLocation partId
         ) {
+            renderAttachmentBone(poseStack, buffer, packedLight, packedOverlay, itemRenderer, evaluated,
+                    boneName, partId, 0f, 0f, 0f);
+        }
+
+        private void renderAttachmentBone(
+                PoseStack poseStack,
+                MultiBufferSource buffer,
+                int packedLight,
+                int packedOverlay,
+                ItemRenderer itemRenderer,
+                PoseEvaluator.EvaluatedPose evaluated,
+                String boneName,
+                @Nullable ResourceLocation partId,
+                float offsetX,
+                float offsetY,
+                float offsetZ
+        ) {
             if (partId == null) return;
             Item partItem = MigPlatform.registries().findItem(partId).orElse(null);
             if (partItem == null) return;
@@ -588,6 +611,9 @@ public final class MigClientRenderer {
             if (evaluated.hierarchy().hasBone(boneName)) {
                 poseStack.translate(0.5f, 0.5f, 0.5f);
                 evaluated.hierarchy().applyToPoseStack(poseStack, boneName, evaluated.localBoneTransforms());
+                if (offsetX != 0f || offsetY != 0f || offsetZ != 0f) {
+                    poseStack.translate(offsetX, offsetY, offsetZ);
+                }
                 poseStack.translate(-0.5f, -0.5f, -0.5f);
             }
             poseStack.scale(0.35f, 0.35f, 0.35f);

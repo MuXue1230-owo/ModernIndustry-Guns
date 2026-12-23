@@ -21,8 +21,31 @@
   },
   "slots": [
     "optic",
-    "underbarrel"
+    "muzzle",
+    "underbarrel",
+    "stock",
+    "rail_adapter"
   ],
   "base_dispersion_001_mrad": 140,
-  "thermal_mass_j_per_k": 520
+  "thermal_mass_j_per_k": 520,
+  "handling": {
+    "mass_mg": 3400000,
+    "recoil_pitch_001_mrad": 1320,
+    "recoil_yaw_001_mrad": 240,
+    "recoil_bias_bp": 400,
+    "recoil_kick_z_mm": 62,
+    "first_shot_recoil_bp": 10500,
+    "recovery_omega_x10": 135,
+    "ads_time_ticks": 7,
+    "tac_reload_ticks": 42,
+    "dry_reload_ticks": 46,
+    "chamber_ticks": 8,
+    "heat_dissipation_bp": 10500,
+    "fouling_sensitivity_bp": 4800,
+    "base_sound_mod_bp": 10000,
+    "burst_count": 0,
+    "burst_rpm": 0,
+    "ergonomic_sway_bp": 8800,
+    "temperament_tag": "pump_heavy"
+  }
 }

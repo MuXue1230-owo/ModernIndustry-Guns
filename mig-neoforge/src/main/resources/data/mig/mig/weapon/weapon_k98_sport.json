@@ -1,0 +1,45 @@
+{
+  "id": "mig:weapon_k98_sport",
+  "display_name": "MI-ARSENAL K98",
+  "tier": "r1",
+  "caliber": "mig:caliber_762x51",
+  "barrel_mm": 600,
+  "feed_action": "internal_box_bolt",
+  "open_bolt": false,
+  "fire_modes": [
+    "bolt"
+  ],
+  "rpm": 32,
+  "rail_standards": [],
+  "capacity": 5,
+  "base_faults_per_10k": {
+    "misfire": 5,
+    "stovepipe": 4
+  },
+  "slots": [
+    "muzzle",
+    "rail_adapter"
+  ],
+  "base_dispersion_001_mrad": 38,
+  "thermal_mass_j_per_k": 570,
+  "handling": {
+    "mass_mg": 3900000,
+    "recoil_pitch_001_mrad": 1060,
+    "recoil_yaw_001_mrad": 185,
+    "recoil_bias_bp": 350,
+    "recoil_kick_z_mm": 54,
+    "first_shot_recoil_bp": 10300,
+    "recovery_omega_x10": 138,
+    "ads_time_ticks": 8,
+    "tac_reload_ticks": 34,
+    "dry_reload_ticks": 38,
+    "chamber_ticks": 10,
+    "heat_dissipation_bp": 10200,
+    "fouling_sensitivity_bp": 3200,
+    "base_sound_mod_bp": 10000,
+    "burst_count": 0,
+    "burst_rpm": 0,
+    "ergonomic_sway_bp": 9800,
+    "temperament_tag": "claw_bolt_classic"
+  }
+}

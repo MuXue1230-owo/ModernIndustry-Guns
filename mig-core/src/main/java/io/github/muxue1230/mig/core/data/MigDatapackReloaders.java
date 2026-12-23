@@ -15,6 +15,7 @@ import io.github.muxue1230.mig.api.spec.OpticSpec;
 import io.github.muxue1230.mig.api.spec.PartSpec;
 import io.github.muxue1230.mig.api.spec.RailStandard;
 import io.github.muxue1230.mig.api.spec.TechTier;
+import io.github.muxue1230.mig.api.spec.WeaponHandling;
 import io.github.muxue1230.mig.api.spec.WeaponSpec;
 import io.github.muxue1230.mig.api.weapon.FaultType;
 import io.github.muxue1230.mig.core.compliance.TrademarkGuard;
@@ -103,7 +104,15 @@ public final class MigDatapackReloaders {
         int velBp = o.has("velocity_mod_bp") ? o.get("velocity_mod_bp").getAsInt() : MigConstants.BP_ONE;
         int sndBp = o.has("sound_mod_bp") ? o.get("sound_mod_bp").getAsInt() : MigConstants.BP_ONE;
         int cap = o.has("capacity") ? o.get("capacity").getAsInt() : 0;
-        return new PartSpec(specId, name, tier, slot, rail, calibers, dispBp, recBp, velBp, sndBp, cap);
+        int adsModBp = o.has("ads_speed_mod_bp") ? o.get("ads_speed_mod_bp").getAsInt() : MigConstants.BP_ONE;
+        int swayModBp = o.has("sway_mod_bp") ? o.get("sway_mod_bp").getAsInt() : MigConstants.BP_ONE;
+        int heatModBp = o.has("heat_mod_bp") ? o.get("heat_mod_bp").getAsInt() : MigConstants.BP_ONE;
+        RailStandard providesRail = o.has("provides_rail")
+                ? RailStandard.fromString(o.get("provides_rail").getAsString())
+                : RailStandard.NONE;
+        boolean tacticalDevice = o.has("tactical_device") && o.get("tactical_device").getAsBoolean();
+        return new PartSpec(specId, name, tier, slot, rail, calibers, dispBp, recBp, velBp, sndBp, cap,
+                adsModBp, swayModBp, heatModBp, providesRail, tacticalDevice);
     }
 
     public static Optional<OpticSpec> parseOpticIfPresent(ResourceLocation id, String json) {
@@ -170,10 +179,39 @@ public final class MigDatapackReloaders {
 
         int baseDispersion = o.has("base_dispersion_001_mrad") ? o.get("base_dispersion_001_mrad").getAsInt() : 58;
         int thermalMass = o.has("thermal_mass_j_per_k") ? o.get("thermal_mass_j_per_k").getAsInt() : 450;
+        WeaponHandling handling = parseHandling(o);
 
         return new WeaponSpec(
                 specId, name, tier, caliberId, barrelMm, feedAction, openBolt,
-                fireModes, rpm, rails, capacity, faults, slots, baseDispersion, thermalMass
+                fireModes, rpm, rails, capacity, faults, slots, baseDispersion, thermalMass, handling
+        );
+    }
+
+    private static WeaponHandling parseHandling(JsonObject root) {
+        if (!root.has("handling") || !root.get("handling").isJsonObject()) {
+            return WeaponHandling.DEFAULT;
+        }
+        JsonObject h = root.getAsJsonObject("handling");
+        WeaponHandling d = WeaponHandling.DEFAULT;
+        return new WeaponHandling(
+                h.has("mass_mg") ? h.get("mass_mg").getAsInt() : d.massMg(),
+                h.has("recoil_pitch_001_mrad") ? h.get("recoil_pitch_001_mrad").getAsInt() : d.recoilPitch001Mrad(),
+                h.has("recoil_yaw_001_mrad") ? h.get("recoil_yaw_001_mrad").getAsInt() : d.recoilYaw001Mrad(),
+                h.has("recoil_bias_bp") ? h.get("recoil_bias_bp").getAsInt() : d.recoilBiasBp(),
+                h.has("recoil_kick_z_mm") ? h.get("recoil_kick_z_mm").getAsInt() : d.recoilKickZMm(),
+                h.has("first_shot_recoil_bp") ? h.get("first_shot_recoil_bp").getAsInt() : d.firstShotRecoilBp(),
+                h.has("recovery_omega_x10") ? h.get("recovery_omega_x10").getAsInt() : d.recoveryOmegaX10(),
+                h.has("ads_time_ticks") ? h.get("ads_time_ticks").getAsInt() : d.adsTimeTicks(),
+                h.has("tac_reload_ticks") ? h.get("tac_reload_ticks").getAsInt() : d.tacReloadTicks(),
+                h.has("dry_reload_ticks") ? h.get("dry_reload_ticks").getAsInt() : d.dryReloadTicks(),
+                h.has("chamber_ticks") ? h.get("chamber_ticks").getAsInt() : d.chamberTicks(),
+                h.has("heat_dissipation_bp") ? h.get("heat_dissipation_bp").getAsInt() : d.heatDissipationBp(),
+                h.has("fouling_sensitivity_bp") ? h.get("fouling_sensitivity_bp").getAsInt() : d.foulingSensitivityBp(),
+                h.has("base_sound_mod_bp") ? h.get("base_sound_mod_bp").getAsInt() : d.baseSoundModBp(),
+                h.has("burst_count") ? h.get("burst_count").getAsInt() : d.burstCount(),
+                h.has("burst_rpm") ? h.get("burst_rpm").getAsInt() : d.burstRpm(),
+                h.has("ergonomic_sway_bp") ? h.get("ergonomic_sway_bp").getAsInt() : d.ergonomicSwayBp(),
+                h.has("temperament_tag") ? h.get("temperament_tag").getAsString() : d.temperamentTag()
         );
     }
 

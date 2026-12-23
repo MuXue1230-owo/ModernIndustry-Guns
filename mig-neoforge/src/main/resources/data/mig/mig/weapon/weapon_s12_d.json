@@ -1,0 +1,51 @@
+{
+  "id": "mig:weapon_s12_d",
+  "display_name": "MI-ARSENAL S12-D",
+  "tier": "r3",
+  "caliber": "mig:caliber_12ga",
+  "barrel_mm": 460,
+  "feed_action": "tube_dual_mode",
+  "open_bolt": false,
+  "fire_modes": [
+    "pump",
+    "semi"
+  ],
+  "rpm": 200,
+  "rail_standards": [
+    "mil_std_1913"
+  ],
+  "capacity": 8,
+  "base_faults_per_10k": {
+    "stovepipe": 9,
+    "failure_to_feed": 10
+  },
+  "slots": [
+    "optic",
+    "muzzle",
+    "underbarrel",
+    "stock",
+    "rail_adapter"
+  ],
+  "base_dispersion_001_mrad": 120,
+  "thermal_mass_j_per_k": 640,
+  "handling": {
+    "mass_mg": 4400000,
+    "recoil_pitch_001_mrad": 910,
+    "recoil_yaw_001_mrad": 175,
+    "recoil_bias_bp": 250,
+    "recoil_kick_z_mm": 44,
+    "first_shot_recoil_bp": 10600,
+    "recovery_omega_x10": 150,
+    "ads_time_ticks": 9,
+    "tac_reload_ticks": 44,
+    "dry_reload_ticks": 48,
+    "chamber_ticks": 8,
+    "heat_dissipation_bp": 10800,
+    "fouling_sensitivity_bp": 6800,
+    "base_sound_mod_bp": 10000,
+    "burst_count": 0,
+    "burst_rpm": 0,
+    "ergonomic_sway_bp": 10400,
+    "temperament_tag": "dual_mode_brute"
+  }
+}

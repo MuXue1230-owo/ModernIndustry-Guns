@@ -1,0 +1,26 @@
+{
+  "id": "mig:optic_pso1_4x24",
+  "display_name": "MI-ARSENAL PSO-1 4x24 Dovetail Scope",
+  "tier": "r2",
+  "slot": "optic",
+  "rail_standard": "dovetail",
+  "compatible_calibers": [],
+  "dispersion_mod_bp": 8900,
+  "recoil_mod_bp": 10000,
+  "velocity_mod_bp": 10000,
+  "sound_mod_bp": 10000,
+  "capacity": 0,
+  "ads_speed_mod_bp": 10800,
+  "sway_mod_bp": 10300,
+  "heat_mod_bp": 10000,
+  "provides_rail": "none",
+  "tactical_device": false,
+  "magnification_steps_bp": [
+    40000
+  ],
+  "eye_relief_um": 68000,
+  "thermal": false,
+  "zero_min_m": 100,
+  "zero_max_m": 1000,
+  "zero_step_m": 100
+}

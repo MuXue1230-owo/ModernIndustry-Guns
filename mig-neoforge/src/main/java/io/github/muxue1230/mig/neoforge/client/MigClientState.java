@@ -2,9 +2,11 @@ package io.github.muxue1230.mig.neoforge.client;
 
 import io.github.muxue1230.mig.api.MigConstants;
 import io.github.muxue1230.mig.api.component.AttachmentsData;
+import io.github.muxue1230.mig.api.component.ServicePartsData;
 import io.github.muxue1230.mig.api.component.WeaponStateData;
 import io.github.muxue1230.mig.api.network.S2CBallisticEventPacket;
 import io.github.muxue1230.mig.api.network.S2CWeaponSyncPacket;
+import io.github.muxue1230.mig.api.spec.WeaponHandling;
 import io.github.muxue1230.mig.api.spec.WeaponSpec;
 import io.github.muxue1230.mig.api.weapon.WeaponFsmState;
 import io.github.muxue1230.mig.neoforge.item.MigWeaponItem;
@@ -16,6 +18,7 @@ import io.github.muxue1230.mig.weapon.catalog.MigCanonicalCatalog;
 import io.github.muxue1230.mig.weapon.service.WeaponFireCoordinator;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -48,6 +51,9 @@ public final class MigClientState {
     private static float currentSmoothedLeanBp;
     private static long stateStartMs = System.currentTimeMillis();
     private static WeaponFsmState lastLocalFsm = WeaponFsmState.IDLE;
+    private static int lastLocalMagCount = -1;
+    private static @Nullable ResourceLocation lastLocalWeaponId;
+    private static int consecutiveBurstShots;
 
     private record DelayedAcoustic(int remainingTicks, S2CBallisticEventPacket event) {}
 
@@ -63,16 +69,61 @@ public final class MigClientState {
         ENTITY_SYNC.put(pkt.entityId(), pkt);
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null && pkt.entityId() == mc.player.getId()) {
-            if (pkt.fsmState() != lastLocalFsm) {
-                if (pkt.fsmState() == WeaponFsmState.FIRING) {
-                    SPRING.addRecoilKick(0.055f, 4.2f, (float) ((Math.random() - 0.5) * 1.4), (float) ((Math.random() - 0.5) * 1.6));
-                } else if (pkt.fsmState() == WeaponFsmState.CHAMBERING) {
-                    SPRING.addBoltSnap(0.025f, 1.2f);
+            ItemStack held = mc.player.getMainHandItem();
+            WeaponSpec spec = heldWeaponSpec(mc.player);
+            if (spec != null) {
+                if (!spec.id().equals(lastLocalWeaponId)) {
+                    lastLocalWeaponId = spec.id();
+                    lastLocalMagCount = pkt.magRoundCount();
+                    consecutiveBurstShots = 0;
                 }
+                float omega = spec.handling().recoveryOmegaX10() / 10.0f;
+                SPRING.setFrequencies(omega * 0.85f, omega);
+            }
+            boolean firedRound = pkt.fsmState() == WeaponFsmState.FIRING
+                    && (lastLocalFsm != WeaponFsmState.FIRING
+                    || (lastLocalMagCount >= 0 && pkt.magRoundCount() < lastLocalMagCount));
+            if (firedRound) {
+                applyPerWeaponRecoilKick(held, spec);
+                consecutiveBurstShots++;
+            } else if (pkt.fsmState() != lastLocalFsm && pkt.fsmState() == WeaponFsmState.CHAMBERING) {
+                float boltScale = spec != null ? Math.max(0.7f, spec.handling().massMg() / 4_000_000.0f) : 1.0f;
+                SPRING.addBoltSnap(0.024f * boltScale, 1.15f * boltScale);
+            }
+            if (pkt.fsmState() == WeaponFsmState.READY
+                    || pkt.fsmState() == WeaponFsmState.IDLE
+                    || pkt.fsmState() == WeaponFsmState.BOLT_LOCKED_EMPTY
+                    || pkt.fsmState() == WeaponFsmState.FAULTED) {
+                consecutiveBurstShots = 0;
+            }
+            if (pkt.fsmState() != lastLocalFsm || firedRound) {
                 lastLocalFsm = pkt.fsmState();
                 stateStartMs = System.currentTimeMillis();
             }
+            lastLocalMagCount = pkt.magRoundCount();
         }
+    }
+
+    private static void applyPerWeaponRecoilKick(ItemStack held, @Nullable WeaponSpec spec) {
+        if (spec == null) {
+            SPRING.addRecoilKick(0.055f, 4.2f, (float) ((Math.random() - 0.5) * 1.4), (float) ((Math.random() - 0.5) * 1.6));
+            return;
+        }
+        WeaponHandling h = spec.handling();
+        AttachmentsData attach = held.getOrDefault(MigRegistriesNeo.ATTACHMENTS.get(), AttachmentsData.EMPTY);
+        ServicePartsData serviceParts = held.getOrDefault(MigRegistriesNeo.SERVICE_PARTS.get(), ServicePartsData.EMPTY);
+        MigCanonicalCatalog.AttachmentModifiers mods = MigCanonicalCatalog.aggregateModifiers(attach);
+        MigCanonicalCatalog.ServicePartEffects sp = MigCanonicalCatalog.aggregateServiceParts(serviceParts);
+
+        float recoilScale = WeaponFireCoordinator.computeEffectiveRecoilBp(mods, sp, braceActive) / (float) MigConstants.BP_ONE;
+        float firstShotScale = consecutiveBurstShots == 0 ? (h.firstShotRecoilBp() / (float) MigConstants.BP_ONE) : 1.0f;
+        float kickZ = (h.recoilKickZMm() / 500.0f) * recoilScale * firstShotScale;
+        float pitchDeg = (h.recoilPitch001Mrad() / 85.0f) * recoilScale * firstShotScale;
+        float bias = h.recoilBiasBp() / (float) MigConstants.BP_ONE;
+        float yawMag = (h.recoilYaw001Mrad() / 100.0f) * recoilScale * firstShotScale;
+        float yawDeg = ((float) ((Math.random() - 0.5) * 2.0) + bias) * yawMag;
+        float rollDeg = ((float) ((Math.random() - 0.5) * 1.2) + bias * 0.45f) * yawMag;
+        SPRING.addRecoilKick(kickZ, pitchDeg, yawDeg, rollDeg);
     }
 
     public static void onBallisticEvent(S2CBallisticEventPacket pkt) {
@@ -121,9 +172,24 @@ public final class MigClientState {
             ACTIVE_TRACERS.removeIf(t -> t.expiresAtMs() <= now);
         }
 
-        // Advance ADS and lean smoothers (1/20s tick)
+        // Advance ADS and lean smoothers (1/20s tick) driven by real weapon/attachment ADS speed
+        float adsAlpha = 0.42f;
+        if (mc.player != null) {
+            ItemStack held = mc.player.getMainHandItem();
+            WeaponSpec spec = heldWeaponSpec(mc.player);
+            if (spec != null) {
+                AttachmentsData attach = held.getOrDefault(MigRegistriesNeo.ATTACHMENTS.get(), AttachmentsData.EMPTY);
+                ServicePartsData serviceParts = held.getOrDefault(MigRegistriesNeo.SERVICE_PARTS.get(), ServicePartsData.EMPTY);
+                int adsTicks = WeaponFireCoordinator.computeEffectiveAdsTicks(
+                        spec,
+                        MigCanonicalCatalog.aggregateModifiers(attach),
+                        MigCanonicalCatalog.aggregateServiceParts(serviceParts)
+                );
+                adsAlpha = Math.max(0.08f, Math.min(0.85f, 2.2f / adsTicks));
+            }
+        }
         float targetAds = adsHeld ? 1.0f : 0.0f;
-        adsProgress += (targetAds - adsProgress) * 0.42f;
+        adsProgress += (targetAds - adsProgress) * adsAlpha;
         if (Math.abs(targetAds - adsProgress) < 0.005f) adsProgress = targetAds;
 
         currentSmoothedLeanBp += (leanTargetBp - currentSmoothedLeanBp) * 0.38f;
@@ -219,24 +285,57 @@ public final class MigClientState {
     }
 
     private static SoundEvent selectMuzzleSound(Minecraft mc, double x, double y, double z, S2CBallisticEventPacket pkt) {
+        WeaponSpec shooterSpec = null;
         if (mc.level != null) {
             for (Player p : mc.level.players()) {
                 if (p.getEyePosition().distanceToSqr(x, y, z) <= 4.0) {
                     ItemStack held = p.getMainHandItem();
-                    if (held.getItem() instanceof MigWeaponItem) {
+                    if (held.getItem() instanceof MigWeaponItem wi) {
+                        shooterSpec = MigCanonicalCatalog.findWeapon(wi.weaponId()).orElse(null);
                         AttachmentsData attach = held.getOrDefault(MigRegistriesNeo.ATTACHMENTS.get(), AttachmentsData.EMPTY);
-                        if (MigCanonicalCatalog.aggregateModifiers(attach).soundModBp() < WeaponFireCoordinator.SUPPRESSED_SOUND_THRESHOLD_BP) {
+                        MigCanonicalCatalog.AttachmentModifiers mods = MigCanonicalCatalog.aggregateModifiers(attach);
+                        int effectiveSoundBp = shooterSpec != null
+                                ? WeaponFireCoordinator.computeEffectiveSoundModBp(shooterSpec, mods)
+                                : mods.soundModBp();
+                        if (effectiveSoundBp < WeaponFireCoordinator.SUPPRESSED_SOUND_THRESHOLD_BP) {
                             return MigRegistriesNeo.SOUND_FIRE_SUPPRESSED.get();
                         }
                     }
                 }
             }
         }
+        if (shooterSpec != null) {
+            String cal = shooterSpec.caliberId().getPath();
+            String action = shooterSpec.feedAction();
+            if (cal.equals("caliber_127x99")) return MigRegistriesNeo.SOUND_FIRE_HEAVY.get();
+            if (cal.equals("caliber_12ga")) return MigRegistriesNeo.SOUND_FIRE_SHOTGUN.get();
+            if (cal.equals("caliber_338lm") || (action.contains("bolt") && (cal.equals("caliber_762x54r") || cal.equals("caliber_762x51")))) {
+                return MigRegistriesNeo.SOUND_FIRE_SNIPER.get();
+            }
+            if (cal.equals("caliber_762x51") || cal.equals("caliber_762x54r")) {
+                return shooterSpec.rpm() <= 360 && !shooterSpec.openBolt()
+                        ? MigRegistriesNeo.SOUND_FIRE_DMR.get()
+                        : MigRegistriesNeo.SOUND_FIRE_BATTLE_RIFLE.get();
+            }
+            if (cal.equals("caliber_9x19") || cal.equals("caliber_45acp") || cal.equals("caliber_57x28") || cal.equals("caliber_357")) {
+                return shooterSpec.barrelMm() >= 170
+                        ? MigRegistriesNeo.SOUND_FIRE_SMG.get()
+                        : MigRegistriesNeo.SOUND_FIRE_PISTOL.get();
+            }
+            if (cal.equals("caliber_9x39")) {
+                return MigRegistriesNeo.SOUND_FIRE_SUPPRESSED.get();
+            }
+        }
         if (pkt.ammoId() != null) {
             String path = pkt.ammoId().getPath();
             if (path.contains("127")) return MigRegistriesNeo.SOUND_FIRE_HEAVY.get();
+            if (path.contains("338")) return MigRegistriesNeo.SOUND_FIRE_SNIPER.get();
             if (path.contains("12ga")) return MigRegistriesNeo.SOUND_FIRE_SHOTGUN.get();
-            if (path.contains("9x19") || path.contains("357")) return MigRegistriesNeo.SOUND_FIRE_PISTOL.get();
+            if (path.contains("9x39")) return MigRegistriesNeo.SOUND_FIRE_SUPPRESSED.get();
+            if (path.contains("762x51") || path.contains("762x54r")) return MigRegistriesNeo.SOUND_FIRE_BATTLE_RIFLE.get();
+            if (path.contains("9x19") || path.contains("45acp") || path.contains("57x28") || path.contains("357")) {
+                return MigRegistriesNeo.SOUND_FIRE_PISTOL.get();
+            }
         }
         return MigRegistriesNeo.SOUND_FIRE_RIFLE.get();
     }

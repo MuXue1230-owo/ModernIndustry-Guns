@@ -1,0 +1,38 @@
+{
+  "type": "mi:process",
+  "process": "mi:assembly",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "mi:alloy_steel_plate"
+      },
+      "count": 3
+    },
+    {
+      "ingredient": {
+        "item": "mi:steel_rod"
+      },
+      "count": 2
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mig:mag_762x39_75_drum",
+        "count": 1
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 60,
+  "energy": {
+    "medium": "mi:electric",
+    "power": 4000
+  },
+  "operations": [
+    {
+      "operation": "mi:fastening",
+      "duration": 60
+    }
+  ]
+}

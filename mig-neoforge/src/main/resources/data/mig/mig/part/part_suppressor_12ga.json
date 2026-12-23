@@ -1,0 +1,20 @@
+{
+  "id": "mig:part_suppressor_12ga",
+  "display_name": "MI-ARSENAL 12ga Sound Suppressor",
+  "tier": "r3",
+  "slot": "muzzle",
+  "rail_standard": "none",
+  "compatible_calibers": [
+    "mig:caliber_12ga"
+  ],
+  "dispersion_mod_bp": 9400,
+  "recoil_mod_bp": 8600,
+  "velocity_mod_bp": 10050,
+  "sound_mod_bp": 5800,
+  "capacity": 0,
+  "ads_speed_mod_bp": 11600,
+  "sway_mod_bp": 11200,
+  "heat_mod_bp": 11400,
+  "provides_rail": "none",
+  "tactical_device": false
+}

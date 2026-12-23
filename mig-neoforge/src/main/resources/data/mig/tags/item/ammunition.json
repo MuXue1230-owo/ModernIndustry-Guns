@@ -27,6 +27,22 @@
     "mig:ammo_762x51_m993",
     "mig:ammo_127_m33",
     "mig:ammo_127_m8_api",
-    "mig:ammo_127_m903"
+    "mig:ammo_127_m903",
+    "mig:ammo_45acp_bp",
+    "mig:ammo_45acp_fmj",
+    "mig:ammo_45acp_jhp",
+    "mig:ammo_545x39_ps",
+    "mig:ammo_545x39_pp",
+    "mig:ammo_545x39_bp",
+    "mig:ammo_762x54r_r1",
+    "mig:ammo_762x54r_lps",
+    "mig:ammo_762x54r_7n1",
+    "mig:ammo_762x54r_7n13",
+    "mig:ammo_57x28_ss197",
+    "mig:ammo_57x28_ss190",
+    "mig:ammo_9x39_sp5",
+    "mig:ammo_9x39_sp6",
+    "mig:ammo_338lm_fmj",
+    "mig:ammo_338lm_ap"
   ]
 }

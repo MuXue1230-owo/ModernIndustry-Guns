@@ -1,0 +1,65 @@
+{
+  "type": "mi:process",
+  "process": "mi:assembly",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "mig:casing_762x54r"
+      },
+      "count": 4
+    },
+    {
+      "ingredient": {
+        "item": "mig:proj_fmj_jacketed"
+      },
+      "count": 4
+    },
+    {
+      "ingredient": {
+        "item": "mig:smokeless_propellant"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "mig:primer_boxer"
+      },
+      "count": 4
+    },
+    {
+      "ingredient": {
+        "type": "neoforge:components",
+        "items": "mi:technical_dossier",
+        "components": {
+          "mi:research_topic": "mig:smokeless_nitration"
+        }
+      },
+      "count": 1,
+      "consumed": false
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mig:ammo_762x54r_lps",
+        "count": 4
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 60,
+  "energy": {
+    "medium": "mi:electric",
+    "power": 4000
+  },
+  "operations": [
+    {
+      "operation": "mi:fastening",
+      "duration": 30
+    },
+    {
+      "operation": "mi:testing",
+      "duration": 30
+    }
+  ]
+}

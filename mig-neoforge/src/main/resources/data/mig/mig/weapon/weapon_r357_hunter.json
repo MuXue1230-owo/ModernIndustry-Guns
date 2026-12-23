@@ -1,0 +1,46 @@
+{
+  "id": "mig:weapon_r357_hunter",
+  "display_name": "MI-ARSENAL R357-H",
+  "tier": "r3",
+  "caliber": "mig:caliber_357",
+  "barrel_mm": 203,
+  "feed_action": "cylinder_da_sa",
+  "open_bolt": false,
+  "fire_modes": [
+    "semi"
+  ],
+  "rpm": 160,
+  "rail_standards": [
+    "mil_std_1913"
+  ],
+  "capacity": 6,
+  "base_faults_per_10k": {
+    "misfire": 9
+  },
+  "slots": [
+    "optic",
+    "muzzle"
+  ],
+  "base_dispersion_001_mrad": 54,
+  "thermal_mass_j_per_k": 470,
+  "handling": {
+    "mass_mg": 1350000,
+    "recoil_pitch_001_mrad": 680,
+    "recoil_yaw_001_mrad": 95,
+    "recoil_bias_bp": 100,
+    "recoil_kick_z_mm": 30,
+    "first_shot_recoil_bp": 10400,
+    "recovery_omega_x10": 185,
+    "ads_time_ticks": 5,
+    "tac_reload_ticks": 34,
+    "dry_reload_ticks": 34,
+    "chamber_ticks": 8,
+    "heat_dissipation_bp": 10800,
+    "fouling_sensitivity_bp": 2500,
+    "base_sound_mod_bp": 10000,
+    "burst_count": 0,
+    "burst_rpm": 0,
+    "ergonomic_sway_bp": 7800,
+    "temperament_tag": "revolver_precision"
+  }
+}

@@ -9,5 +9,10 @@
   "recoil_mod_bp": 8500,
   "velocity_mod_bp": 10000,
   "sound_mod_bp": 10000,
-  "capacity": 0
+  "capacity": 0,
+  "ads_speed_mod_bp": 9600,
+  "sway_mod_bp": 9400,
+  "heat_mod_bp": 10000,
+  "provides_rail": "none",
+  "tactical_device": false
 }

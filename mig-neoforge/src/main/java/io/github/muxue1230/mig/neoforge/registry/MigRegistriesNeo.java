@@ -7,7 +7,10 @@ import io.github.muxue1230.mig.api.component.AttachmentsData;
 import io.github.muxue1230.mig.api.component.HiddenFaultData;
 import io.github.muxue1230.mig.api.component.MagazineStateData;
 import io.github.muxue1230.mig.api.component.OpticStateData;
+import io.github.muxue1230.mig.api.component.ServicePartsData;
 import io.github.muxue1230.mig.api.component.WeaponStateData;
+import io.github.muxue1230.mig.api.spec.AttachmentSlot;
+import io.github.muxue1230.mig.api.spec.PartSpec;
 import io.github.muxue1230.mig.core.component.MigDataComponents;
 import io.github.muxue1230.mig.neoforge.block.BallisticChronographBlock;
 import io.github.muxue1230.mig.neoforge.block.GunsmithBenchBlock;
@@ -54,8 +57,8 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /**
- * Canonical NeoForge registry definitions for all 6 DataComponents, 7 Blocks, 4 BlockEntities,
- * 116 Items, 16 SoundEvents, 2 MenuTypes, and the {@code mig} CreativeModeTab.
+ * Canonical NeoForge registry definitions for all 8 DataComponents, 7 Blocks, 4 BlockEntities,
+ * 240 Items, 20 SoundEvents, 2 MenuTypes, and the {@code mig} CreativeModeTab.
  */
 public final class MigRegistriesNeo {
     private MigRegistriesNeo() {}
@@ -73,10 +76,10 @@ public final class MigRegistriesNeo {
     public static final DeferredRegister<CreativeModeTab> CREATIVE_TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MigConstants.MOD_ID);
 
-    private static final List<DeferredItem<? extends Item>> ALL_ITEMS = new ArrayList<>(128);
-    private static final List<DeferredItem<MigWeaponItem>> WEAPON_ITEMS = new ArrayList<>(11);
+    private static final List<DeferredItem<? extends Item>> ALL_ITEMS = new ArrayList<>(256);
+    private static final List<DeferredItem<MigWeaponItem>> WEAPON_ITEMS = new ArrayList<>(64);
 
-    // ---- 6 DataComponentTypes (§6) ----
+    // ---- 8 DataComponentTypes (§6 + service parts & part wear) ----
 
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<WeaponStateData>> WEAPON_STATE =
             DATA_COMPONENTS.registerComponentType("weapon_state", builder -> builder
@@ -109,6 +112,16 @@ public final class MigRegistriesNeo {
             DATA_COMPONENTS.registerComponentType("armor_plate", builder -> builder
                     .persistent(MigDataComponents.ARMOR_PLATE_CODEC)
                     .networkSynchronized(MigDataComponents.ARMOR_PLATE_STREAM_CODEC));
+
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<ServicePartsData>> SERVICE_PARTS =
+            DATA_COMPONENTS.registerComponentType("service_parts", builder -> builder
+                    .persistent(MigDataComponents.SERVICE_PARTS_CODEC)
+                    .networkSynchronized(MigDataComponents.SERVICE_PARTS_STREAM_CODEC));
+
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> PART_WEAR =
+            DATA_COMPONENTS.registerComponentType("part_wear", builder -> builder
+                    .persistent(MigDataComponents.PART_WEAR_CODEC)
+                    .networkSynchronized(MigDataComponents.PART_WEAR_STREAM_CODEC));
 
     // ---- 7 Blocks ----
 
@@ -158,10 +171,14 @@ public final class MigRegistriesNeo {
     public static final DeferredHolder<MenuType<?>, MenuType<MagLoaderMenu>> MAG_LOADER_MENU =
             MENU_TYPES.register("mag_loader", () -> IMenuTypeExtension.create(MagLoaderMenu::new));
 
-    // ---- 16 SoundEvents ----
+    // ---- 20 SoundEvents ----
 
     public static final DeferredHolder<SoundEvent, SoundEvent> SOUND_FIRE_PISTOL = registerSound("weapon.fire_pistol");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SOUND_FIRE_SMG = registerSound("weapon.fire_smg");
     public static final DeferredHolder<SoundEvent, SoundEvent> SOUND_FIRE_RIFLE = registerSound("weapon.fire_rifle");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SOUND_FIRE_BATTLE_RIFLE = registerSound("weapon.fire_battle_rifle");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SOUND_FIRE_DMR = registerSound("weapon.fire_dmr");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SOUND_FIRE_SNIPER = registerSound("weapon.fire_sniper");
     public static final DeferredHolder<SoundEvent, SoundEvent> SOUND_FIRE_SHOTGUN = registerSound("weapon.fire_shotgun");
     public static final DeferredHolder<SoundEvent, SoundEvent> SOUND_FIRE_HEAVY = registerSound("weapon.fire_heavy");
     public static final DeferredHolder<SoundEvent, SoundEvent> SOUND_FIRE_SUPPRESSED = registerSound("weapon.fire_suppressed");
@@ -201,42 +218,53 @@ public final class MigRegistriesNeo {
     public static final DeferredItem<MigWeaponItem> WEAPON_M107 = regWeapon("weapon_m107");
 
     static {
-        // 27 Ammos
+        // Remaining 49 Weapons (60 total including the 11 named static holders above)
+        var namedWeaponIds = java.util.Set.of(
+                MigCanonicalCatalog.WEAPON_M357_SERVICE,
+                MigCanonicalCatalog.WEAPON_M870,
+                MigCanonicalCatalog.WEAPON_M24,
+                MigCanonicalCatalog.WEAPON_M9,
+                MigCanonicalCatalog.WEAPON_K54_9,
+                MigCanonicalCatalog.WEAPON_AKM,
+                MigCanonicalCatalog.WEAPON_M17,
+                MigCanonicalCatalog.WEAPON_M4A1,
+                MigCanonicalCatalog.WEAPON_M110,
+                MigCanonicalCatalog.WEAPON_M240B,
+                MigCanonicalCatalog.WEAPON_M107
+        );
+        for (ResourceLocation weaponId : MigCanonicalCatalog.allWeapons().keySet()) {
+            if (!namedWeaponIds.contains(weaponId)) {
+                regWeapon(weaponId.getPath());
+            }
+        }
+        // 43 Ammos
         for (ResourceLocation ammoId : MigCanonicalCatalog.allAmmos().keySet()) {
             regAmmo(ammoId.getPath());
         }
-        // 6 Optics
-        for (ResourceLocation opticId : MigCanonicalCatalog.allOptics().keySet()) {
+        // 10 Optics
+        var opticIds = MigCanonicalCatalog.allOptics().keySet();
+        for (ResourceLocation opticId : opticIds) {
             regOptic(opticId.getPath());
         }
-        // 19 Parts (3 rails, 5 muzzles, 3 underbarrels, 8 magazines)
-        regPart("part_rail_mil_std_1913");
-        regPart("part_rail_slot_rail");
-        regPart("part_rail_dovetail");
-        regPart("part_muzzle_brake_762");
-        regPart("part_flash_hider_556");
-        regPart("part_suppressor_9mm");
-        regPart("part_suppressor_rifle");
-        regPart("part_muzzle_brake_127");
-        regPart("part_vertical_foregrip");
-        regPart("part_tactical_light");
-        regPart("part_folding_bipod");
-
-        regMag("mag_m9_15", MigCanonicalCatalog.CALIBER_9X19, 15);
-        regMag("mag_k54_9_30", MigCanonicalCatalog.CALIBER_9X19, 30);
-        regMag("mag_akm_30", MigCanonicalCatalog.CALIBER_762X39, 30);
-        regMag("mag_m17_17", MigCanonicalCatalog.CALIBER_9X19, 17);
-        regMag("mag_m4a1_30", MigCanonicalCatalog.CALIBER_556X45, 30);
-        regMag("mag_m110_20", MigCanonicalCatalog.CALIBER_762X51, 20);
-        regMag("mag_m240b_100", MigCanonicalCatalog.CALIBER_762X51, 100);
-        regMag("mag_m107_10", MigCanonicalCatalog.CALIBER_127X99, 10);
+        // 62 Non-optic Parts (rails, adapters, muzzles, underbarrels, stocks, magazines/drums/belts)
+        for (PartSpec part : MigCanonicalCatalog.allParts().values()) {
+            if (opticIds.contains(part.id())) {
+                continue;
+            }
+            if (part.slot() == AttachmentSlot.MAGAZINE && !part.compatibleCalibers().isEmpty()) {
+                ResourceLocation caliberId = part.compatibleCalibers().iterator().next();
+                regMag(part.id().getPath(), caliberId, Math.max(1, part.capacity()));
+            } else {
+                regPart(part.id().getPath());
+            }
+        }
 
         // 4 Armor Plates
         for (ResourceLocation plateId : MigCanonicalCatalog.allArmorPlates().keySet()) {
             regPlate(plateId.getPath());
         }
 
-        // 42 Industrial Tooling, Barrels, Receivers, Propellants & Munitions Intermediates
+        // 54 Industrial Tooling, Barrels, Service Parts, Receivers, Propellants & Munitions Intermediates
         regMat("rifling_broach", "r2", false);
         regMat("barrel_revolver_r1", "r1", false);
         regMat("barrel_shotgun_r1", "r1", false);
@@ -249,6 +277,7 @@ public final class MigRegistriesNeo {
         regMat("barrel_pistol_match", "r3", false);
         regMat("barrel_rifle_match", "r3", false);
         regMat("barrel_heavy_match", "r4", false);
+        regMat("barrel_magnum_match", "r4", false);
 
         regMat("receiver_revolver", "r1", false);
         regMat("receiver_shotgun", "r1", false);
@@ -258,7 +287,12 @@ public final class MigRegistriesNeo {
         regMat("receiver_precision", "r3", false);
         regMat("receiver_anti_materiel", "r4", false);
         regMat("bolt_carrier_group", "r2", false);
+        regMat("bolt_carrier_match", "r3", false);
         regMat("trigger_assembly", "r1", false);
+        regMat("trigger_match", "r3", false);
+        regMat("recoil_spring_std", "r1", false);
+        regMat("recoil_spring_heavy", "r2", false);
+        regMat("recoil_spring_light", "r3", false);
         regMat("polymer_furniture", "r3", false);
 
         regMat("black_powder", "r1", true);
@@ -274,6 +308,12 @@ public final class MigRegistriesNeo {
         regMat("casing_556x45", "r3", false);
         regMat("casing_762x51", "r1", false);
         regMat("casing_127x99", "r4", false);
+        regMat("casing_45acp", "r1", false);
+        regMat("casing_545x39", "r2", false);
+        regMat("casing_762x54r", "r1", false);
+        regMat("casing_57x28", "r3", false);
+        regMat("casing_9x39", "r3", false);
+        regMat("casing_338lm", "r4", false);
         regMat("proj_lead_core", "r1", false);
         regMat("proj_fmj_jacketed", "r2", false);
         regMat("proj_steel_penetrator", "r3", false);

@@ -1,0 +1,50 @@
+{
+  "id": "mig:weapon_f57_pistol",
+  "display_name": "MI-ARSENAL F57-P",
+  "tier": "r3",
+  "caliber": "mig:caliber_57x28",
+  "barrel_mm": 122,
+  "feed_action": "box_mag_delayed_blowback",
+  "open_bolt": false,
+  "fire_modes": [
+    "semi"
+  ],
+  "rpm": 460,
+  "rail_standards": [
+    "mil_std_1913"
+  ],
+  "capacity": 20,
+  "base_faults_per_10k": {
+    "stovepipe": 6,
+    "failure_to_feed": 6
+  },
+  "slots": [
+    "optic",
+    "muzzle",
+    "underbarrel",
+    "magazine",
+    "rail_adapter"
+  ],
+  "base_dispersion_001_mrad": 76,
+  "thermal_mass_j_per_k": 300,
+  "handling": {
+    "mass_mg": 617000,
+    "recoil_pitch_001_mrad": 250,
+    "recoil_yaw_001_mrad": 80,
+    "recoil_bias_bp": 100,
+    "recoil_kick_z_mm": 16,
+    "first_shot_recoil_bp": 10200,
+    "recovery_omega_x10": 290,
+    "ads_time_ticks": 2,
+    "tac_reload_ticks": 15,
+    "dry_reload_ticks": 21,
+    "chamber_ticks": 4,
+    "heat_dissipation_bp": 9800,
+    "fouling_sensitivity_bp": 9500,
+    "base_sound_mod_bp": 10000,
+    "burst_count": 0,
+    "burst_rpm": 0,
+    "ergonomic_sway_bp": 5600,
+    "temperament_tag": "hv_feather"
+  }
+}

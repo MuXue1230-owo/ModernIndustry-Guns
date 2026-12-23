@@ -6,11 +6,18 @@
   "rail_standard": "none",
   "compatible_calibers": [
     "mig:caliber_9x19",
-    "mig:caliber_357"
+    "mig:caliber_357",
+    "mig:caliber_45acp",
+    "mig:caliber_57x28"
   ],
   "dispersion_mod_bp": 9600,
   "recoil_mod_bp": 9000,
   "velocity_mod_bp": 10150,
   "sound_mod_bp": 4500,
-  "capacity": 0
+  "capacity": 0,
+  "ads_speed_mod_bp": 10800,
+  "sway_mod_bp": 10600,
+  "heat_mod_bp": 11200,
+  "provides_rail": "none",
+  "tactical_device": false
 }

@@ -1,0 +1,53 @@
+{
+  "id": "mig:weapon_m16a4",
+  "display_name": "MI-ARSENAL M16A4",
+  "tier": "r3",
+  "caliber": "mig:caliber_556x45",
+  "barrel_mm": 508,
+  "feed_action": "box_mag_direct_impingement",
+  "open_bolt": false,
+  "fire_modes": [
+    "semi",
+    "burst"
+  ],
+  "rpm": 800,
+  "rail_standards": [
+    "mil_std_1913",
+    "slot_rail"
+  ],
+  "capacity": 30,
+  "base_faults_per_10k": {
+    "stovepipe": 5,
+    "double_feed": 6
+  },
+  "slots": [
+    "optic",
+    "muzzle",
+    "underbarrel",
+    "magazine",
+    "stock",
+    "rail_adapter"
+  ],
+  "base_dispersion_001_mrad": 34,
+  "thermal_mass_j_per_k": 535,
+  "handling": {
+    "mass_mg": 3400000,
+    "recoil_pitch_001_mrad": 295,
+    "recoil_yaw_001_mrad": 95,
+    "recoil_bias_bp": 350,
+    "recoil_kick_z_mm": 25,
+    "first_shot_recoil_bp": 10400,
+    "recovery_omega_x10": 200,
+    "ads_time_ticks": 8,
+    "tac_reload_ticks": 21,
+    "dry_reload_ticks": 29,
+    "chamber_ticks": 6,
+    "heat_dissipation_bp": 10800,
+    "fouling_sensitivity_bp": 11800,
+    "base_sound_mod_bp": 10000,
+    "burst_count": 3,
+    "burst_rpm": 800,
+    "ergonomic_sway_bp": 9100,
+    "temperament_tag": "rifle_di_flat"
+  }
+}

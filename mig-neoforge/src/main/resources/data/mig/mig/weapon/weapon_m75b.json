@@ -1,0 +1,50 @@
+{
+  "id": "mig:weapon_m75b",
+  "display_name": "MI-ARSENAL M75-B",
+  "tier": "r2",
+  "caliber": "mig:caliber_9x19",
+  "barrel_mm": 120,
+  "feed_action": "box_mag_short_recoil",
+  "open_bolt": false,
+  "fire_modes": [
+    "semi"
+  ],
+  "rpm": 430,
+  "rail_standards": [
+    "mil_std_1913"
+  ],
+  "capacity": 16,
+  "base_faults_per_10k": {
+    "stovepipe": 6,
+    "failure_to_feed": 6
+  },
+  "slots": [
+    "optic",
+    "muzzle",
+    "underbarrel",
+    "magazine",
+    "rail_adapter"
+  ],
+  "base_dispersion_001_mrad": 92,
+  "thermal_mass_j_per_k": 345,
+  "handling": {
+    "mass_mg": 1120000,
+    "recoil_pitch_001_mrad": 345,
+    "recoil_yaw_001_mrad": 95,
+    "recoil_bias_bp": 150,
+    "recoil_kick_z_mm": 20,
+    "first_shot_recoil_bp": 10400,
+    "recovery_omega_x10": 265,
+    "ads_time_ticks": 3,
+    "tac_reload_ticks": 17,
+    "dry_reload_ticks": 23,
+    "chamber_ticks": 5,
+    "heat_dissipation_bp": 10000,
+    "fouling_sensitivity_bp": 9200,
+    "base_sound_mod_bp": 10000,
+    "burst_count": 0,
+    "burst_rpm": 0,
+    "ergonomic_sway_bp": 6600,
+    "temperament_tag": "low_bore_flat"
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "id": "mig:weapon_m14_wood",
+  "display_name": "MI-ARSENAL M14",
+  "tier": "r2",
+  "caliber": "mig:caliber_762x51",
+  "barrel_mm": 559,
+  "feed_action": "box_mag_long_stroke",
+  "open_bolt": false,
+  "fire_modes": [
+    "semi",
+    "auto"
+  ],
+  "rpm": 700,
+  "rail_standards": [
+    "mil_std_1913"
+  ],
+  "capacity": 20,
+  "base_faults_per_10k": {
+    "stovepipe": 7,
+    "failure_to_feed": 6
+  },
+  "slots": [
+    "optic",
+    "muzzle",
+    "underbarrel",
+    "magazine"
+  ],
+  "base_dispersion_001_mrad": 42,
+  "thermal_mass_j_per_k": 560,
+  "handling": {
+    "mass_mg": 4100000,
+    "recoil_pitch_001_mrad": 920,
+    "recoil_yaw_001_mrad": 290,
+    "recoil_bias_bp": 2400,
+    "recoil_kick_z_mm": 52,
+    "first_shot_recoil_bp": 11800,
+    "recovery_omega_x10": 145,
+    "ads_time_ticks": 9,
+    "tac_reload_ticks": 24,
+    "dry_reload_ticks": 32,
+    "chamber_ticks": 7,
+    "heat_dissipation_bp": 10200,
+    "fouling_sensitivity_bp": 7400,
+    "base_sound_mod_bp": 10000,
+    "burst_count": 0,
+    "burst_rpm": 0,
+    "ergonomic_sway_bp": 10400,
+    "temperament_tag": "battle_climb"
+  }
+}

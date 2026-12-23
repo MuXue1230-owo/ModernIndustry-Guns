@@ -1,0 +1,60 @@
+{
+  "type": "mi:process",
+  "process": "mi:assembly",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "mig:barrel_pistol_std"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mig:receiver_stamped"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mig:bolt_carrier_group"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mig:trigger_assembly"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mig:mag_9x19_35"
+      },
+      "count": 1
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mig:weapon_pps43_9",
+        "count": 1
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 160,
+  "energy": {
+    "medium": "mi:electric",
+    "power": 4000
+  },
+  "operations": [
+    {
+      "operation": "mi:fastening",
+      "duration": 80
+    },
+    {
+      "operation": "mi:testing",
+      "duration": 80
+    }
+  ]
+}

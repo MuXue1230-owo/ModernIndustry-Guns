@@ -1,0 +1,23 @@
+{
+  "id": "mig:part_compensator_pistol",
+  "display_name": "MI-ARSENAL Pistol Compensator",
+  "tier": "r2",
+  "slot": "muzzle",
+  "rail_standard": "none",
+  "compatible_calibers": [
+    "mig:caliber_9x19",
+    "mig:caliber_45acp",
+    "mig:caliber_357",
+    "mig:caliber_57x28"
+  ],
+  "dispersion_mod_bp": 9500,
+  "recoil_mod_bp": 8300,
+  "velocity_mod_bp": 10000,
+  "sound_mod_bp": 11200,
+  "capacity": 0,
+  "ads_speed_mod_bp": 10200,
+  "sway_mod_bp": 10000,
+  "heat_mod_bp": 10000,
+  "provides_rail": "none",
+  "tactical_device": false
+}

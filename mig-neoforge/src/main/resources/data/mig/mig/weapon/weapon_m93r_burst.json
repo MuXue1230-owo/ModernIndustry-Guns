@@ -1,0 +1,51 @@
+{
+  "id": "mig:weapon_m93r_burst",
+  "display_name": "MI-ARSENAL M93R",
+  "tier": "r3",
+  "caliber": "mig:caliber_9x19",
+  "barrel_mm": 156,
+  "feed_action": "box_mag_short_recoil",
+  "open_bolt": false,
+  "fire_modes": [
+    "semi",
+    "burst"
+  ],
+  "rpm": 1100,
+  "rail_standards": [
+    "mil_std_1913"
+  ],
+  "capacity": 20,
+  "base_faults_per_10k": {
+    "stovepipe": 10,
+    "double_feed": 9
+  },
+  "slots": [
+    "optic",
+    "muzzle",
+    "underbarrel",
+    "magazine",
+    "rail_adapter"
+  ],
+  "base_dispersion_001_mrad": 118,
+  "thermal_mass_j_per_k": 390,
+  "handling": {
+    "mass_mg": 1170000,
+    "recoil_pitch_001_mrad": 360,
+    "recoil_yaw_001_mrad": 165,
+    "recoil_bias_bp": 800,
+    "recoil_kick_z_mm": 22,
+    "first_shot_recoil_bp": 11200,
+    "recovery_omega_x10": 235,
+    "ads_time_ticks": 4,
+    "tac_reload_ticks": 18,
+    "dry_reload_ticks": 25,
+    "chamber_ticks": 5,
+    "heat_dissipation_bp": 10000,
+    "fouling_sensitivity_bp": 10500,
+    "base_sound_mod_bp": 10000,
+    "burst_count": 3,
+    "burst_rpm": 1100,
+    "ergonomic_sway_bp": 6900,
+    "temperament_tag": "machine_pistol_burst"
+  }
+}

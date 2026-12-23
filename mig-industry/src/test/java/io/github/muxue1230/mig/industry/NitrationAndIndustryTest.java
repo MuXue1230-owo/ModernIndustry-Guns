@@ -18,8 +18,12 @@ import io.github.muxue1230.mig.api.MigConstants;
 import io.github.muxue1230.mig.api.component.ArmorPlateData;
 import io.github.muxue1230.mig.api.component.AttachmentsData;
 import io.github.muxue1230.mig.api.component.HiddenFaultData;
+import io.github.muxue1230.mig.api.component.InstalledServicePart;
 import io.github.muxue1230.mig.api.component.MagazineStateData;
+import io.github.muxue1230.mig.api.component.OpticStateData;
+import io.github.muxue1230.mig.api.component.ServicePartsData;
 import io.github.muxue1230.mig.api.component.WeaponStateData;
+import io.github.muxue1230.mig.api.spec.ServicePartSlot;
 import io.github.muxue1230.mig.api.plc.IRwsPlcEndpoint;
 import io.github.muxue1230.mig.api.spec.AmmoSpec;
 import io.github.muxue1230.mig.api.spec.FireMode;
@@ -601,6 +605,102 @@ final class NitrationAndIndustryTest {
         assertTrue(bench.authorDossier(c, topic).success());
         ItemStack dossier = c.getItem(GunsmithBenchCore.SLOT_OUTPUT);
         assertEquals(topic, adapter.readResearchTopic(dossier));
+    }
+
+    @Test
+    void gunsmithBenchPreservesPartMetaAdapterLocksAndServicePartsAcrossAll60Recipes() {
+        ComponentStorageAdapter adapter = ComponentStorageAdapter.forTesting(env.itemResolver);
+        GunsmithBenchCore bench = new GunsmithBenchCore(adapter);
+        SimpleContainer c = new SimpleContainer(GunsmithBenchCore.CONTAINER_SIZE);
+
+        // 1. Every single one of the 60 firearms has a GunsmithBench recipe
+        assertEquals(60, GunsmithBenchCore.WEAPON_RECIPES.size());
+        for (var weaponId : MigCanonicalCatalog.allWeapons().keySet()) {
+            assertTrue(GunsmithBenchCore.WEAPON_RECIPES.containsKey(weaponId), "Missing bench recipe for " + weaponId);
+        }
+
+        // 2. Adapter mounting, adapter_in_use lock, and PartMeta preservation
+        ItemStack akm = env.stack("mig:weapon_akm", 1);
+        ItemStack adapterPart = env.stack("mig:part_adapter_dovetail_1913", 1);
+        adapter.writePartWear(adapterPart, 1_500);
+        adapter.writeWorkmanship(adapterPart, 6);
+        adapter.writeHeatTreatment(adapterPart, 1);
+        adapter.writeTemperature(adapterPart, 3_050);
+
+        c.setItem(GunsmithBenchCore.SLOT_WEAPON, akm);
+        c.setItem(GunsmithBenchCore.SLOT_PART, env.stack("mig:optic_lpvo_1_8x24", 1));
+        assertFalse(bench.mountAttachment(c).success(), "AKM must reject 1913 optic without adapter");
+
+        c.setItem(GunsmithBenchCore.SLOT_PART, adapterPart);
+        assertTrue(bench.mountAttachment(c).success());
+
+        c.setItem(GunsmithBenchCore.SLOT_PART, env.stack("mig:optic_lpvo_1_8x24", 1));
+        assertTrue(bench.mountAttachment(c).success());
+
+        GunsmithBenchCore.OperationResult lockFail = bench.unmountAttachment(c, AttachmentSlot.RAIL_ADAPTER);
+        assertFalse(lockFail.success());
+        assertEquals("adapter_in_use", lockFail.code());
+
+        assertTrue(bench.unmountAttachment(c, AttachmentSlot.OPTIC).success());
+        c.setItem(GunsmithBenchCore.SLOT_OUTPUT, ItemStack.EMPTY);
+        assertTrue(bench.unmountAttachment(c, AttachmentSlot.RAIL_ADAPTER).success());
+        ItemStack restoredAdapter = c.getItem(GunsmithBenchCore.SLOT_OUTPUT);
+        assertEquals(1_500, adapter.readPartWear(restoredAdapter));
+        assertEquals(6, adapter.readWorkmanship(restoredAdapter));
+        assertEquals(1, adapter.readHeatTreatment(restoredAdapter));
+        assertEquals(3_050, adapter.readTemperature(restoredAdapter));
+
+        // 3. Service-part swaps across all 4 slots preserve receiver workmanship/HT, attachments, optic zero, and magazine
+        c.clearContent();
+        ItemStack m4 = env.stack("mig:weapon_m4a1", 1);
+        adapter.writeWorkmanship(m4, 7);
+        adapter.writeHeatTreatment(m4, 2);
+        OpticStateData zero = new OpticStateData(3, 500, 8, false);
+        MagazineStateData mag = MagazineOps.createFilled(MigCanonicalCatalog.CALIBER_556X45, 30, MigCanonicalCatalog.AMMO_556_M855, 19);
+        AttachmentsData att = AttachmentsData.EMPTY.withSlot(AttachmentSlot.OPTIC, MigCanonicalCatalog.OPTIC_LPVO_1_8X24);
+        adapter.writeOpticState(m4, zero);
+        adapter.writeMagazineState(m4, mag);
+        adapter.writeAttachments(m4, att);
+        adapter.writeWeaponState(m4, new WeaponStateData(
+                WeaponFsmState.READY, FireMode.SEMI, MigCanonicalCatalog.AMMO_556_M855,
+                3_700, 4_200, 1_800, false, 0, 0, FaultType.NONE
+        ));
+        adapter.writeServiceParts(m4, ServicePartsData.EMPTY
+                .withPart(ServicePartSlot.BARREL, new InstalledServicePart(ResourceLocation.fromNamespaceAndPath("mig", "barrel_rifle_std"), 4_200, 5, 1))
+                .withPart(ServicePartSlot.BOLT_CARRIER, new InstalledServicePart(ResourceLocation.fromNamespaceAndPath("mig", "bolt_carrier_group"), 3_000, 6, 0))
+                .withPart(ServicePartSlot.TRIGGER_GROUP, new InstalledServicePart(ResourceLocation.fromNamespaceAndPath("mig", "trigger_assembly"), 2_000, 5, 0))
+                .withPart(ServicePartSlot.RECOIL_SPRING, new InstalledServicePart(ResourceLocation.fromNamespaceAndPath("mig", "recoil_spring_std"), 2_500, 4, 0)));
+
+        c.setItem(GunsmithBenchCore.SLOT_WEAPON, m4);
+        for (var swap : List.of(
+                new String[]{"mig:barrel_rifle_match", "mig:barrel_rifle_std", "4200"},
+                new String[]{"mig:bolt_carrier_match", "mig:bolt_carrier_group", "3000"},
+                new String[]{"mig:trigger_match", "mig:trigger_assembly", "2000"},
+                new String[]{"mig:recoil_spring_heavy", "mig:recoil_spring_std", "2500"}
+        )) {
+            c.setItem(GunsmithBenchCore.SLOT_OUTPUT, ItemStack.EMPTY);
+            ItemStack newPart = env.stack(swap[0], 1);
+            adapter.writeWorkmanship(newPart, 8);
+            adapter.writeHeatTreatment(newPart, 2);
+            c.setItem(GunsmithBenchCore.SLOT_PART, newPart);
+            assertTrue(bench.swapServicePart(c).success(), "Swap failed for " + swap[0]);
+            ItemStack oldOut = c.getItem(GunsmithBenchCore.SLOT_OUTPUT);
+            assertEquals(ResourceLocation.parse(swap[1]), env.itemToId.get(oldOut.getItem()));
+            assertEquals(Integer.parseInt(swap[2]), adapter.readPartWear(oldOut));
+        }
+
+        // Receiver workmanship/HT, attachments, optic zero, and magazine all preserved!
+        assertEquals(7, adapter.readWorkmanship(m4));
+        assertEquals(2, adapter.readHeatTreatment(m4));
+        assertEquals(att, adapter.readAttachments(m4));
+        assertEquals(zero, adapter.readOpticState(m4));
+        assertEquals(mag, adapter.readMagazineState(m4));
+
+        // 4. repairAndClean also restores ServicePartsData wear
+        adapter.writeServiceParts(m4, adapter.readServiceParts(m4).withWear(ServicePartSlot.BOLT_CARRIER, 4_000));
+        c.setItem(GunsmithBenchCore.SLOT_PART, env.stack("mi:alloy_steel_plate", 1));
+        assertTrue(bench.repairAndClean(c).success());
+        assertEquals(1_500, adapter.readServiceParts(m4).wearBp(ServicePartSlot.BOLT_CARRIER));
     }
 
     // ---- 8. MunitionsSafetyCondition ----

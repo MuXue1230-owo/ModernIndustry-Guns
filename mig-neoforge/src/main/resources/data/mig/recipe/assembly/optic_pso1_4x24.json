@@ -1,0 +1,48 @@
+{
+  "type": "mi:process",
+  "process": "mi:assembly",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "mi:quartz_lens"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "mi:steel_plate"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mig:part_rail_dovetail"
+      },
+      "count": 1
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mig:optic_pso1_4x24",
+        "count": 1
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 100,
+  "energy": {
+    "medium": "mi:electric",
+    "power": 4000
+  },
+  "operations": [
+    {
+      "operation": "mi:soldering",
+      "duration": 50
+    },
+    {
+      "operation": "mi:testing",
+      "duration": 50
+    }
+  ]
+}

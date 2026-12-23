@@ -6,6 +6,7 @@ import io.github.muxue1230.mig.api.component.AttachmentsData;
 import io.github.muxue1230.mig.api.component.HiddenFaultData;
 import io.github.muxue1230.mig.api.component.MagazineStateData;
 import io.github.muxue1230.mig.api.component.OpticStateData;
+import io.github.muxue1230.mig.api.component.ServicePartsData;
 import io.github.muxue1230.mig.api.component.WeaponStateData;
 import io.github.muxue1230.mig.api.network.C2SFirePacket;
 import io.github.muxue1230.mig.api.network.S2CBallisticEventPacket;
@@ -15,6 +16,7 @@ import io.github.muxue1230.mig.api.spec.AttachmentSlot;
 import io.github.muxue1230.mig.api.spec.BlockBallisticsSpec;
 import io.github.muxue1230.mig.api.spec.OpticSpec;
 import io.github.muxue1230.mig.api.spec.WeaponSpec;
+import io.github.muxue1230.mig.api.weapon.WeaponFsmState;
 import io.github.muxue1230.mig.ballistics.AcousticCalculator;
 import io.github.muxue1230.mig.ballistics.ExternalBallistics;
 import io.github.muxue1230.mig.ballistics.InternalBallistics;
@@ -68,8 +70,22 @@ public final class WeaponFireCoordinator {
             @Nullable InternalBallistics.InternalSolution cookOffInternalSolution,
             List<ExternalBallistics.ProjectileState> cookOffProjectiles,
             List<S2CBallisticEventPacket> ballisticEvents,
-            S2CWeaponSyncPacket syncPacket
-    ) {}
+            S2CWeaponSyncPacket syncPacket,
+            boolean burstShotFired,
+            int soundModBp,
+            boolean suppressed
+    ) {
+        public TickResolution(
+                WeaponFsmEngine.FsmStepResult fsmResult,
+                @Nullable InternalBallistics.InternalSolution cookOffInternalSolution,
+                List<ExternalBallistics.ProjectileState> cookOffProjectiles,
+                List<S2CBallisticEventPacket> ballisticEvents,
+                S2CWeaponSyncPacket syncPacket
+        ) {
+            this(fsmResult, cookOffInternalSolution, cookOffProjectiles, ballisticEvents, syncPacket,
+                    false, MigConstants.BP_ONE, false);
+        }
+    }
 
     /**
      * Resolves a client {@link C2SFirePacket} on the server: solves anti-clipped lean, runs the FSM,
@@ -128,6 +144,39 @@ public final class WeaponFireCoordinator {
             long dispersionSeed,
             boolean proneOrBrace
     ) {
+        return resolveFire(
+                entityId, handSlot, weapon, state, fault, mag, opticState, attachments, ServicePartsData.EMPTY, pkt,
+                baseEyeXUm, baseEyeYUm, baseEyeZUm, wallDistanceFromCenterUm,
+                ambientTemp01K, workmanship, gameTick, faultRoll10k, dispersionSeed, proneOrBrace
+        );
+    }
+
+    /**
+     * Resolves a client {@link C2SFirePacket} on the server with replaceable service-part modifiers,
+     * integral suppression, brace/prone posture, optic zeroing, and attachment modifiers.
+     */
+    public static FireResolution resolveFire(
+            int entityId,
+            int handSlot,
+            WeaponSpec weapon,
+            WeaponStateData state,
+            HiddenFaultData fault,
+            MagazineStateData mag,
+            OpticStateData opticState,
+            AttachmentsData attachments,
+            @Nullable ServicePartsData serviceParts,
+            C2SFirePacket pkt,
+            long baseEyeXUm,
+            long baseEyeYUm,
+            long baseEyeZUm,
+            long wallDistanceFromCenterUm,
+            int ambientTemp01K,
+            int workmanship,
+            long gameTick,
+            int faultRoll10k,
+            long dispersionSeed,
+            boolean proneOrBrace
+    ) {
         Objects.requireNonNull(weapon, "weapon");
         Objects.requireNonNull(state, "state");
         Objects.requireNonNull(fault, "fault");
@@ -135,6 +184,7 @@ public final class WeaponFireCoordinator {
         Objects.requireNonNull(opticState, "opticState");
         Objects.requireNonNull(attachments, "attachments");
         Objects.requireNonNull(pkt, "pkt");
+        ServicePartsData safeParts = serviceParts != null ? serviceParts : ServicePartsData.EMPTY;
 
         LeanKinematics.LeanPose leanPose = LeanKinematics.solveFromCenterWallDistance(
                 baseEyeXUm, baseEyeYUm, baseEyeZUm,
@@ -142,11 +192,12 @@ public final class WeaponFireCoordinator {
         );
 
         WeaponFsmEngine.FsmStepResult fsm = WeaponFsmEngine.handleFire(
-                weapon, state, fault, mag, opticState, attachments, pkt, gameTick, faultRoll10k
+                weapon, state, fault, mag, opticState, attachments, safeParts, pkt, gameTick, faultRoll10k
         );
 
         MigCanonicalCatalog.AttachmentModifiers mods = MigCanonicalCatalog.aggregateModifiers(attachments);
-        int soundModBp = mods.soundModBp();
+        MigCanonicalCatalog.ServicePartEffects spEffects = MigCanonicalCatalog.aggregateServiceParts(safeParts);
+        int soundModBp = computeEffectiveSoundModBp(weapon, mods);
         boolean suppressed = soundModBp < SUPPRESSED_SOUND_THRESHOLD_BP;
 
         InternalBallistics.InternalSolution internal = null;
@@ -158,8 +209,12 @@ public final class WeaponFireCoordinator {
             if (ammo != null) {
                 int propellantTemp = Math.max(ambientTemp01K, state.barrelTemp01K());
                 internal = InternalBallistics.solve(ammo, weapon.barrelMm(), propellantTemp, workmanship);
-                int effectiveV0 = (int) FixedMath.mulDiv(internal.muzzleVelocityMmS(), mods.velocityModBp(), MigConstants.BP_ONE);
-                int totalDispersion = computeTotalDispersion001Mrad(weapon, internal, mods, pkt.breathHold(), proneOrBrace);
+                int effectiveV0 = (int) FixedMath.mulDiv(
+                        FixedMath.mulDiv(internal.muzzleVelocityMmS(), mods.velocityModBp(), MigConstants.BP_ONE),
+                        spEffects.velocityModBp(),
+                        MigConstants.BP_ONE
+                );
+                int totalDispersion = computeTotalDispersion001Mrad(weapon, internal, mods, spEffects, pkt.breathHold(), proneOrBrace);
 
                 ResourceLocation opticId = attachments.get(AttachmentSlot.OPTIC);
                 OpticSpec optic = opticId != null ? MigCanonicalCatalog.findOptic(opticId).orElse(null) : null;
@@ -232,21 +287,60 @@ public final class WeaponFireCoordinator {
             int workmanship,
             long gameTick
     ) {
+        return tickWeapon(
+                entityId, handSlot, weapon, state, fault, mag, opticState, attachments, ServicePartsData.EMPTY,
+                muzzleXUm, muzzleYUm, muzzleZUm, yaw001Mrad, pitch001Mrad,
+                MigConstants.AMBIENT_TEMP_01K, workmanship, gameTick, 9_999, false, false
+        );
+    }
+
+    /**
+     * Advances weapon FSM, replaceable service parts, burst follow-up shots, and barrel cooling by one server tick.
+     */
+    public static TickResolution tickWeapon(
+            int entityId,
+            int handSlot,
+            WeaponSpec weapon,
+            WeaponStateData state,
+            HiddenFaultData fault,
+            MagazineStateData mag,
+            OpticStateData opticState,
+            AttachmentsData attachments,
+            @Nullable ServicePartsData serviceParts,
+            long muzzleXUm,
+            long muzzleYUm,
+            long muzzleZUm,
+            int yaw001Mrad,
+            int pitch001Mrad,
+            int ambientTemp01K,
+            int workmanship,
+            long gameTick,
+            int faultRoll10k,
+            boolean breathHold,
+            boolean proneOrBrace
+    ) {
         Objects.requireNonNull(weapon, "weapon");
+        ServicePartsData safeParts = serviceParts != null ? serviceParts : ServicePartsData.EMPTY;
+        MigCanonicalCatalog.AttachmentModifiers mods = MigCanonicalCatalog.aggregateModifiers(attachments);
+        MigCanonicalCatalog.ServicePartEffects spEffects = MigCanonicalCatalog.aggregateServiceParts(safeParts);
+        int soundModBp = computeEffectiveSoundModBp(weapon, mods);
+        boolean suppressed = soundModBp < SUPPRESSED_SOUND_THRESHOLD_BP;
+
         WeaponFsmEngine.FsmStepResult fsm = WeaponFsmEngine.tick(
-                weapon, state, fault, mag, opticState, attachments, gameTick
+                weapon, state, fault, mag, opticState, attachments, safeParts, gameTick
         );
 
-        InternalBallistics.InternalSolution cookOffSolution = null;
+        InternalBallistics.InternalSolution solution = null;
         List<ExternalBallistics.ProjectileState> projectiles = List.of();
         List<S2CBallisticEventPacket> events = List.of();
+        boolean burstShotFired = false;
 
         if (fsm.cookOffFired() && fsm.firedAmmoId() != null) {
             AmmoSpec ammo = MigCanonicalCatalog.findAmmo(fsm.firedAmmoId()).orElse(null);
             if (ammo != null) {
-                cookOffSolution = InternalBallistics.solve(ammo, weapon.barrelMm(), state.barrelTemp01K(), workmanship);
+                solution = InternalBallistics.solve(ammo, weapon.barrelMm(), state.barrelTemp01K(), workmanship);
                 projectiles = spawnProjectiles(
-                        ammo, cookOffSolution.muzzleVelocityMmS(),
+                        ammo, solution.muzzleVelocityMmS(),
                         muzzleXUm, muzzleYUm, muzzleZUm,
                         yaw001Mrad, pitch001Mrad,
                         weapon.baseDispersion001Mrad() * 2, gameTick
@@ -256,17 +350,79 @@ public final class WeaponFireCoordinator {
                         ammo.id(),
                         muzzleXUm, muzzleYUm, muzzleZUm,
                         muzzleXUm, muzzleYUm, muzzleZUm,
-                        cookOffSolution.muzzleVelocityMmS(),
+                        solution.muzzleVelocityMmS(),
                         0,
                         ammo.tracer()
                 ));
+            }
+        } else if (fsm.state().burstRemaining() > 0
+                && fsm.state().fsmState() == WeaponFsmState.READY
+                && !fsm.hiddenFault().isFaulted()) {
+            C2SFirePacket followPkt = new C2SFirePacket(0, yaw001Mrad, pitch001Mrad, 0, breathHold);
+            WeaponFsmEngine.FsmStepResult burstFsm = WeaponFsmEngine.handleFire(
+                    weapon, fsm.state(), fsm.hiddenFault(), fsm.magazine(),
+                    fsm.opticState(), fsm.attachments(), fsm.serviceParts(), followPkt, gameTick, faultRoll10k
+            );
+            fsm = burstFsm;
+            if (burstFsm.shotFired() && burstFsm.firedAmmoId() != null) {
+                burstShotFired = true;
+                AmmoSpec ammo = MigCanonicalCatalog.findAmmo(burstFsm.firedAmmoId()).orElse(null);
+                if (ammo != null) {
+                    int propellantTemp = Math.max(ambientTemp01K, burstFsm.state().barrelTemp01K());
+                    solution = InternalBallistics.solve(ammo, weapon.barrelMm(), propellantTemp, workmanship);
+                    int effectiveV0 = (int) FixedMath.mulDiv(
+                            FixedMath.mulDiv(solution.muzzleVelocityMmS(), mods.velocityModBp(), MigConstants.BP_ONE),
+                            spEffects.velocityModBp(),
+                            MigConstants.BP_ONE
+                    );
+                    int totalDispersion = computeTotalDispersion001Mrad(weapon, solution, mods, spEffects, breathHold, proneOrBrace);
+                    ResourceLocation opticId = attachments.get(AttachmentSlot.OPTIC);
+                    OpticSpec optic = opticId != null ? MigCanonicalCatalog.findOptic(opticId).orElse(null) : null;
+                    int zeroOffset001Mrad = computeZeroElevation001Mrad(ammo, effectiveV0, optic, opticState);
+                    int effectivePitch001Mrad = MigFixedMath.clamp(
+                            pitch001Mrad + zeroOffset001Mrad,
+                            -MigTrigLut.QUARTER_TURN + 100,
+                            MigTrigLut.QUARTER_TURN - 100
+                    );
+                    projectiles = spawnProjectiles(
+                            ammo, effectiveV0,
+                            muzzleXUm, muzzleYUm, muzzleZUm,
+                            yaw001Mrad, effectivePitch001Mrad,
+                            totalDispersion, gameTick ^ ((long) entityId << 16)
+                    );
+                    List<S2CBallisticEventPacket> eventList = new ArrayList<>(2);
+                    eventList.add(new S2CBallisticEventPacket(
+                            S2CBallisticEventPacket.EventType.MUZZLE_REPORT,
+                            ammo.id(),
+                            muzzleXUm, muzzleYUm, muzzleZUm,
+                            muzzleXUm, muzzleYUm, muzzleZUm,
+                            effectiveV0,
+                            0,
+                            ammo.tracer()
+                    ));
+                    if (ammo.tracer() && !projectiles.isEmpty()) {
+                        ExternalBallistics.ProjectileState p0 = projectiles.get(0);
+                        eventList.add(new S2CBallisticEventPacket(
+                                S2CBallisticEventPacket.EventType.TRACER,
+                                ammo.id(),
+                                p0.xUm(), p0.yUm(), p0.zUm(),
+                                p0.xUm() + (long) p0.vxMmS() * 50L,
+                                p0.yUm() + (long) p0.vyMmS() * 50L,
+                                p0.zUm() + (long) p0.vzMmS() * 50L,
+                                effectiveV0,
+                                0,
+                                true
+                        ));
+                    }
+                    events = List.copyOf(eventList);
+                }
             }
         }
 
         S2CWeaponSyncPacket sync = S2CWeaponSyncPacket.fromServerState(
                 entityId, handSlot, fsm.state(), fsm.magazine().count(), fsm.boltOffsetBp()
         );
-        return new TickResolution(fsm, cookOffSolution, projectiles, events, sync);
+        return new TickResolution(fsm, solution, projectiles, events, sync, burstShotFired, soundModBp, suppressed);
     }
 
     /**
@@ -396,6 +552,28 @@ public final class WeaponFireCoordinator {
         return computeTotalDispersion001Mrad(weapon, internal, mods, breathHold, false);
     }
 
+    public static int computeEffectiveSoundModBp(
+            WeaponSpec weapon,
+            MigCanonicalCatalog.AttachmentModifiers mods
+    ) {
+        Objects.requireNonNull(weapon, "weapon");
+        Objects.requireNonNull(mods, "mods");
+        return (int) FixedMath.mulDiv(weapon.handling().baseSoundModBp(), mods.soundModBp(), MigConstants.BP_ONE);
+    }
+
+    public static int computeEffectiveAdsTicks(
+            WeaponSpec weapon,
+            MigCanonicalCatalog.AttachmentModifiers mods,
+            MigCanonicalCatalog.ServicePartEffects spEffects
+    ) {
+        Objects.requireNonNull(weapon, "weapon");
+        Objects.requireNonNull(mods, "mods");
+        Objects.requireNonNull(spEffects, "spEffects");
+        long scaled = FixedMath.mulDiv(weapon.handling().adsTimeTicks(), mods.adsSpeedModBp(), MigConstants.BP_ONE);
+        scaled = FixedMath.mulDiv(scaled, spEffects.adsSpeedModBp(), MigConstants.BP_ONE);
+        return (int) Math.max(2L, Math.min(40L, scaled));
+    }
+
     public static int computeTotalDispersion001Mrad(
             WeaponSpec weapon,
             InternalBallistics.InternalSolution internal,
@@ -403,8 +581,22 @@ public final class WeaponFireCoordinator {
             boolean breathHold,
             boolean proneOrBrace
     ) {
+        return computeTotalDispersion001Mrad(
+                weapon, internal, mods, MigCanonicalCatalog.ServicePartEffects.IDENTITY, breathHold, proneOrBrace
+        );
+    }
+
+    public static int computeTotalDispersion001Mrad(
+            WeaponSpec weapon,
+            InternalBallistics.InternalSolution internal,
+            MigCanonicalCatalog.AttachmentModifiers mods,
+            MigCanonicalCatalog.ServicePartEffects spEffects,
+            boolean breathHold,
+            boolean proneOrBrace
+    ) {
         long base = (long) weapon.baseDispersion001Mrad() + internal.extraDispersion001Mrad();
         long afterMods = FixedMath.mulDiv(base, mods.dispersionModBp(), MigConstants.BP_ONE);
+        afterMods = FixedMath.mulDiv(afterMods, spEffects.dispersionModBp(), MigConstants.BP_ONE);
         if (breathHold) {
             afterMods = FixedMath.mulDiv(afterMods, DEFAULT_BREATH_DISPERSION_BP, MigConstants.BP_ONE);
         }
@@ -418,8 +610,17 @@ public final class WeaponFireCoordinator {
             MigCanonicalCatalog.AttachmentModifiers mods,
             boolean proneOrBrace
     ) {
+        return computeEffectiveRecoilBp(mods, MigCanonicalCatalog.ServicePartEffects.IDENTITY, proneOrBrace);
+    }
+
+    public static int computeEffectiveRecoilBp(
+            MigCanonicalCatalog.AttachmentModifiers mods,
+            MigCanonicalCatalog.ServicePartEffects spEffects,
+            boolean proneOrBrace
+    ) {
         Objects.requireNonNull(mods, "mods");
-        long recoilBp = mods.recoilModBp();
+        Objects.requireNonNull(spEffects, "spEffects");
+        long recoilBp = FixedMath.mulDiv(mods.recoilModBp(), spEffects.recoilModBp(), MigConstants.BP_ONE);
         if (proneOrBrace) {
             recoilBp = FixedMath.mulDiv(recoilBp, DEFAULT_BRACE_RECOIL_BP, MigConstants.BP_ONE);
         }

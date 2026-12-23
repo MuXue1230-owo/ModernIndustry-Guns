@@ -1,0 +1,53 @@
+{
+  "id": "mig:weapon_mk18_cqb",
+  "display_name": "MI-ARSENAL Mk18-CQB",
+  "tier": "r3",
+  "caliber": "mig:caliber_556x45",
+  "barrel_mm": 262,
+  "feed_action": "box_mag_direct_impingement",
+  "open_bolt": false,
+  "fire_modes": [
+    "semi",
+    "auto"
+  ],
+  "rpm": 850,
+  "rail_standards": [
+    "mil_std_1913",
+    "slot_rail"
+  ],
+  "capacity": 30,
+  "base_faults_per_10k": {
+    "stovepipe": 9,
+    "double_feed": 10
+  },
+  "slots": [
+    "optic",
+    "muzzle",
+    "underbarrel",
+    "magazine",
+    "stock",
+    "rail_adapter"
+  ],
+  "base_dispersion_001_mrad": 58,
+  "thermal_mass_j_per_k": 405,
+  "handling": {
+    "mass_mg": 2720000,
+    "recoil_pitch_001_mrad": 415,
+    "recoil_yaw_001_mrad": 155,
+    "recoil_bias_bp": 850,
+    "recoil_kick_z_mm": 32,
+    "first_shot_recoil_bp": 11200,
+    "recovery_omega_x10": 220,
+    "ads_time_ticks": 5,
+    "tac_reload_ticks": 18,
+    "dry_reload_ticks": 26,
+    "chamber_ticks": 5,
+    "heat_dissipation_bp": 9100,
+    "fouling_sensitivity_bp": 14800,
+    "base_sound_mod_bp": 10000,
+    "burst_count": 0,
+    "burst_rpm": 0,
+    "ergonomic_sway_bp": 7400,
+    "temperament_tag": "sbr_snappy"
+  }
+}

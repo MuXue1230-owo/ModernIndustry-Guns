@@ -4,7 +4,9 @@ public enum AttachmentSlot {
     OPTIC("optic"),
     MUZZLE("muzzle"),
     UNDERBARREL("underbarrel"),
-    MAGAZINE("magazine");
+    MAGAZINE("magazine"),
+    STOCK("stock"),
+    RAIL_ADAPTER("rail_adapter");
 
     private final String id;
 

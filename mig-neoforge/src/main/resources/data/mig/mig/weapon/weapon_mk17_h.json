@@ -1,0 +1,53 @@
+{
+  "id": "mig:weapon_mk17_h",
+  "display_name": "MI-ARSENAL MK17-H",
+  "tier": "r3",
+  "caliber": "mig:caliber_762x51",
+  "barrel_mm": 406,
+  "feed_action": "box_mag_short_stroke",
+  "open_bolt": false,
+  "fire_modes": [
+    "semi",
+    "auto"
+  ],
+  "rpm": 600,
+  "rail_standards": [
+    "mil_std_1913",
+    "slot_rail"
+  ],
+  "capacity": 20,
+  "base_faults_per_10k": {
+    "stovepipe": 5,
+    "failure_to_feed": 5
+  },
+  "slots": [
+    "optic",
+    "muzzle",
+    "underbarrel",
+    "magazine",
+    "stock",
+    "rail_adapter"
+  ],
+  "base_dispersion_001_mrad": 34,
+  "thermal_mass_j_per_k": 560,
+  "handling": {
+    "mass_mg": 3580000,
+    "recoil_pitch_001_mrad": 710,
+    "recoil_yaw_001_mrad": 170,
+    "recoil_bias_bp": 900,
+    "recoil_kick_z_mm": 42,
+    "first_shot_recoil_bp": 11200,
+    "recovery_omega_x10": 168,
+    "ads_time_ticks": 8,
+    "tac_reload_ticks": 21,
+    "dry_reload_ticks": 28,
+    "chamber_ticks": 6,
+    "heat_dissipation_bp": 10400,
+    "fouling_sensitivity_bp": 6800,
+    "base_sound_mod_bp": 10000,
+    "burst_count": 0,
+    "burst_rpm": 0,
+    "ergonomic_sway_bp": 9500,
+    "temperament_tag": "modern_br_thud"
+  }
+}

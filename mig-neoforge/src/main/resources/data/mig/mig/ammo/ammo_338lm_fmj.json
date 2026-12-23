@@ -1,0 +1,19 @@
+{
+  "id": "mig:ammo_338lm_fmj",
+  "tier": "r4",
+  "caliber": "mig:caliber_338lm",
+  "proj_mass_mg": 16200,
+  "prop_mass_mg": 5800,
+  "ref_barrel_mm": 690,
+  "ref_velocity_mm_s": 905000,
+  "chamber_pressure_pa": 420000000,
+  "bc_milli": 662,
+  "rha_ref_um": 18500,
+  "pellets": 1,
+  "expansion_bp": 11500,
+  "wear_bp": 12000,
+  "fouling_bp": 9000,
+  "frag_threshold_mm_s": 0,
+  "tracer": false,
+  "black_powder": false
+}

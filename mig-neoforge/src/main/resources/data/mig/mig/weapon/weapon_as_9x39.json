@@ -1,0 +1,49 @@
+{
+  "id": "mig:weapon_as_9x39",
+  "display_name": "MI-ARSENAL AS-9x39",
+  "tier": "r3",
+  "caliber": "mig:caliber_9x39",
+  "barrel_mm": 200,
+  "feed_action": "box_mag_long_stroke",
+  "open_bolt": false,
+  "fire_modes": [
+    "semi",
+    "auto"
+  ],
+  "rpm": 900,
+  "rail_standards": [
+    "dovetail"
+  ],
+  "capacity": 20,
+  "base_faults_per_10k": {
+    "stovepipe": 7,
+    "failure_to_feed": 7
+  },
+  "slots": [
+    "optic",
+    "magazine",
+    "rail_adapter"
+  ],
+  "base_dispersion_001_mrad": 44,
+  "thermal_mass_j_per_k": 410,
+  "handling": {
+    "mass_mg": 2500000,
+    "recoil_pitch_001_mrad": 320,
+    "recoil_yaw_001_mrad": 115,
+    "recoil_bias_bp": 950,
+    "recoil_kick_z_mm": 24,
+    "first_shot_recoil_bp": 10600,
+    "recovery_omega_x10": 218,
+    "ads_time_ticks": 5,
+    "tac_reload_ticks": 20,
+    "dry_reload_ticks": 27,
+    "chamber_ticks": 6,
+    "heat_dissipation_bp": 7400,
+    "fouling_sensitivity_bp": 13000,
+    "base_sound_mod_bp": 4500,
+    "burst_count": 0,
+    "burst_rpm": 0,
+    "ergonomic_sway_bp": 7300,
+    "temperament_tag": "subsonic_shredder"
+  }
+}

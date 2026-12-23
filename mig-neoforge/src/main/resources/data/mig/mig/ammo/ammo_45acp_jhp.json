@@ -1,0 +1,19 @@
+{
+  "id": "mig:ammo_45acp_jhp",
+  "tier": "r3",
+  "caliber": "mig:caliber_45acp",
+  "proj_mass_mg": 12000,
+  "prop_mass_mg": 470,
+  "ref_barrel_mm": 127,
+  "ref_velocity_mm_s": 305000,
+  "chamber_pressure_pa": 159000000,
+  "bc_milli": 165,
+  "rha_ref_um": 2200,
+  "pellets": 1,
+  "expansion_bp": 16500,
+  "wear_bp": 9500,
+  "fouling_bp": 9500,
+  "frag_threshold_mm_s": 0,
+  "tracer": false,
+  "black_powder": false
+}

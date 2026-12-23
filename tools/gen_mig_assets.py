@@ -131,50 +131,156 @@ def gen_block_textures(tex_dir: Path) -> None:
         write_png(tex_dir / "block" / f"{bid}_front.png", 16, 16, front)
 
 
-def gen_weapon_textures(tex_dir: Path) -> None:
-    tier_accent = {
-        "r1": (145, 105, 65),
-        "r2": (85, 92, 102),
-        "r3": (54, 60, 68),
-        "r4": (78, 86, 72),
+def _finish_palette(finish: str) -> tuple[tuple[int, int, int], tuple[int, int, int], tuple[int, int, int]]:
+    """Return (receiver, barrel_metal, furniture_trim) RGB palette."""
+    table = {
+        "blued": ((66, 72, 82), (46, 52, 62), (96, 66, 44)),
+        "blued_wood": ((64, 70, 80), (44, 50, 58), (138, 86, 48)),
+        "blued_bakelite": ((62, 68, 78), (44, 50, 58), (146, 76, 44)),
+        "parkerized": ((88, 94, 92), (62, 68, 66), (72, 76, 74)),
+        "parkerized_wood": ((86, 92, 90), (60, 66, 64), (126, 84, 50)),
+        "matte_steel": ((76, 82, 90), (50, 56, 64), (58, 62, 68)),
+        "matte_polymer": ((58, 62, 68), (44, 48, 54), (48, 52, 58)),
+        "fde_polymer": ((156, 134, 96), (52, 56, 62), (138, 116, 82)),
+        "fde_steel": ((142, 122, 88), (62, 66, 72), (124, 106, 76)),
+        "od_polymer": ((84, 96, 72), (48, 52, 58), (72, 84, 62)),
+        "od_parkerized": ((82, 94, 74), (56, 62, 64), (66, 78, 58)),
+        "stainless": ((166, 174, 182), (138, 146, 156), (92, 66, 46)),
+        "nitride_black": ((52, 56, 64), (38, 42, 48), (66, 70, 78)),
     }
+    return table.get(finish, ((78, 84, 92), (50, 56, 64), (72, 76, 82)))
+
+
+def gen_weapon_textures(tex_dir: Path) -> None:
     for w in cat.WEAPONS:
         wid = w["id"]
+        arch = w.get("archetype", "ar_rifle")
+        rec_col, brl_col, trim_col = _finish_palette(w.get("finish", "matte_steel"))
+        mag_col = (54, 58, 64) if "wood" not in w.get("finish", "") else (86, 72, 58)
         rng = seed_rng("weapon:" + wid)
-        dark = (42, 46, 52)
-        steel = (118, 124, 134)
-        trim = tier_accent[w["tier"]]
-
-        is_pistol = w["barrel_mm"] <= 160
-        is_smg = 160 < w["barrel_mm"] <= 260
-        is_heavy = w["barrel_mm"] >= 600
 
         rec = make_canvas(32, 32)
         brl = make_canvas(32, 32)
         comp = make_canvas(32, 32)
 
-        if is_pistol:
-            # Slide / receiver
-            fill_rect(rec, 32, 32, 7, 12, 18, 16, (*steel, 255))
-            fill_rect(rec, 32, 32, 8, 16, 12, 24, (*trim, 255))  # grip
-            fill_rect(rec, 32, 32, 12, 16, 15, 19, (*dark, 255))  # trigger guard
-            fill_rect(brl, 32, 32, 18, 12, 24, 14, (*dark, 255))  # barrel
-        elif is_smg:
-            fill_rect(rec, 32, 32, 5, 12, 19, 17, (*dark, 255))
-            fill_rect(rec, 32, 32, 8, 17, 11, 24, (*trim, 255))
-            fill_rect(rec, 32, 32, 14, 17, 17, 25, (*steel, 255))  # mag
-            fill_rect(brl, 32, 32, 19, 13, 27, 15, (*steel, 255))
+        if arch in ("revolver", "revolver_long"):
+            # Classic cylinder revolver silhouette
+            fill_rect(rec, 32, 32, 7, 16, 11, 24, (*trim_col, 255))  # curved grip
+            fill_rect(rec, 32, 32, 9, 13, 18, 17, (*rec_col, 255))  # frame
+            fill_rect(rec, 32, 32, 12, 12, 16, 16, (*brl_col, 255))  # cylinder
+            fill_rect(rec, 32, 32, 12, 17, 14, 19, (*brl_col, 255))  # trigger guard
+            brl_end = 28 if arch == "revolver_long" else 24
+            fill_rect(brl, 32, 32, 18, 12, brl_end, 14, (*brl_col, 255))  # barrel
+            fill_rect(brl, 32, 32, 18, 14, brl_end - 2, 15, (*rec_col, 255))  # underlug
+            put_px(brl, 32, 32, brl_end, 11, (205, 190, 95, 255))  # front sight
+        elif arch in ("pistol", "compact_pistol", "pistol_comp"):
+            x0 = 9 if arch == "compact_pistol" else 7
+            slide_end = 21 if arch == "compact_pistol" else 24 if arch == "pistol_comp" else 22
+            fill_rect(rec, 32, 32, x0 + 1, 16, x0 + 4, 24, (*trim_col, 255))  # grip
+            fill_rect(rec, 32, 32, x0, 12, slide_end - 3, 15, (*rec_col, 255))  # slide
+            fill_rect(rec, 32, 32, x0 + 1, 15, slide_end - 3, 16, (*trim_col, 255))  # frame
+            fill_rect(rec, 32, 32, x0 + 4, 16, x0 + 7, 19, (*brl_col, 255))  # trigger guard
+            fill_rect(brl, 32, 32, slide_end - 3, 12, slide_end, 14, (*brl_col, 255))  # barrel tip
+            if arch == "pistol_comp":
+                fill_rect(brl, 32, 32, 23, 12, 26, 15, (*rec_col, 255))  # compensator
+                fill_rect(rec, 32, 32, x0 + 2, 22, x0 + 5, 27, (*mag_col, 255))  # extended mag
+        elif arch in ("smg", "smg_vector", "bullpup_pdw"):
+            if arch == "bullpup_pdw":
+                fill_rect(rec, 32, 32, 5, 12, 22, 18, (*trim_col, 255))
+                fill_rect(rec, 32, 32, 9, 10, 22, 12, (*mag_col, 255))  # top horizontal mag
+                fill_rect(rec, 32, 32, 12, 18, 15, 22, (*brl_col, 255))  # grip hole
+                fill_rect(brl, 32, 32, 22, 13, 25, 15, (*brl_col, 255))
+            elif arch == "smg_vector":
+                fill_rect(rec, 32, 32, 3, 13, 8, 16, (*trim_col, 255))  # folding stock
+                fill_rect(rec, 32, 32, 8, 12, 21, 17, (*rec_col, 255))
+                fill_rect(rec, 32, 32, 15, 17, 20, 22, (*trim_col, 255))  # vector housing
+                fill_rect(rec, 32, 32, 16, 22, 19, 27, (*mag_col, 255))  # angled mag
+                fill_rect(rec, 32, 32, 9, 17, 12, 23, (*trim_col, 255))  # grip
+                fill_rect(brl, 32, 32, 21, 13, 25, 15, (*brl_col, 255))
+            else:
+                fill_rect(rec, 32, 32, 3, 13, 7, 15, (*brl_col, 255))  # wire stock
+                fill_rect(rec, 32, 32, 7, 12, 19, 17, (*rec_col, 255))
+                fill_rect(rec, 32, 32, 8, 17, 11, 24, (*trim_col, 255))
+                fill_rect(rec, 32, 32, 14, 17, 17, 26, (*mag_col, 255))
+                fill_rect(brl, 32, 32, 19, 13, 26, 15, (*brl_col, 255))
+        elif arch in ("shotgun_db", "shotgun", "shotgun_mag", "shotgun_heavy"):
+            fill_rect(rec, 32, 32, 2, 15, 8, 20, (*trim_col, 255))  # stock
+            fill_rect(rec, 32, 32, 8, 13, 17, 17, (*rec_col, 255))  # receiver
+            if arch == "shotgun_db":
+                fill_rect(brl, 32, 32, 17, 12, 30, 14, (*brl_col, 255))  # upper barrel
+                fill_rect(brl, 32, 32, 17, 14, 30, 16, (*rec_col, 255))  # lower barrel
+                fill_rect(rec, 32, 32, 16, 15, 22, 17, (*trim_col, 255))  # wood forend
+            else:
+                fill_rect(brl, 32, 32, 17, 12, 29, 14, (*brl_col, 255))  # barrel
+                fill_rect(brl, 32, 32, 17, 15, 27, 16, (*rec_col, 255))  # mag tube
+                fill_rect(rec, 32, 32, 18, 16, 23, 18, (*trim_col, 255))  # pump forend
+                if arch == "shotgun_mag":
+                    fill_rect(rec, 32, 32, 13, 17, 17, 25, (*mag_col, 255))
+                if arch == "shotgun_heavy":
+                    fill_rect(brl, 32, 32, 17, 11, 26, 12, (*rec_col, 255))  # heat shield
+        elif arch in ("lmg", "lmg_belt"):
+            fill_rect(rec, 32, 32, 1, 14, 8, 19, (*trim_col, 255))  # stock
+            fill_rect(rec, 32, 32, 8, 11, 20, 17, (*rec_col, 255))  # heavy receiver
+            fill_rect(rec, 32, 32, 9, 17, 12, 23, (*trim_col, 255))  # grip
+            if arch == "lmg_belt":
+                fill_rect(rec, 32, 32, 13, 17, 19, 25, (*trim_col, 255))  # belt box
+            else:
+                fill_rect(rec, 32, 32, 14, 17, 17, 26, (*mag_col, 255))  # 45-rd mag
+            fill_rect(brl, 32, 32, 20, 12, 29, 14, (*brl_col, 255))  # heavy barrel
+            fill_rect(brl, 32, 32, 20, 15, 26, 16, (*rec_col, 255))  # gas tube
+            fill_rect(brl, 32, 32, 26, 15, 27, 21, (*brl_col, 255))  # bipod leg
+        elif arch in ("amr", "amr_bullpup"):
+            if arch == "amr_bullpup":
+                fill_rect(rec, 32, 32, 1, 12, 14, 18, (*rec_col, 255))
+                fill_rect(rec, 32, 32, 4, 18, 8, 24, (*mag_col, 255))  # rear mag
+                fill_rect(rec, 32, 32, 10, 18, 13, 23, (*trim_col, 255))  # grip
+            else:
+                fill_rect(rec, 32, 32, 1, 13, 7, 18, (*trim_col, 255))  # heavy stock
+                fill_rect(rec, 32, 32, 7, 12, 17, 17, (*rec_col, 255))
+                fill_rect(rec, 32, 32, 12, 17, 16, 23, (*mag_col, 255))
+                fill_rect(rec, 32, 32, 8, 17, 11, 22, (*trim_col, 255))
+            fill_rect(brl, 32, 32, 16, 12, 28, 15, (*brl_col, 255))  # heavy barrel
+            fill_rect(brl, 32, 32, 28, 11, 31, 16, (*rec_col, 255))  # tank muzzle brake
+            fill_rect(brl, 32, 32, 22, 16, 23, 22, (*brl_col, 255))  # heavy bipod
+        elif arch in ("bullpup_rifle", "bullpup_sniper"):
+            fill_rect(rec, 32, 32, 3, 12, 20, 18, (*trim_col, 255))
+            fill_rect(rec, 32, 32, 9, 11, 19, 13, (*rec_col, 255))  # upper rail
+            fill_rect(rec, 32, 32, 6, 18, 9, 25, (*mag_col, 255))  # rear bullpup mag
+            fill_rect(rec, 32, 32, 13, 18, 16, 23, (*rec_col, 255))  # forward grip
+            end_x = 30 if arch == "bullpup_sniper" else 28
+            fill_rect(brl, 32, 32, 20, 13, end_x, 15, (*brl_col, 255))
+            if arch == "bullpup_sniper":
+                fill_rect(brl, 32, 32, 28, 12, 31, 16, (*rec_col, 255))
+        elif arch in ("suppressed_dmr", "suppressed_rifle"):
+            fill_rect(rec, 32, 32, 2, 14, 9, 19, (*trim_col, 255))  # stock
+            fill_rect(rec, 32, 32, 9, 12, 18, 17, (*rec_col, 255))  # receiver
+            fill_rect(rec, 32, 32, 9, 17, 12, 23, (*trim_col, 255))
+            mag_h = 23 if arch == "suppressed_dmr" else 25
+            fill_rect(rec, 32, 32, 14, 17, 17, mag_h, (*mag_col, 255))
+            fill_rect(brl, 32, 32, 18, 12, 30, 16, (*brl_col, 255))  # fat integral suppressor
+        elif arch in ("bolt_wood", "sniper_bolt", "sniper_magnum", "dmr_svd", "dmr_ebr", "ar_dmr", "rifle_wood"):
+            fill_rect(rec, 32, 32, 1, 14, 9, 20, (*trim_col, 255))  # stock
+            fill_rect(rec, 32, 32, 9, 12, 19, 17, (*rec_col, 255))  # receiver
+            fill_rect(rec, 32, 32, 10, 11, 18, 12, (*brl_col, 255))  # optic rail
+            if arch in ("dmr_svd", "dmr_ebr", "ar_dmr", "sniper_magnum"):
+                fill_rect(rec, 32, 32, 14, 17, 17, 23, (*mag_col, 255))
+                fill_rect(rec, 32, 32, 9, 17, 12, 22, (*trim_col, 255))
+            fill_rect(brl, 32, 32, 19, 13, 30, 15, (*brl_col, 255))  # long barrel
+            if arch == "sniper_magnum":
+                fill_rect(brl, 32, 32, 29, 12, 31, 16, (*rec_col, 255))
         else:
-            # Rifle / Shotgun / Anti-materiel
-            stock_x0 = 2 if is_heavy else 3
-            fill_rect(rec, 32, 32, stock_x0, 14, 9, 19, (*trim, 255))  # stock
-            fill_rect(rec, 32, 32, 9, 12, 19, 17, (*steel, 255))  # receiver
-            fill_rect(rec, 32, 32, 9, 17, 12, 23, (*trim, 255))  # grip
-            fill_rect(rec, 32, 32, 14, 17, 17, 24, (*dark, 255))  # mag / box
-            brl_end = 30 if is_heavy else 28
-            fill_rect(brl, 32, 32, 19, 13, brl_end, 15, (*dark, 255))  # barrel
-            if is_heavy:
-                fill_rect(brl, 32, 32, 28, 12, 31, 16, (*steel, 255))  # muzzle brake
+            # Conventional AR / AK / battle rifle / short carbine
+            short = arch in ("ak_short", "ar_short")
+            long_r = arch in ("ar_long",)
+            fill_rect(rec, 32, 32, 2, 14, 8, 19, (*trim_col, 255))  # stock
+            fill_rect(rec, 32, 32, 8, 12, 19, 17, (*rec_col, 255))  # receiver
+            fill_rect(rec, 32, 32, 9, 17, 12, 23, (*trim_col, 255))  # grip
+            fill_rect(rec, 32, 32, 14, 17, 17, 25, (*mag_col, 255))  # curved/straight mag
+            if arch in ("ak_rifle", "ak_short"):
+                fill_rect(rec, 32, 32, 15, 22, 18, 26, (*mag_col, 255))  # AK curve
+            fill_rect(rec, 32, 32, 18, 13, 23 if not short else 21, 16, (*trim_col, 255))  # handguard
+            brl_end = 30 if long_r else 25 if short else 28
+            fill_rect(brl, 32, 32, 21 if short else 19, 13, brl_end, 15, (*brl_col, 255))
 
         for i in range(32 * 32):
             if rec[i][3] > 0:
@@ -237,11 +343,22 @@ def gen_item_textures(tex_dir: Path) -> None:
         px = make_canvas(16, 16)
         if p["slot"] == "magazine":
             col = (70, 74, 82) if p["tier"] != "r3" else (55, 62, 56)
-            fill_rect(px, 16, 16, 5, 2, 10, 13, (*col, 255))
-            fill_rect(px, 16, 16, 5, 12, 11, 14, (130, 136, 144, 255))
+            if "drum" in pid:
+                fill_rect(px, 16, 16, 6, 2, 9, 6, (*col, 255))
+                fill_rect(px, 16, 16, 3, 6, 12, 13, (*col, 255))
+                fill_rect(px, 16, 16, 5, 8, 10, 11, (130, 136, 144, 255))
+            else:
+                fill_rect(px, 16, 16, 5, 2, 10, 13, (*col, 255))
+                fill_rect(px, 16, 16, 5, 12, 11, 14, (130, 136, 144, 255))
         elif p["slot"] == "muzzle":
             fill_rect(px, 16, 16, 4, 6, 12, 9, (64, 68, 76, 255))
             fill_rect(px, 16, 16, 2, 7, 4, 8, (110, 116, 124, 255))
+        elif p["slot"] == "stock":
+            fill_rect(px, 16, 16, 2, 5, 13, 8, (76, 82, 90, 255))
+            fill_rect(px, 16, 16, 2, 5, 5, 12, (58, 64, 72, 255))
+        elif p["slot"] == "rail_adapter":
+            fill_rect(px, 16, 16, 2, 6, 13, 8, (115, 124, 134, 255))
+            fill_rect(px, 16, 16, 5, 8, 10, 11, (72, 78, 86, 255))
         else:
             fill_rect(px, 16, 16, 2, 6, 13, 9, (84, 90, 98, 255))
             fill_rect(px, 16, 16, 6, 9, 9, 13, (60, 66, 72, 255))
@@ -282,6 +399,11 @@ def gen_item_textures(tex_dir: Path) -> None:
             col = (58, 72, 62) if "polymer" in mid else (98, 106, 116)
             fill_rect(px, 16, 16, 3, 5, 12, 10, (*col, 255))
             fill_rect(px, 16, 16, 5, 10, 8, 13, (*col, 255))
+        elif "spring" in mid:
+            col = (145, 152, 162) if "std" in mid else (196, 158, 72) if "heavy" in mid else (86, 185, 205)
+            for sx in range(2, 14, 2):
+                fill_rect(px, 16, 16, sx, 6, sx, 10, (*col, 255))
+            fill_rect(px, 16, 16, 2, 7, 13, 8, (72, 78, 86, 255))
         elif "casing" in mid or "hull" in mid:
             fill_rect(px, 16, 16, 6, 5, 9, 13, (204, 168, 70, 255))
         elif "proj" in mid:
@@ -386,10 +508,27 @@ def _write_ogg_vorbis(path: Path, samples: list[float], sr: int = 44100) -> None
 def _synth_sfx(name: str, sr: int = 44100) -> list[float]:
     rng = seed_rng("sfx:" + name)
     if "fire" in name:
-        dur = 0.35 if "heavy" in name or "shotgun" in name else 0.22
+        dur = (
+            0.40 if ("heavy" in name or "sniper" in name)
+            else 0.32 if ("shotgun" in name or "battle" in name or "dmr" in name)
+            else 0.17 if "smg" in name
+            else 0.22
+        )
         n = int(sr * dur)
-        f0 = 110.0 if "heavy" in name else 160.0 if "rifle" in name else 210.0
-        decay = 0.04 if "suppressed" in name else 0.09
+        f0 = (
+            95.0 if "heavy" in name
+            else 125.0 if ("sniper" in name or "battle" in name)
+            else 145.0 if ("dmr" in name or "shotgun" in name)
+            else 165.0 if "rifle" in name
+            else 255.0 if "smg" in name
+            else 210.0
+        )
+        decay = (
+            0.035 if "suppressed" in name
+            else 0.055 if "smg" in name
+            else 0.12 if ("heavy" in name or "sniper" in name)
+            else 0.09
+        )
         out: list[float] = []
         for i in range(n):
             t = i / sr
@@ -431,7 +570,11 @@ def _synth_sfx(name: str, sr: int = 44100) -> list[float]:
 
 SOUND_DEFS: list[tuple[str, str, str]] = [
     ("weapon/fire_pistol", "Pistol fires", "手枪击发"),
+    ("weapon/fire_smg", "SMG chatters", "冲锋枪击发"),
     ("weapon/fire_rifle", "Rifle fires", "步枪击发"),
+    ("weapon/fire_battle_rifle", "Battle rifle barks", "战斗步枪击发"),
+    ("weapon/fire_dmr", "DMR cracks", "精确射手步枪击发"),
+    ("weapon/fire_sniper", "Sniper rifle thunders", "狙击步枪击发"),
     ("weapon/fire_shotgun", "Shotgun blasts", "霰弹枪击发"),
     ("weapon/fire_heavy", "Anti-materiel rifle booms", "反器材步枪轰鸣"),
     ("weapon/fire_suppressed", "Suppressed shot pops", "消音器微声击发"),
@@ -623,13 +766,64 @@ def gen_poses(assets_dir: Path) -> None:
         },
     }
 
-    for archetype in ("default_rifle", "default_pistol", "default_shotgun", "default_heavy"):
+    for archetype in ("default_rifle", "default_pistol", "default_smg", "default_shotgun", "default_sniper", "default_heavy"):
         write_json(
             pose_dir / f"{archetype}.json",
             {"id": f"mig:{archetype}", "bones": bones, "animations": base_tracks},
         )
     for w in cat.WEAPONS:
         wid = w["id"]
+        h = w["handling"]
+        kick_z = round(h["recoil_kick_z_mm"] / 1000.0, 4)
+        pitch_deg = round(min(12.0, h["recoil_pitch_001_mrad"] / 160.0), 3)
+        ads_ms = max(100, h["ads_time_ticks"] * 50)
+        tac_ms = max(400, h["tac_reload_ticks"] * 50)
+        dry_ms = max(600, h["dry_reload_ticks"] * 50)
+        fire_dur = max(80, min(280, int(round(60000.0 / max(120, w["rpm"])))))
+        custom_tracks = dict(base_tracks)
+        custom_tracks["ads"] = {
+            "duration_ms": ads_ms,
+            "loop": False,
+            "interpolation": "cubic",
+            "keyframes": [
+                {"t_ms": 0, "receiver": {"pos": [0.16, -0.10, -0.25], "rot": [0.0, 0.0, 0.0]}},
+                {"t_ms": ads_ms, "receiver": {"pos": [0.0, 0.0, -0.18], "rot": [0.0, 0.0, 0.0]}},
+            ],
+        }
+        custom_tracks["fire"] = {
+            "duration_ms": fire_dur,
+            "loop": False,
+            "interpolation": "linear",
+            "keyframes": [
+                {"t_ms": 0, "receiver": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0]}, "bolt": {"pos": [0.0, 0.0, 0.0]}},
+                {"t_ms": max(20, fire_dur // 3), "receiver": {"pos": [0.0, 0.012, kick_z], "rot": [pitch_deg, 0.0, 0.0]}, "bolt": {"pos": [0.0, 0.0, 0.065]}, "cue": "eject_brass"},
+                {"t_ms": fire_dur, "receiver": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0]}, "bolt": {"pos": [0.0, 0.0, 0.0]}},
+            ],
+        }
+        custom_tracks["reload_tac"] = {
+            "duration_ms": tac_ms,
+            "loop": False,
+            "interpolation": "cubic",
+            "keyframes": [
+                {"t_ms": 0, "magazine": {"pos": [0.0, 0.0, 0.0]}},
+                {"t_ms": int(tac_ms * 0.28), "magazine": {"pos": [0.0, -0.28, 0.04]}, "cue": "sound:mig:weapon.mag_out"},
+                {"t_ms": int(tac_ms * 0.72), "magazine": {"pos": [0.0, -0.28, 0.04]}},
+                {"t_ms": int(tac_ms * 0.94), "magazine": {"pos": [0.0, 0.0, 0.0]}, "cue": "sound:mig:weapon.mag_in"},
+                {"t_ms": tac_ms, "magazine": {"pos": [0.0, 0.0, 0.0]}},
+            ],
+        }
+        custom_tracks["reload_dry"] = {
+            "duration_ms": dry_ms,
+            "loop": False,
+            "interpolation": "cubic",
+            "keyframes": [
+                {"t_ms": 0, "magazine": {"pos": [0.0, 0.0, 0.0]}, "bolt": {"pos": [0.0, 0.0, 0.06]}},
+                {"t_ms": int(dry_ms * 0.20), "magazine": {"pos": [0.0, -0.32, 0.06]}, "cue": "sound:mig:weapon.mag_out"},
+                {"t_ms": int(dry_ms * 0.64), "magazine": {"pos": [0.0, 0.0, 0.0]}, "cue": "sound:mig:weapon.mag_in"},
+                {"t_ms": int(dry_ms * 0.84), "bolt": {"pos": [0.0, 0.0, 0.06]}, "charging_handle": {"pos": [0.0, 0.0, 0.06]}},
+                {"t_ms": dry_ms, "bolt": {"pos": [0.0, 0.0, 0.0]}, "charging_handle": {"pos": [0.0, 0.0, 0.0]}, "cue": "sound:mig:weapon.bolt_rack"},
+            ],
+        }
         write_json(
             pose_dir / f"{wid}.json",
             {
@@ -637,7 +831,7 @@ def gen_poses(assets_dir: Path) -> None:
                 "open_bolt": w["open_bolt"],
                 "eye_relief_m": 0.075,
                 "bones": bones,
-                "animations": base_tracks,
+                "animations": custom_tracks,
             },
         )
 
@@ -656,7 +850,7 @@ def generate_all(out_resources: Path) -> dict[str, int]:
         "blocks": len(cat.BLOCKS),
         "items": len(cat.all_item_ids()),
         "sounds": len(SOUND_DEFS),
-        "poses": 4 + len(cat.WEAPONS),
+        "poses": 6 + len(cat.WEAPONS),
     }
 
 

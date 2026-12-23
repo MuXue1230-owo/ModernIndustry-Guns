@@ -80,23 +80,27 @@ public class MigWeaponItem extends Item {
         int wearPct = state.barrelWearBp() / 100;
         var mag = stack.get(MigRegistriesNeo.MAGAZINE_STATE.get());
         boolean detachableMag = spec != null && spec.slots().contains(AttachmentSlot.MAGAZINE);
+        Component modeLabel = Component.translatable("tooltip.mig.fire_mode." + state.fireMode().name().toLowerCase(Locale.ROOT));
+        String chStr = state.hasChamberedRound() ? "1" : "0";
         if (detachableMag && attach.get(AttachmentSlot.MAGAZINE) == null) {
             tooltip.add(Component.translatable("tooltip.mig.no_mag").withStyle(ChatFormatting.RED));
+            tooltip.add(Component.translatable(
+                    wearPct > 0 ? "tooltip.mig.status_no_mag_wear" : "tooltip.mig.status_no_mag",
+                    modeLabel, chStr, tempC, wearPct
+            ).withStyle(ChatFormatting.DARK_GRAY));
         } else {
             int magRounds = mag != null ? mag.count() : 0;
             int magCap = mag != null ? mag.capacity() : (spec != null ? spec.capacity() : 0);
-            tooltip.add(Component.literal(
-                    state.fireMode().name() + " | Mag: " + magRounds + "/" + magCap
-                            + " | Ch: " + (state.hasChamberedRound() ? "1" : "0")
-                            + " | " + tempC + "°C"
-                            + (wearPct > 0 ? " | Wear: " + wearPct + "%" : "")
+            tooltip.add(Component.translatable(
+                    wearPct > 0 ? "tooltip.mig.status_line_wear" : "tooltip.mig.status_line",
+                    modeLabel, magRounds, magCap, chStr, tempC, wearPct
             ).withStyle(ChatFormatting.DARK_GRAY));
         }
         if (!attach.attachedParts().isEmpty()) {
             tooltip.add(Component.translatable("tooltip.mig.attachments").withStyle(ChatFormatting.DARK_AQUA));
             for (Map.Entry<AttachmentSlot, ResourceLocation> e : attach.attachedParts().entrySet()) {
                 tooltip.add(Component.translatable("tooltip.mig.mounted_prefix",
-                        e.getKey().id(),
+                        Component.translatable("tooltip.mig.attachment_slot." + e.getKey().id()),
                         Component.translatable("item." + e.getValue().getNamespace() + "." + e.getValue().getPath()))
                         .withStyle(ChatFormatting.GRAY));
             }

@@ -75,6 +75,13 @@ public final class MigKeybinds {
         inspectActive = false;
         lastHeldSlot = -1;
         lastHeldItem = null;
+        if (prevAltLeanLeft || prevAltLeanRight) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc != null && mc.options != null) {
+                if (prevAltLeanLeft) mc.options.keyLeft.setDown(false);
+                if (prevAltLeanRight) mc.options.keyRight.setDown(false);
+            }
+        }
         prevAltLeanLeft = false;
         prevAltLeanRight = false;
         lastSentLeanBp = 0;
@@ -186,6 +193,12 @@ public final class MigKeybinds {
                 if (prevAltLeanRight) mc.options.keyRight.setDown(InputConstants.isKeyDown(win, GLFW.GLFW_KEY_D));
                 prevAltLeanLeft = false;
                 prevAltLeanRight = false;
+            }
+            if (lastSentLeanBp != 0 || lastSentAds || lastSentBrace) {
+                lastSentLeanBp = 0;
+                lastSentAds = false;
+                lastSentBrace = false;
+                MigPlatform.network().sendToServer(new C2SLeanPacket(0, false, false));
             }
             inspectActive = false;
             return;

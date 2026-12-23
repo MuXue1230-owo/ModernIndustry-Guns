@@ -70,7 +70,7 @@ public final class MigServerWeaponHandler {
         public static final PlayerLeanState DEFAULT = new PlayerLeanState(0, false, false);
     }
 
-    private record PlayerBurstContext(int leanBp, long wallDistUm, boolean breathHold, ResourceLocation weaponId) {}
+    private record PlayerBurstContext(int leanBp, boolean breathHold, ResourceLocation weaponId) {}
 
     public static void clearPlayerState(UUID playerId) {
         PLAYER_LEAN.remove(playerId);
@@ -141,9 +141,7 @@ public final class MigServerWeaponHandler {
             burstCtx = null;
         }
         int burstLeanBp = burstCtx != null ? burstCtx.leanBp() : serverLean.leanBp();
-        long burstWallDistUm = burstCtx != null
-                ? burstCtx.wallDistUm()
-                : computeSphereWallDistanceUm(player.serverLevel(), eye, yaw001, Integer.signum(burstLeanBp));
+        long burstWallDistUm = computeSphereWallDistanceUm(player.serverLevel(), eye, yaw001, Integer.signum(burstLeanBp));
         boolean burstBreathHold = burstCtx != null && burstCtx.breathHold();
         long gameTick = player.serverLevel().getGameTime();
 
@@ -234,7 +232,7 @@ public final class MigServerWeaponHandler {
                 serverLean.proneOrBrace()
         );
         if (res.fsmResult().state().burstRemaining() > 0 && !res.fsmResult().hiddenFault().isFaulted()) {
-            PLAYER_BURST.put(player.getUUID(), new PlayerBurstContext(validatedLeanBp, wallDistUm, pkt.breathHold(), spec.id()));
+            PLAYER_BURST.put(player.getUUID(), new PlayerBurstContext(validatedLeanBp, pkt.breathHold(), spec.id()));
         } else {
             PLAYER_BURST.remove(player.getUUID());
         }

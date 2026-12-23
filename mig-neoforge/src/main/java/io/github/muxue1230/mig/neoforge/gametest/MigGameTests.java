@@ -12,17 +12,21 @@ import io.github.muxue1230.mig.api.component.WeaponStateData;
 import io.github.muxue1230.mig.api.network.C2SFirePacket;
 import io.github.muxue1230.mig.api.network.C2SMagOpPacket;
 import io.github.muxue1230.mig.api.network.C2SReloadPacket;
+import io.github.muxue1230.mig.api.spec.AmmoSpec;
 import io.github.muxue1230.mig.api.spec.AttachmentSlot;
 import io.github.muxue1230.mig.api.spec.FireMode;
 import io.github.muxue1230.mig.api.spec.WeaponSpec;
 import io.github.muxue1230.mig.api.weapon.FaultType;
 import io.github.muxue1230.mig.api.weapon.WeaponFsmState;
+import io.github.muxue1230.mig.ballistics.ExternalBallistics;
+import io.github.muxue1230.mig.core.component.MigDataComponents;
 import io.github.muxue1230.mig.core.data.MigEngineeringCatalogue;
 import io.github.muxue1230.mig.industry.machine.GunsmithBenchCore;
 import io.github.muxue1230.mig.industry.machine.MagLoaderCore;
 import io.github.muxue1230.mig.neoforge.blockentity.GunsmithBenchBlockEntity;
 import io.github.muxue1230.mig.neoforge.blockentity.MagLoaderBlockEntity;
 import io.github.muxue1230.mig.neoforge.registry.MigRegistriesNeo;
+import io.github.muxue1230.mig.neoforge.server.MigProjectileTicker;
 import io.github.muxue1230.mig.neoforge.server.MigServerWeaponHandler;
 import io.github.muxue1230.mig.platform.MigPlatform;
 import io.github.muxue1230.mig.weapon.catalog.MigCanonicalCatalog;
@@ -41,6 +45,8 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import java.util.UUID;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -52,6 +58,7 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -349,6 +356,15 @@ public final class MigGameTests {
         Container outPort2 = (Container) helper.getBlockEntity(new BlockPos(3, 3, 2));
         helper.assertTrue(energyBe != null && outPort1 != null && outPort2 != null, "Missing energy/output ports");
 
+        // Adjacent chests to verify real RiflingMachineLogic output autoPush
+        BlockPos chestPos1 = new BlockPos(2, 3, 1);
+        BlockPos chestPos2 = new BlockPos(2, 3, 2);
+        helper.setBlock(chestPos1, Blocks.CHEST.defaultBlockState());
+        helper.setBlock(chestPos2, Blocks.CHEST.defaultBlockState());
+        Container chest1 = (Container) helper.getBlockEntity(chestPos1);
+        Container chest2 = (Container) helper.getBlockEntity(chestPos2);
+        helper.assertTrue(chest1 != null && chest2 != null, "Missing adjacent output chests");
+
         // Verify GunsmithBenchCore NIJ plate installation & removal on chestplate
         BlockPos benchPos = new BlockPos(1, 3, 1);
         helper.setBlock(benchPos, withFacing(MigRegistriesNeo.GUNSMITH_BENCH.get(), Direction.NORTH));
@@ -368,15 +384,158 @@ public final class MigGameTests {
         helper.succeedWhen(() -> {
             MigPlatform.ports().insertEnergy(energyBe, 50_000L, false);
 
-            boolean foundBarrel = containsItem(outPort1, expectedBarrel) || containsItem(outPort2, expectedBarrel);
+            boolean pushedToChest = containsItem(chest1, expectedBarrel) || containsItem(chest2, expectedBarrel);
             TemperedFluid remaining = MigPlatform.ports().offerFluid(fluidBe);
-            helper.assertTrue(foundBarrel,
-                    "Waiting for mig:barrel_rifle_std in output port [fluid=" + remaining.amount()
+            helper.assertTrue(pushedToChest,
+                    "Waiting for mig:barrel_rifle_std auto-pushed into adjacent chest [fluid=" + remaining.amount()
+                            + ", chest1=" + chest1.getItem(0)
+                            + ", chest2=" + chest2.getItem(0)
                             + ", out1=" + outPort1.getItem(0)
                             + ", out2=" + outPort2.getItem(0)
                             + ", energy=" + MigPlatform.ports().extractEnergy(energyBe, 1_000_000L, true) + "]");
             helper.assertTrue(remaining.amount() == 950L,
                     "Expected 50 mB mi:cutting_fluid consumed (950 mB left), got: " + remaining.amount());
+        });
+    }
+
+    @GameTest(template = "empty_9x9", timeoutTicks = 300)
+    public static void nitrationReactorAutoPushAndDossierE2E(GameTestHelper helper) {
+        Block casing = requireBlock("mi:machine_casing");
+        Block glass = requireBlock("mi:industrial_glass");
+        Block itemInPort = requireBlock("mi:item_input_port");
+        Block itemOutPort = requireBlock("mi:item_output_port");
+        Block fluidInPort = requireBlock("mi:fluid_input_port");
+        Block fluidOutPort = requireBlock("mi:fluid_output_port");
+        Block energyPort = requireBlock("mi:mv_energy_port");
+        Block controller = MigRegistriesNeo.NITRATION_REACTOR_CONTROLLER.get();
+
+        // Build 3x3x4 mig:nitration_reactor facing NORTH at (4, 3, 1); spans X=3..5, Y=2..5, Z=1..3
+        for (int z = 1; z <= 3; z++) {
+            for (int x = 3; x <= 5; x++) {
+                helper.setBlock(new BlockPos(x, 2, z), casing.defaultBlockState());
+                helper.setBlock(new BlockPos(x, 5, z), casing.defaultBlockState());
+            }
+        }
+        // Y=3: P@P / W.W / CPC
+        helper.setBlock(new BlockPos(5, 3, 1), withFacing(itemInPort, Direction.NORTH));
+        helper.setBlock(new BlockPos(4, 3, 1), withFacing(controller, Direction.NORTH));
+        helper.setBlock(new BlockPos(3, 3, 1), withFacing(itemOutPort, Direction.WEST));
+        helper.setBlock(new BlockPos(5, 3, 2), casing.defaultBlockState());
+        helper.destroyBlock(new BlockPos(4, 3, 2));
+        helper.setBlock(new BlockPos(3, 3, 2), casing.defaultBlockState());
+        helper.setBlock(new BlockPos(5, 3, 3), casing.defaultBlockState());
+        helper.setBlock(new BlockPos(4, 3, 3), withFacing(energyPort, Direction.SOUTH));
+        helper.setBlock(new BlockPos(3, 3, 3), casing.defaultBlockState());
+        // Y=4: CWC / P.P / CWC
+        helper.setBlock(new BlockPos(5, 4, 1), casing.defaultBlockState());
+        helper.setBlock(new BlockPos(4, 4, 1), glass.defaultBlockState());
+        helper.setBlock(new BlockPos(3, 4, 1), casing.defaultBlockState());
+        helper.setBlock(new BlockPos(5, 4, 2), withFacing(fluidInPort, Direction.EAST));
+        helper.destroyBlock(new BlockPos(4, 4, 2));
+        helper.setBlock(new BlockPos(3, 4, 2), withFacing(fluidOutPort, Direction.WEST));
+        helper.setBlock(new BlockPos(5, 4, 3), casing.defaultBlockState());
+        helper.setBlock(new BlockPos(4, 4, 3), glass.defaultBlockState());
+        helper.setBlock(new BlockPos(3, 4, 3), casing.defaultBlockState());
+        // Y=5 roof override: CPC / PWP / CCC
+        helper.setBlock(new BlockPos(4, 5, 1), withFacing(fluidInPort, Direction.NORTH));
+        helper.setBlock(new BlockPos(4, 5, 2), glass.defaultBlockState());
+
+        // Adjacent chest next to item_output_port (3, 3, 1) facing WEST
+        BlockPos outChestPos = new BlockPos(2, 3, 1);
+        helper.setBlock(outChestPos, Blocks.CHEST.defaultBlockState());
+        Container outChest = (Container) helper.getBlockEntity(outChestPos);
+        helper.assertTrue(outChest != null, "Missing nitration output chest");
+
+        BlockPos controllerPos = new BlockPos(4, 3, 1);
+        Player wrenchPlayer = helper.makeMockPlayer(GameType.SURVIVAL);
+        Item wrench = requireItem("mi:wrench");
+        ItemStack wrenchStack = new ItemStack(wrench, 1);
+        wrenchPlayer.setItemInHand(InteractionHand.MAIN_HAND, wrenchStack);
+        BlockPos absControllerPos = helper.absolutePos(controllerPos);
+        wrench.useOn(new UseOnContext(
+                helper.getLevel(), wrenchPlayer, InteractionHand.MAIN_HAND, wrenchStack,
+                new BlockHitResult(Vec3.atCenterOf(absControllerPos), Direction.NORTH, absControllerPos, false)
+        ));
+
+        BlockEntity ctrlBe = helper.getBlockEntity(controllerPos);
+        helper.assertTrue(ctrlBe != null && "FORMED".equals(readControllerStateName(ctrlBe)),
+                "Expected FORMED nitration_reactor, got: " + (ctrlBe == null ? "null" : readControllerStateName(ctrlBe) + " errors=" + readControllerErrors(ctrlBe)));
+
+        // Feed nitrocellulose:4 + smokeless_nitration dossier WITHOUT minecraft:comparator!
+        Container inPort = (Container) helper.getBlockEntity(new BlockPos(5, 3, 1));
+        helper.assertTrue(inPort != null, "Missing nitration item_input_port");
+        inPort.setItem(0, new ItemStack(requireItem("mig:nitrocellulose"), 4));
+        ItemStack dossier = new ItemStack(requireItem("mi:technical_dossier"), 1);
+        var topicType = MigDataComponents.lookup(MigDataComponents.MI_RESEARCH_TOPIC).orElse(null);
+        helper.assertTrue(topicType != null, "Missing mi:research_topic DataComponentType");
+        dossier.set(topicType, ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, "smokeless_nitration"));
+        inPort.setItem(1, dossier);
+        inPort.setChanged();
+
+        BlockEntity causticBe = helper.getBlockEntity(new BlockPos(5, 4, 2));
+        BlockEntity waterBe = helper.getBlockEntity(new BlockPos(4, 5, 1));
+        BlockEntity steamOutBe = helper.getBlockEntity(new BlockPos(3, 4, 2));
+        BlockEntity energyBe = helper.getBlockEntity(new BlockPos(4, 3, 3));
+        helper.assertTrue(causticBe != null && waterBe != null && steamOutBe != null && energyBe != null, "Missing nitration fluid/energy ports");
+
+        Fluid causticSoda = requireFluid("mi:caustic_soda");
+        Fluid water = requireFluid("minecraft:water");
+        long cFill = MigPlatform.ports().receiveFluid(causticBe, new TemperedFluid(causticSoda, 500L, MigConstants.AMBIENT_TEMP_01K), false);
+        long wFill = MigPlatform.ports().receiveFluid(waterBe, new TemperedFluid(water, 4_000L, MigConstants.AMBIENT_TEMP_01K), false);
+        helper.assertTrue(cFill == 500L && wFill == 4_000L, "Failed filling caustic/water ports: c=" + cFill + " w=" + wFill);
+
+        Item expectedPropellant = requireItem("mig:smokeless_propellant");
+        helper.succeedWhen(() -> {
+            MigPlatform.ports().insertEnergy(energyBe, 50_000L, false);
+            int pushedCount = 0;
+            for (int i = 0; i < outChest.getContainerSize(); i++) {
+                ItemStack st = outChest.getItem(i);
+                if (!st.isEmpty() && st.getItem() == expectedPropellant) {
+                    pushedCount += st.getCount();
+                }
+            }
+            TemperedFluid steam = MigPlatform.ports().offerFluid(steamOutBe);
+            helper.assertTrue(pushedCount >= 6,
+                    "Waiting for smokeless_propellant (no comparator!) auto-pushed into chest, got count="
+                            + pushedCount + " steam=" + steam.amount()
+                            + " in0=" + inPort.getItem(0)
+                            + " energy=" + MigPlatform.ports().extractEnergy(energyBe, 1_000_000L, true));
+            helper.assertTrue(!steam.isEmpty() && steam.amount() > 0L,
+                    "Expected steam output from water-cooled nitration reactor, got: " + steam);
+        });
+    }
+
+    @GameTest(template = "empty_9x9", timeoutTicks = 40)
+    public static void buckshotNinePelletsBypassInvulnerableTimeE2E(GameTestHelper helper) {
+        IronGolem golem = EntityType.IRON_GOLEM.create(helper.getLevel());
+        helper.assertTrue(golem != null, "Failed creating IronGolem target");
+        golem.setNoAi(true);
+        Vec3 targetPos = helper.absolutePos(new BlockPos(4, 2, 6)).getBottomCenter();
+        golem.setPos(targetPos.x, targetPos.y, targetPos.z);
+        golem.setHealth(golem.getMaxHealth());
+        helper.getLevel().addFreshEntity(golem);
+
+        AmmoSpec buck = MigCanonicalCatalog.requireAmmo(MigCanonicalCatalog.AMMO_12GA_BUCK00);
+        long startX = Math.round(targetPos.x * 1_000_000.0);
+        long startY = Math.round((targetPos.y + 1.4) * 1_000_000.0);
+        long startZ = Math.round((targetPos.z - 1.5) * 1_000_000.0);
+
+        List<ExternalBallistics.ProjectileState> pellets = new ArrayList<>(9);
+        for (int i = 0; i < 9; i++) {
+            pellets.add(new ExternalBallistics.ProjectileState(
+                    startX, startY, startZ,
+                    0, 0, buck.refVelocityMmS(),
+                    buck.bcMilli(), buck.refVelocityMmS(), buck.rhaRefUm(), 0
+            ));
+        }
+        float beforeHp = golem.getHealth();
+        MigProjectileTicker.spawn(helper.getLevel(), UUID.randomUUID(), buck, pellets);
+
+        helper.succeedWhen(() -> {
+            float dmg = beforeHp - golem.getHealth();
+            // Each 00 buck pellet deals ~5.86 HP (torso); 9 simultaneous pellets must deal far more than 1 pellet (~6 HP)
+            helper.assertTrue(dmg >= 40.0f,
+                    "Expected all 9 buckshot pellets to bypass invulnerableTime (>=40 dmg), got dmg=" + dmg);
         });
     }
 

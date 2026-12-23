@@ -875,7 +875,6 @@ final class NitrationAndIndustryTest {
         SimpleContainer nInC = new SimpleContainer(9);
         SimpleContainer nOutC = new SimpleContainer(9);
         nInC.setItem(0, env.stack("mig:nitrocellulose", 8));
-        nInC.setItem(1, env.stack("minecraft:comparator", 2));
         nitCtx.addPort(nIn, PortType.ITEM, PortRole.INPUT);
         nitCtx.addPort(nOut, PortType.ITEM, PortRole.OUTPUT);
         nitCtx.addPort(nFluid, PortType.FLUID, PortRole.INPUT);
@@ -1534,5 +1533,32 @@ final class NitrationAndIndustryTest {
         assertTrue(idxMagnum >= 0 && idxHeavy >= 0 && idxMagnum < idxHeavy,
                 "barrel_magnum_match must precede barrel_heavy_match");
         assertEquals(29, AmmoAssemblyLineLogic.RECIPES.size());
+
+        // 6. Verify NitrationReactorLogic smokeless_propellant matches JSON (no comparator)
+        NitrationReactorLogic.NitrationRecipe smokeless = NitrationReactorLogic.RECIPES.stream()
+                .filter(r -> r.outputItemId().getPath().equals("smokeless_propellant"))
+                .findFirst().orElseThrow();
+        assertEquals(1, smokeless.itemInputs().size());
+        assertEquals("nitrocellulose", smokeless.itemInputs().get(0).itemId().getPath());
+
+        // 7. Assembling a firearm with a loaded compatible magazine preserves its rounds (no silent round deletion)
+        c.clearContent();
+        c.setItem(0, env.stack("mig:barrel_rifle_match", 1));
+        c.setItem(1, env.stack("mig:receiver_precision", 1));
+        c.setItem(2, env.stack("mig:bolt_carrier_group", 1));
+        c.setItem(3, env.stack("mig:trigger_assembly", 1));
+        c.setItem(4, env.stack("mig:recoil_spring_std", 1));
+        c.setItem(5, env.stack("mig:polymer_furniture", 1));
+        ItemStack preloadedMag = env.stack("mig:mag_m4a1_30", 1);
+        MagazineStateData expectedLoaded = MagazineOps.createFilled(MigCanonicalCatalog.CALIBER_556X45, 30, MigCanonicalCatalog.AMMO_556_M855, 19);
+        adapter.writeMagazineState(preloadedMag, expectedLoaded);
+        c.setItem(6, preloadedMag);
+        ItemStack matchDos = env.stack("mi:technical_dossier", 1);
+        adapter.writeResearchTopic(matchDos, ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, "match_rifling"));
+        c.setItem(7, matchDos);
+        assertTrue(bench.assembleWeapon(c, MigCanonicalCatalog.WEAPON_M4A1).success());
+        ItemStack assembled = c.getItem(GunsmithBenchCore.SLOT_OUTPUT);
+        assertEquals(expectedLoaded, adapter.readMagazineState(assembled),
+                "Assembling a weapon with a loaded compatible mag must preserve all rounds");
     }
 }

@@ -1031,6 +1031,25 @@ class WeaponFsmAndFaultTest {
         assertEquals(14_513, io.github.muxue1230.mig.ballistics.ExternalBallistics.pow142Bp(1_300, 1_000));
         assertEquals(14_513, io.github.muxue1230.mig.ballistics.ExternalBallistics.pow142Bp(1_600, 1_000));
 
+        // AN-94 1800 RPM hyper-burst fires 2 rounds same-tick, then recovers at base 600 RPM (2 ticks, NOT 1 tick)
+        WeaponSpec an94 = MigCanonicalCatalog.requireWeapon(ResourceLocation.fromNamespaceAndPath("mig", "weapon_an94_hb"));
+        ResourceLocation ammo545 = ResourceLocation.fromNamespaceAndPath("mig", "ammo_545x39_ps");
+        WeaponStateData anBurstReady = new WeaponStateData(WeaponFsmState.READY, FireMode.BURST, ammo545,
+                MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE);
+        MagazineStateData anMag = MagazineOps.createFilled(an94.caliberId(), 30, ammo545, 10);
+        var anRes = WeaponFireCoordinator.resolveFire(
+                1, 0, an94, anBurstReady, HiddenFaultData.NONE, anMag, OpticStateData.DEFAULT, AttachmentsData.EMPTY, ServicePartsData.EMPTY,
+                new C2SFirePacket(1, 0, 0, 0, false), 0L, 1_620_000L, 0L, 2_000_000L, MigConstants.AMBIENT_TEMP_01K, 8, 20L, 9_999, 1L, false
+        );
+        assertEquals(2, anRes.spawnedProjectiles().size());
+        assertEquals(0, anRes.fsmResult().state().burstRemaining());
+        assertEquals(600, WeaponFsmEngine.activeRpmFor(an94, anRes.fsmResult().state()),
+                "Post-burst AN-94 recovery must use base 600 RPM, not 1800 RPM burst rate");
+        var anTick1 = WeaponFsmEngine.tick(an94, anRes.fsmResult().state(), HiddenFaultData.NONE, anRes.fsmResult().magazine(),
+                OpticStateData.DEFAULT, AttachmentsData.EMPTY, ServicePartsData.EMPTY, 21L);
+        assertEquals(WeaponFsmState.CYCLING, anTick1.state().fsmState(),
+                "AN-94 must cycle for a second tick (600 RPM recovery) after 2-round hyper-burst");
+
         // MigDatapackReloaders.parseAll does NOT mutate global snapshot
         var before = io.github.muxue1230.mig.core.data.MigDatapackReloaders.get();
         var parsed = io.github.muxue1230.mig.core.data.MigDatapackReloaders.parseAll(

@@ -27,6 +27,7 @@ import io.github.muxue1230.mig.pose.hierarchy.BoneNode;
 import io.github.muxue1230.mig.pose.hierarchy.PartHierarchy;
 import io.github.muxue1230.mig.weapon.catalog.MigCanonicalCatalog;
 import io.github.muxue1230.mig.weapon.lean.LeanKinematics;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.model.HumanoidModel;
@@ -283,7 +284,9 @@ public final class MigClientRenderer {
         if (!VanillaGuiLayers.CROSSHAIR.equals(event.getName())) return;
         Minecraft mc = Minecraft.getInstance();
         Player player = mc.player;
-        if (player == null || mc.options.hideGui) return;
+        if (player == null || mc.options.hideGui || mc.screen != null || mc.options.getCameraType() != CameraType.FIRST_PERSON) {
+            return;
+        }
         ItemStack held = player.getMainHandItem();
         if (!(held.getItem() instanceof MigWeaponItem)) {
             if (!MigClientConfig.ENABLE_PIP_SCOPE.get()) {
@@ -428,12 +431,11 @@ public final class MigClientRenderer {
             return false;
         }
         float zoom = Math.max(1.0f, magnification);
-        int cropW = Math.max(16, Math.round(mainTarget.width / zoom));
-        int cropH = Math.max(16, Math.round(mainTarget.height / zoom));
-        int sx0 = Math.max(0, (mainTarget.width - cropW) / 2);
-        int sy0 = Math.max(0, (mainTarget.height - cropH) / 2);
-        int sx1 = Math.min(mainTarget.width, sx0 + cropW);
-        int sy1 = Math.min(mainTarget.height, sy0 + cropH);
+        int cropSize = Math.max(16, Math.round(Math.min(mainTarget.width, mainTarget.height) / zoom));
+        int sx0 = Math.max(0, (mainTarget.width - cropSize) / 2);
+        int sy0 = Math.max(0, (mainTarget.height - cropSize) / 2);
+        int sx1 = Math.min(mainTarget.width, sx0 + cropSize);
+        int sy1 = Math.min(mainTarget.height, sy0 + cropSize);
 
         GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, mainTarget.frameBufferId);
         GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, pipFbo.frameBufferId);
@@ -603,7 +605,7 @@ public final class MigClientRenderer {
             String id = weapon.id().getPath();
             boolean isPistol = weapon.barrelMm() <= 165 && !weapon.fireModes().contains(io.github.muxue1230.mig.api.spec.FireMode.AUTO);
             boolean isBullpup = id.contains("bullpup") || id.equals("weapon_pdw_57") || id.equals("weapon_stg77_bullpup")
-                    || id.equals("weapon_m95_127") || id.equals("weapon_psr_338");
+                    || id.equals("weapon_m95_127") || id.equals("weapon_asvk_127") || id.equals("weapon_psr_338");
             boolean isDovetail = weapon.railStandards().contains(io.github.muxue1230.mig.api.spec.RailStandard.DOVETAIL);
             float barrelExt = Math.max(-0.10f, Math.min(0.28f, (weapon.barrelMm() - 370) / 1500.0f));
             return switch (slot) {
@@ -665,17 +667,15 @@ public final class MigClientRenderer {
             ItemStack partStack = new ItemStack(partItem, 1);
             BakedModel partModel = itemRenderer.getModel(partStack, null, null, 0);
             poseStack.pushPose();
+            poseStack.translate(0.5f, 0.5f, 0.5f);
             if (ctx == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND && evaluated.hierarchy().hasBone(boneName)) {
-                poseStack.translate(0.5f, 0.5f, 0.5f);
                 evaluated.hierarchy().applyToPoseStack(poseStack, boneName, evaluated.localBoneTransforms());
-                if (offsetX != 0f || offsetY != 0f || offsetZ != 0f) {
-                    poseStack.translate(offsetX, offsetY, offsetZ);
-                }
-                poseStack.translate(-0.5f, -0.5f, -0.5f);
-            } else if (offsetX != 0f || offsetY != 0f || offsetZ != 0f) {
+            }
+            if (offsetX != 0f || offsetY != 0f || offsetZ != 0f) {
                 poseStack.translate(offsetX, offsetY, offsetZ);
             }
             poseStack.scale(scale, scale, scale);
+            poseStack.translate(-0.5f, -0.5f, -0.5f);
             VertexConsumer vc = ItemRenderer.getFoilBufferDirect(buffer, RenderType.cutout(), true, false);
             itemRenderer.renderModelLists(partModel, partStack, packedLight, packedOverlay, poseStack, vc);
             poseStack.popPose();

@@ -8,6 +8,7 @@ import io.github.muxue1230.mig.neoforge.menu.MagLoaderMenu;
 import io.github.muxue1230.mig.neoforge.registry.MigRegistriesNeo;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -76,34 +77,29 @@ public final class MigClientEvents {
         @Override
         protected void init() {
             super.init();
-            addBenchButton(84, 17, 29, 13, "gui.mig.bench.btn.mount", GunsmithBenchMenu.BTN_MOUNT);
-            addBenchButton(115, 17, 29, 13, "gui.mig.bench.btn.unmount", GunsmithBenchMenu.BTN_UNMOUNT);
-            addBenchButton(84, 32, 29, 13, "gui.mig.bench.btn.swap_barrel", GunsmithBenchMenu.BTN_SWAP_BARREL);
-            addBenchButton(115, 32, 29, 13, "gui.mig.bench.btn.repair", GunsmithBenchMenu.BTN_REPAIR);
-            addBenchButton(84, 47, 29, 13, "gui.mig.bench.btn.clear_fault", GunsmithBenchMenu.BTN_CLEAR_FAULT);
-            addBenchButton(115, 47, 29, 13, "gui.mig.bench.btn.assemble", GunsmithBenchMenu.BTN_ASSEMBLE);
-            addBenchButton(146, 47, 24, 13, "gui.mig.bench.btn.swap_part", GunsmithBenchMenu.BTN_SWAP_SERVICE_PART);
-            addBenchButton(84, 62, 29, 13, "gui.mig.bench.btn.author_dossier", GunsmithBenchMenu.BTN_AUTHOR_DOSSIER);
-            addBenchButtonLit(115, 62, 29, 13, "Plt", GunsmithBenchMenu.BTN_INSTALL_PLATE);
-            addBenchButtonLit(146, 62, 24, 13, "-Pl", GunsmithBenchMenu.BTN_REMOVE_PLATE);
+            addBenchButton(84, 17, 29, 13, "mount", GunsmithBenchMenu.BTN_MOUNT);
+            addBenchButton(115, 17, 29, 13, "unmount", GunsmithBenchMenu.BTN_UNMOUNT);
+            addBenchButton(84, 32, 29, 13, "swap_barrel", GunsmithBenchMenu.BTN_SWAP_BARREL);
+            addBenchButton(115, 32, 29, 13, "repair", GunsmithBenchMenu.BTN_REPAIR);
+            addBenchButton(84, 47, 29, 13, "clear_fault", GunsmithBenchMenu.BTN_CLEAR_FAULT);
+            addBenchButton(115, 47, 29, 13, "assemble", GunsmithBenchMenu.BTN_ASSEMBLE);
+            addBenchButton(146, 47, 24, 13, "swap_part", GunsmithBenchMenu.BTN_SWAP_SERVICE_PART);
+            addBenchButton(84, 62, 29, 13, "author_dossier", GunsmithBenchMenu.BTN_AUTHOR_DOSSIER);
+            addBenchButton(115, 62, 29, 13, "install_plate", GunsmithBenchMenu.BTN_INSTALL_PLATE);
+            addBenchButton(146, 62, 24, 13, "remove_plate", GunsmithBenchMenu.BTN_REMOVE_PLATE);
             // Per-slot unmount row
-            addBenchButtonLit(8, 77, 25, 13, "Opt", GunsmithBenchMenu.BTN_UNMOUNT_OPTIC);
-            addBenchButtonLit(35, 77, 25, 13, "Muz", GunsmithBenchMenu.BTN_UNMOUNT_MUZZLE);
-            addBenchButtonLit(62, 77, 25, 13, "Und", GunsmithBenchMenu.BTN_UNMOUNT_UNDERBARREL);
-            addBenchButtonLit(89, 77, 25, 13, "Mag", GunsmithBenchMenu.BTN_UNMOUNT_MAGAZINE);
-            addBenchButtonLit(116, 77, 25, 13, "Stk", GunsmithBenchMenu.BTN_UNMOUNT_STOCK);
-            addBenchButtonLit(143, 77, 25, 13, "Adp", GunsmithBenchMenu.BTN_UNMOUNT_ADAPTER);
+            addBenchButton(8, 77, 25, 13, "unmount_optic", GunsmithBenchMenu.BTN_UNMOUNT_OPTIC);
+            addBenchButton(35, 77, 25, 13, "unmount_muzzle", GunsmithBenchMenu.BTN_UNMOUNT_MUZZLE);
+            addBenchButton(62, 77, 25, 13, "unmount_underbarrel", GunsmithBenchMenu.BTN_UNMOUNT_UNDERBARREL);
+            addBenchButton(89, 77, 25, 13, "unmount_magazine", GunsmithBenchMenu.BTN_UNMOUNT_MAGAZINE);
+            addBenchButton(116, 77, 25, 13, "unmount_stock", GunsmithBenchMenu.BTN_UNMOUNT_STOCK);
+            addBenchButton(143, 77, 25, 13, "unmount_adapter", GunsmithBenchMenu.BTN_UNMOUNT_ADAPTER);
         }
 
-        private void addBenchButton(int relX, int relY, int w, int h, String langKey, int buttonId) {
-            addRenderableWidget(Button.builder(Component.translatable(langKey), b -> sendMenuAction(buttonId))
+        private void addBenchButton(int relX, int relY, int w, int h, String idKey, int buttonId) {
+            addRenderableWidget(Button.builder(Component.translatable("gui.mig.bench.btn." + idKey), b -> sendMenuAction(buttonId))
                     .bounds(leftPos + relX, topPos + relY, w, h)
-                    .build());
-        }
-
-        private void addBenchButtonLit(int relX, int relY, int w, int h, String label, int buttonId) {
-            addRenderableWidget(Button.builder(Component.literal(label), b -> sendMenuAction(buttonId))
-                    .bounds(leftPos + relX, topPos + relY, w, h)
+                    .tooltip(Tooltip.create(Component.translatable("gui.mig.bench.tip." + idKey)))
                     .build());
         }
 
@@ -132,14 +128,16 @@ public final class MigClientEvents {
             boolean hasItem = menu.getSlot(0).hasItem();
             Component diagText = !hasItem ? Component.translatable("gui.mig.bench.status.ready")
                     : (diag == FaultType.NONE ? Component.translatable("gui.mig.bench.status.ok")
-                    : Component.translatable("gui.mig.bench.status.fail", diag.name()));
+                    : Component.translatable("gui.mig.bench.status.fail",
+                    Component.translatable("gui.mig.fault." + diag.name().toLowerCase(java.util.Locale.ROOT))));
             int diagColor = !hasItem ? 0xFF88909C : (diag == FaultType.NONE ? 0xFF60D080 : 0xFFE86050);
             gg.drawString(font, diagText, 8, 92, diagColor, false);
             if (hasItem) {
-                String wear = "B:" + fmtWear(menu.serviceWearPercent(ServicePartSlot.BARREL))
-                        + " G:" + fmtWear(menu.serviceWearPercent(ServicePartSlot.BOLT_CARRIER))
-                        + " T:" + fmtWear(menu.serviceWearPercent(ServicePartSlot.TRIGGER_GROUP))
-                        + " S:" + fmtWear(menu.serviceWearPercent(ServicePartSlot.RECOIL_SPRING));
+                Component wear = Component.translatable("gui.mig.bench.wear",
+                        fmtWear(menu.serviceWearPercent(ServicePartSlot.BARREL)),
+                        fmtWear(menu.serviceWearPercent(ServicePartSlot.BOLT_CARRIER)),
+                        fmtWear(menu.serviceWearPercent(ServicePartSlot.TRIGGER_GROUP)),
+                        fmtWear(menu.serviceWearPercent(ServicePartSlot.RECOIL_SPRING)));
                 gg.drawString(font, wear, 8, 102, 0xFFAAB8CC, false);
             }
         }
@@ -181,9 +179,9 @@ public final class MigClientEvents {
         @Override
         protected void renderLabels(GuiGraphics gg, int mouseX, int mouseY) {
             super.renderLabels(gg, mouseX, mouseY);
-            gg.drawString(font, Component.translatable("gui.mig.mag_loader.magazine"), 42, 23, 0xFFB8C0CC, false);
-            gg.drawString(font, Component.translatable("gui.mig.mag_loader.ammo"), 76, 23, 0xFFB8C0CC, false);
-            gg.drawString(font, Component.translatable("gui.mig.bench.slot.output"), 110, 23, 0xFFB8C0CC, false);
+            gg.drawCenteredString(font, Component.translatable("gui.mig.mag_loader.magazine"), 52, 23, 0xFFB8C0CC);
+            gg.drawCenteredString(font, Component.translatable("gui.mig.mag_loader.ammo"), 88, 23, 0xFFB8C0CC);
+            gg.drawCenteredString(font, Component.translatable("gui.mig.bench.slot.output"), 124, 23, 0xFFB8C0CC);
             if (menu.progressPercent() > 0) {
                 gg.drawString(font, Component.translatable("gui.mig.mag_loader.progress", menu.progressPercent()), 44, 66, 0xFF60D080, false);
             }

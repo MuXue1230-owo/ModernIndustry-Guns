@@ -469,6 +469,117 @@ def check_java_recipe_parity(repo_root: Path, mig_data_dir: Path) -> list[str]:
                 if all(ij.get(k, 0) >= v for k, v in ii.items()) and di <= dj:
                     errors.append(f"AmmoAssemblyLineLogic superset shadowing: {oi} (idx {i}) shadows {oj} (idx {j})")
 
+    # 3. NitrationReactorLogic parity & superset ordering
+    nr_path = logic_dir / "NitrationReactorLogic.java"
+    if nr_path.is_file():
+        nr_src = nr_path.read_text(encoding="utf-8")
+        consts = _parse_java_const_map(nr_src)
+        block = _extract_block(nr_src, "public static final List<NitrationRecipe> RECIPES = List.of")
+        java_nit: list[tuple[str, int, dict[str, tuple[int, bool]], dict[str, int], int, set[str], int]] = []
+        pos = 0
+        while True:
+            idx = block.find("new NitrationRecipe(", pos)
+            if idx < 0:
+                break
+            pstart = block.find("(", idx)
+            depth = 0
+            pend = pstart
+            for i in range(pstart, len(block)):
+                if block[i] == "(":
+                    depth += 1
+                elif block[i] == ")":
+                    depth -= 1
+                    if depth == 0:
+                        pend = i
+                        break
+            body = block[pstart + 1 : pend]
+            pos = pend + 1
+            out_m = re.search(r'ResourceLocation\.fromNamespaceAndPath\(MigConstants\.MOD_ID,\s*"([^"]+)"\)', body)
+            if not out_m:
+                errors.append(f"Could not parse NitrationRecipe output in: {body[:80]}")
+                continue
+            out_id = f"mig:{out_m.group(1)}"
+            after_out = body[out_m.end() :].lstrip()
+            cnt_m = re.match(r',\s*(\d+)\s*,', after_out)
+            out_cnt = int(cnt_m.group(1)) if cnt_m else 0
+
+            # Extract the two List.of(...) blocks: items and fluids
+            lists: list[str] = []
+            lpos = 0
+            while len(lists) < 2:
+                li = body.find("List.of(", lpos)
+                if li < 0:
+                    break
+                lo = body.find("(", li)
+                ldepth = 0
+                lc = lo
+                for i in range(lo, len(body)):
+                    if body[i] == "(":
+                        ldepth += 1
+                    elif body[i] == ")":
+                        ldepth -= 1
+                        if ldepth == 0:
+                            lc = i
+                            break
+                lists.append(body[lo + 1 : lc])
+                lpos = lc + 1
+            item_ins: dict[str, tuple[int, bool]] = {}
+            if len(lists) >= 1:
+                for im in re.finditer(r'new\s+ItemReq\(((?:[^)(]+|\([^)(]*\))*),\s*(\d+),\s*(true|false)\)', lists[0]):
+                    item_ins[_resolve_rl_expr(im.group(1), consts)] = (int(im.group(2)), im.group(3) == "true")
+            fluid_ins: dict[str, int] = {}
+            if len(lists) >= 2:
+                for fm in re.finditer(r'new\s+FluidReq\(((?:[^)(]+|\([^)(]*\))*),\s*(\d+)L?\)', lists[1]):
+                    fluid_ins[_resolve_rl_expr(fm.group(1), consts)] = int(fm.group(2))
+            after_fluids = body[lpos:].lstrip()
+            if after_fluids.startswith(","):
+                after_fluids = after_fluids[1:].strip()
+            tail_parts = [p.strip() for p in after_fluids.split(",")]
+            steam_mb = int(tail_parts[0].rstrip("L")) if tail_parts and tail_parts[0].rstrip("L").isdigit() else 0
+            dos_expr = tail_parts[1] if len(tail_parts) >= 2 else "null"
+            dossiers = set() if dos_expr == "null" else {_resolve_rl_expr(dos_expr, consts)}
+            duration = int(tail_parts[2]) if len(tail_parts) >= 3 and tail_parts[2].isdigit() else 0
+            java_nit.append((out_id, out_cnt, item_ins, fluid_ins, steam_mb, dossiers, duration))
+
+        json_nit = {}
+        for jp in sorted((mig_data_dir / "mig" / "recipe" / "nitration").glob("*.json")):
+            d = json.loads(jp.read_text(encoding="utf-8"))
+            out = d["item_outputs"][0]["result"]
+            oid = out["id"]
+            ocnt = int(out.get("count", 1))
+            j_items: dict[str, tuple[int, bool]] = {}
+            j_dos: set[str] = set()
+            for ii in d.get("item_inputs", []):
+                ing = ii["ingredient"]
+                if ing.get("type") == "neoforge:components" and "mi:research_topic" in ing.get("components", {}):
+                    j_dos.add(ing["components"]["mi:research_topic"])
+                elif "item" in ing:
+                    j_items[ing["item"]] = (int(ii.get("count", 1)), bool(ii.get("consumed", True)))
+            j_fluids: dict[str, int] = {}
+            for fi in d.get("fluid_inputs", []):
+                fid = fi["fluid"]
+                if fid != "minecraft:water":
+                    j_fluids[fid] = int(fi["amount"])
+            j_steam = sum(int(fo["amount"]) for fo in d.get("fluid_outputs", []) if fo.get("fluid") == "mi:low_pressure_steam")
+            jdur = int(d.get("duration", 0))
+            json_nit[oid] = (ocnt, j_items, j_fluids, j_steam, j_dos, jdur)
+        java_map_n = {oid: (ocnt, iin, fin, stm, dos, dur) for oid, ocnt, iin, fin, stm, dos, dur in java_nit}
+        for oid in sorted(set(json_nit) | set(java_map_n)):
+            if oid not in java_map_n:
+                errors.append(f"NitrationReactorLogic missing Java recipe for JSON {oid}")
+            elif oid not in json_nit:
+                errors.append(f"NitrationReactorLogic has extra Java recipe with no JSON: {oid}")
+            elif java_map_n[oid] != json_nit[oid]:
+                errors.append(f"NitrationReactorLogic parity mismatch for {oid}: java={java_map_n[oid]} vs json={json_nit[oid]}")
+        for i in range(len(java_nit)):
+            oi, _ci, ii, fi, _si, di, _ti = java_nit[i]
+            for j in range(i + 1, len(java_nit)):
+                oj, _cj, ij, fj, _sj, dj, _tj = java_nit[j]
+                if (all(ij.get(k, (0, False))[0] >= v[0] for k, v in ii.items())
+                        and all(fj.get(k, 0) >= v for k, v in fi.items())
+                        and di <= dj):
+                    errors.append(f"NitrationReactorLogic superset shadowing: {oi} (idx {i}) shadows {oj} (idx {j})")
+
     return errors
 
 

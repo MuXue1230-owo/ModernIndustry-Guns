@@ -343,19 +343,23 @@ public final class MigClientState {
 
     private static SoundEvent selectMuzzleSound(Minecraft mc, double x, double y, double z, S2CBallisticEventPacket pkt) {
         WeaponSpec shooterSpec = null;
+        ResourceLocation expectedCaliber = pkt.ammoId() != null
+                ? MigCanonicalCatalog.findAmmo(pkt.ammoId()).map(io.github.muxue1230.mig.api.spec.AmmoSpec::caliberId).orElse(null)
+                : null;
         if (mc.level != null && pkt.shooterEntityId() >= 0) {
             Entity shooter = mc.level.getEntity(pkt.shooterEntityId());
             if (shooter instanceof Player p) {
                 ItemStack held = p.getMainHandItem();
                 if (held.getItem() instanceof MigWeaponItem wi) {
-                    shooterSpec = MigCanonicalCatalog.findWeapon(wi.weaponId()).orElse(null);
-                    AttachmentsData attach = held.getOrDefault(MigRegistriesNeo.ATTACHMENTS.get(), AttachmentsData.EMPTY);
-                    MigCanonicalCatalog.AttachmentModifiers mods = MigCanonicalCatalog.aggregateModifiers(attach);
-                    int effectiveSoundBp = shooterSpec != null
-                            ? WeaponFireCoordinator.computeEffectiveSoundModBp(shooterSpec, mods)
-                            : mods.soundModBp();
-                    if (effectiveSoundBp < WeaponFireCoordinator.SUPPRESSED_SOUND_THRESHOLD_BP) {
-                        return MigRegistriesNeo.SOUND_FIRE_SUPPRESSED.get();
+                    WeaponSpec candidate = MigCanonicalCatalog.findWeapon(wi.weaponId()).orElse(null);
+                    if (candidate != null && (expectedCaliber == null || expectedCaliber.equals(candidate.caliberId()))) {
+                        shooterSpec = candidate;
+                        AttachmentsData attach = held.getOrDefault(MigRegistriesNeo.ATTACHMENTS.get(), AttachmentsData.EMPTY);
+                        MigCanonicalCatalog.AttachmentModifiers mods = MigCanonicalCatalog.aggregateModifiers(attach);
+                        int effectiveSoundBp = WeaponFireCoordinator.computeEffectiveSoundModBp(shooterSpec, mods);
+                        if (effectiveSoundBp < WeaponFireCoordinator.SUPPRESSED_SOUND_THRESHOLD_BP) {
+                            return MigRegistriesNeo.SOUND_FIRE_SUPPRESSED.get();
+                        }
                     }
                 }
             }

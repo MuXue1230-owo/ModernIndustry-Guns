@@ -693,6 +693,11 @@ public final class GunsmithBenchCore {
         }
         Map<ServicePartSlot, InstalledServicePart> initialParts = captureServicePartsFromInputs(container, recipe.inputs());
         AttachmentsData initialAttachments = captureDefaultMagazineFromInputs(container, spec, recipe.inputs());
+        ResourceLocation mountedMagId = initialAttachments.get(AttachmentSlot.MAGAZINE);
+        MagazineStateData mountedMagState = null;
+        if (mountedMagId != null) {
+            mountedMagState = captureDefaultMagazineStateFromInputs(container, mountedMagId);
+        }
         consumeInputs(container, recipe.inputs());
         ItemStack out = new ItemStack(weaponItem.get(), 1);
         FireMode initialMode = spec.fireModes().isEmpty() ? FireMode.SEMI : spec.fireModes().get(0);
@@ -705,11 +710,13 @@ public final class GunsmithBenchCore {
         ));
         storage.writeHiddenFault(out, HiddenFaultData.NONE);
         storage.writeAttachments(out, initialAttachments);
-        ResourceLocation mountedMagId = initialAttachments.get(AttachmentSlot.MAGAZINE);
         if (mountedMagId != null) {
             PartSpec magPart = MigCanonicalCatalog.findPart(mountedMagId).orElse(null);
             int magCap = magPart != null && magPart.capacity() > 0 ? magPart.capacity() : spec.capacity();
-            storage.writeMagazineState(out, MagazineOps.createEmpty(spec.caliberId(), magCap));
+            if (mountedMagState == null || !MagazineOps.isCompatible(mountedMagState, spec) || mountedMagState.capacity() != magCap) {
+                mountedMagState = MagazineOps.createEmpty(spec.caliberId(), magCap);
+            }
+            storage.writeMagazineState(out, mountedMagState);
         } else {
             storage.writeMagazineState(out, MagazineOps.createEmptyForWeapon(spec));
         }
@@ -793,6 +800,17 @@ public final class GunsmithBenchCore {
             }
         }
         return AttachmentsData.EMPTY;
+    }
+
+    private @Nullable MagazineStateData captureDefaultMagazineStateFromInputs(Container container, ResourceLocation magId) {
+        int inputLimit = Math.min(SLOT_OUTPUT, container.getContainerSize());
+        for (int slot = 0; slot < inputLimit; slot++) {
+            ItemStack s = container.getItem(slot);
+            if (!s.isEmpty() && magId.equals(storage.itemId(s))) {
+                return storage.readMagazineState(s);
+            }
+        }
+        return null;
     }
 
     private boolean hasDossier(Container container, ResourceLocation topicId) {

@@ -75,7 +75,7 @@ public final class WeaponFsmEngine {
     ) {}
 
     public static int activeRpmFor(WeaponSpec weapon, WeaponStateData state) {
-        if (state.fireMode() == FireMode.BURST) {
+        if (state.fireMode() == FireMode.BURST && state.burstRemaining() > 0) {
             return weapon.handling().effectiveBurstRpm(weapon.rpm());
         }
         if (state.fireMode() == FireMode.PUMP) {
@@ -474,7 +474,9 @@ public final class WeaponFsmEngine {
             int heatedTemp = ammo != null ? BarrelThermalModel.applyShotHeat(state.barrelTemp01K(), weapon, ammo) : state.barrelTemp01K();
             WearUpdate wu = applyShotWear(state.barrelWearBp(), serviceParts, ammo, spEffects);
             int remainingBurst = nextMag.isEmpty() ? 0 : nextBurstRemaining;
-            int keepDebt = state.fireMode() == FireMode.AUTO ? state.cycleDebtMticks() : 0;
+            int keepDebt = (state.fireMode() == FireMode.AUTO || (state.fireMode() == FireMode.BURST && remainingBurst > 0))
+                    ? state.cycleDebtMticks()
+                    : 0;
             WeaponStateData firingState = new WeaponStateData(
                     WeaponFsmState.FIRING, state.fireMode(), null,
                     heatedTemp, wu.barrelWearBp(), incrementFoulingBp(state.foulingBp(), ammo),
@@ -547,7 +549,9 @@ public final class WeaponFsmEngine {
                     true, true, false, ammoId, null, false, false, false, false, null);
         }
 
-        int keepDebt = state.fireMode() == FireMode.AUTO ? state.cycleDebtMticks() : 0;
+        int keepDebt = (state.fireMode() == FireMode.AUTO || (state.fireMode() == FireMode.BURST && remainingBurst > 0))
+                ? state.cycleDebtMticks()
+                : 0;
         WeaponStateData firingState = new WeaponStateData(
                 WeaponFsmState.FIRING, state.fireMode(), null,
                 heatedTemp, wu.barrelWearBp(), nextFouling,

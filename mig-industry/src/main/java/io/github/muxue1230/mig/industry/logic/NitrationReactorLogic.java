@@ -104,8 +104,7 @@ public final class NitrationReactorLogic implements StructureLogic, MaintenanceT
                     ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, "smokeless_propellant"),
                     8,
                     List.of(
-                            new ItemReq(ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, "nitrocellulose"), 4, true),
-                            new ItemReq(ResourceLocation.fromNamespaceAndPath("minecraft", "comparator"), 1, true)
+                            new ItemReq(ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, "nitrocellulose"), 4, true)
                     ),
                     List.of(new FluidReq(CAUSTIC_SODA_ID, 150L)),
                     200L,

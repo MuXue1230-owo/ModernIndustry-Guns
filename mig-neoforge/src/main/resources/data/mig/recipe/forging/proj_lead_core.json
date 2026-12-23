@@ -1,0 +1,26 @@
+{
+  "type": "mi:process",
+  "process": "mi:forging",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "mi:lead_ingot"
+      },
+      "count": 1
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mig:proj_lead_core",
+        "count": 8
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 60,
+  "energy": {
+    "medium": "mi:mechanical",
+    "power": 6000
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PCP",
+    "VBV",
+    "PSP"
+  ],
+  "key": {
+    "P": {
+      "item": "mi:steel_fluid_pipe"
+    },
+    "C": {
+      "item": "mi:control_board"
+    },
+    "V": {
+      "item": "mi:valve"
+    },
+    "B": {
+      "item": "minecraft:blaze_powder"
+    },
+    "S": {
+      "item": "mi:steel_plate"
+    }
+  },
+  "result": {
+    "id": "mig:nitration_control_valve",
+    "count": 1
+  }
+}

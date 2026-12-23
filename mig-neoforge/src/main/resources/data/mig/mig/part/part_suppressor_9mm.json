@@ -1,0 +1,16 @@
+{
+  "id": "mig:part_suppressor_9mm",
+  "display_name": "MI-ARSENAL 9mm Sound Suppressor",
+  "tier": "r3",
+  "slot": "muzzle",
+  "rail_standard": "none",
+  "compatible_calibers": [
+    "mig:caliber_9x19",
+    "mig:caliber_357"
+  ],
+  "dispersion_mod_bp": 9600,
+  "recoil_mod_bp": 9000,
+  "velocity_mod_bp": 10150,
+  "sound_mod_bp": 4500,
+  "capacity": 0
+}

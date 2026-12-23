@@ -1,0 +1,9 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "mig:block/gunsmith_bench"
+      }
+    }
+  ]
+}

@@ -1,0 +1,176 @@
+package io.github.muxue1230.mig.neoforge.menu;
+
+import io.github.muxue1230.mig.api.spec.AttachmentSlot;
+import io.github.muxue1230.mig.api.weapon.FaultType;
+import io.github.muxue1230.mig.industry.machine.GunsmithBenchCore;
+import io.github.muxue1230.mig.neoforge.blockentity.GunsmithBenchBlockEntity;
+import io.github.muxue1230.mig.neoforge.registry.MigRegistriesNeo;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.DataSlot;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
+
+public class GunsmithBenchMenu extends AbstractContainerMenu {
+    public static final int BTN_MOUNT = 0;
+    public static final int BTN_SWAP_BARREL = 1;
+    public static final int BTN_REPAIR = 2;
+    public static final int BTN_CLEAR_FAULT = 3;
+    public static final int BTN_UNMOUNT = 4;
+    public static final int BTN_ASSEMBLE = 5;
+    public static final int BTN_AUTHOR_DOSSIER = 6;
+    public static final int BTN_INSTALL_PLATE = 7;
+    public static final int BTN_REMOVE_PLATE = 8;
+
+    private final Container container;
+    private final @Nullable GunsmithBenchBlockEntity blockEntity;
+    private int diagnosedFaultOrdinal;
+
+    public GunsmithBenchMenu(int containerId, Inventory playerInv, FriendlyByteBuf buf) {
+        this(containerId, playerInv,
+                playerInv.player.level().getBlockEntity(buf.readBlockPos()) instanceof GunsmithBenchBlockEntity be
+                        ? be : null);
+    }
+
+    public GunsmithBenchMenu(int containerId, Inventory playerInv, @Nullable GunsmithBenchBlockEntity be) {
+        super(MigRegistriesNeo.GUNSMITH_BENCH_MENU.get(), containerId);
+        this.blockEntity = be;
+        this.container = be != null ? be : new SimpleContainer(GunsmithBenchCore.CONTAINER_SIZE);
+
+        // Input slots 0..7 in 2 rows of 4
+        for (int i = 0; i < 8; i++) {
+            int col = i % 4;
+            int row = i / 4;
+            addSlot(new Slot(container, i, 8 + col * 18, 18 + row * 18));
+        }
+        // Output slot 8
+        addSlot(new Slot(container, GunsmithBenchCore.SLOT_OUTPUT, 150, 27) {
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                return false;
+            }
+        });
+
+        // Player inventory (shifted down 20px for 9-slot + button layout)
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                addSlot(new Slot(playerInv, col + row * 9 + 9, 8 + col * 18, 104 + row * 18));
+            }
+        }
+        for (int col = 0; col < 9; col++) {
+            addSlot(new Slot(playerInv, col, 8 + col * 18, 162));
+        }
+
+        // Server-side fault diagnostic status synced only while viewing the bench menu
+        addDataSlot(new DataSlot() {
+            @Override
+            public int get() {
+                if (blockEntity == null) return diagnosedFaultOrdinal;
+                GunsmithBenchCore.FaultDiagnostic diag = blockEntity.core().inspectFault(
+                        blockEntity.getItem(GunsmithBenchCore.SLOT_WEAPON)
+                );
+                return diag.faulted() ? diag.faultType().ordinal() : 0;
+            }
+
+            @Override
+            public void set(int value) {
+                diagnosedFaultOrdinal = value;
+            }
+        });
+    }
+
+    public FaultType diagnosedFault() {
+        FaultType[] values = FaultType.values();
+        int idx = Math.max(0, Math.min(values.length - 1, diagnosedFaultOrdinal));
+        return values[idx];
+    }
+
+    @Override
+    public boolean clickMenuButton(Player player, int id) {
+        if (blockEntity == null || player.level().isClientSide()) {
+            return false;
+        }
+        GunsmithBenchCore core = blockEntity.core();
+        GunsmithBenchCore.OperationResult res = switch (id) {
+            case BTN_MOUNT -> core.mountAttachment(blockEntity);
+            case BTN_SWAP_BARREL -> core.swapBarrel(blockEntity);
+            case BTN_REPAIR -> core.repairAndClean(blockEntity);
+            case BTN_CLEAR_FAULT -> core.clearFault(blockEntity);
+            case BTN_UNMOUNT -> unmountFirstOccupied(core);
+            case BTN_ASSEMBLE -> assembleMatchingWeapon(core);
+            case BTN_AUTHOR_DOSSIER -> authorMatchingDossier(core);
+            case BTN_INSTALL_PLATE -> core.installArmorPlate(blockEntity);
+            case BTN_REMOVE_PLATE -> core.removeArmorPlate(blockEntity);
+            default -> GunsmithBenchCore.OperationResult.fail("invalid_button");
+        };
+        if (res.success()) {
+            broadcastChanges();
+            return true;
+        }
+        return false;
+    }
+
+    private GunsmithBenchCore.OperationResult unmountFirstOccupied(GunsmithBenchCore core) {
+        if (blockEntity == null) return GunsmithBenchCore.OperationResult.fail("no_be");
+        for (AttachmentSlot slot : AttachmentSlot.values()) {
+            GunsmithBenchCore.OperationResult res = core.unmountAttachment(blockEntity, slot);
+            if (res.success()) {
+                return res;
+            }
+        }
+        return GunsmithBenchCore.OperationResult.fail("slot_empty");
+    }
+
+    private GunsmithBenchCore.OperationResult assembleMatchingWeapon(GunsmithBenchCore core) {
+        if (blockEntity == null) return GunsmithBenchCore.OperationResult.fail("no_be");
+        for (ResourceLocation weaponId : GunsmithBenchCore.WEAPON_RECIPES.keySet()) {
+            GunsmithBenchCore.OperationResult res = core.assembleWeapon(blockEntity, weaponId);
+            if (res.success()) {
+                return res;
+            }
+        }
+        return GunsmithBenchCore.OperationResult.fail("missing_ingredients");
+    }
+
+    private GunsmithBenchCore.OperationResult authorMatchingDossier(GunsmithBenchCore core) {
+        if (blockEntity == null) return GunsmithBenchCore.OperationResult.fail("no_be");
+        for (ResourceLocation topicId : GunsmithBenchCore.DOSSIER_AUTHORING_REQS.keySet()) {
+            GunsmithBenchCore.OperationResult res = core.authorDossier(blockEntity, topicId);
+            if (res.success()) {
+                return res;
+            }
+        }
+        return GunsmithBenchCore.OperationResult.fail("missing_ingredients");
+    }
+
+    @Override
+    public ItemStack quickMoveStack(Player player, int index) {
+        ItemStack copy = ItemStack.EMPTY;
+        Slot slot = slots.get(index);
+        if (slot.hasItem()) {
+            ItemStack stack = slot.getItem();
+            copy = stack.copy();
+            if (index < GunsmithBenchCore.CONTAINER_SIZE) {
+                if (!moveItemStackTo(stack, GunsmithBenchCore.CONTAINER_SIZE, slots.size(), true)) {
+                    return ItemStack.EMPTY;
+                }
+            } else if (!moveItemStackTo(stack, 0, GunsmithBenchCore.SLOT_OUTPUT, false)) {
+                return ItemStack.EMPTY;
+            }
+            if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
+            else slot.setChanged();
+        }
+        return copy;
+    }
+
+    @Override
+    public boolean stillValid(Player player) {
+        return container.stillValid(player);
+    }
+}

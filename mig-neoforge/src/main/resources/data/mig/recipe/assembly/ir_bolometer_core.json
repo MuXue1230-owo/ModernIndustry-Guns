@@ -1,0 +1,77 @@
+{
+  "type": "mi:process",
+  "process": "mi:assembly",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "mi:silicon_wafer"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "mi:platinum_wire"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "mi:rhodium_dust"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mi:quartz_lens"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:ender_pearl"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "type": "neoforge:components",
+        "items": "mi:technical_dossier",
+        "components": {
+          "mi:research_topic": "mig:composite_armor_optics"
+        }
+      },
+      "count": 1,
+      "consumed": false
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mig:ir_bolometer_core",
+        "count": 1
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 160,
+  "energy": {
+    "medium": "mi:electric",
+    "power": 8000
+  },
+  "operations": [
+    {
+      "operation": "mi:soldering",
+      "duration": 80,
+      "part": {
+        "ingredient": {
+          "item": "mi:platinum_wire"
+        },
+        "count": 2
+      }
+    },
+    {
+      "operation": "mi:testing",
+      "duration": 80
+    }
+  ]
+}

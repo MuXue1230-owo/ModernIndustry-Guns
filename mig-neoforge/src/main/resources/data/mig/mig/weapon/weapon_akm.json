@@ -1,0 +1,32 @@
+{
+  "id": "mig:weapon_akm",
+  "display_name": "MI-ARSENAL AKM",
+  "tier": "r2",
+  "caliber": "mig:caliber_762x39",
+  "barrel_mm": 415,
+  "feed_action": "box_mag_long_stroke",
+  "open_bolt": false,
+  "fire_modes": [
+    "semi",
+    "auto"
+  ],
+  "rpm": 600,
+  "rail_standards": [
+    "dovetail",
+    "slot_rail"
+  ],
+  "capacity": 30,
+  "base_faults_per_10k": {
+    "stovepipe": 6,
+    "failure_to_feed": 6,
+    "double_feed": 5
+  },
+  "slots": [
+    "optic",
+    "muzzle",
+    "underbarrel",
+    "magazine"
+  ],
+  "base_dispersion_001_mrad": 68,
+  "thermal_mass_j_per_k": 490
+}

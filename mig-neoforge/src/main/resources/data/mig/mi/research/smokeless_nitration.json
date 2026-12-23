@@ -1,0 +1,16 @@
+{
+  "field": "chemistry",
+  "icon": "mig:smokeless_propellant",
+  "unlocks": [
+    "mig:smokeless_propellant",
+    "mig:progressive_propellant",
+    "mig:ammo_762x51_m80"
+  ],
+  "sample": "mig:black_powder",
+  "trial": {
+    "mig:black_powder": 4,
+    "minecraft:comparator": 2,
+    "mi:control_board": 1,
+    "mi:brass_plate": 4
+  }
+}

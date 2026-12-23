@@ -1,0 +1,53 @@
+{
+  "armor_aramid": {
+    "family": "COMPOSITE",
+    "density": 1440,
+    "solidus_c": 450,
+    "boiling_c": 700,
+    "specific_heat": 1420,
+    "hardness": 5,
+    "conductivity": 2,
+    "strength_mpa": 880,
+    "toughness": 92,
+    "thermal_w_mk": 0.65,
+    "items": [
+      "plate_nij_iia",
+      "plate_nij_iii",
+      "plate_nij_iiia"
+    ]
+  },
+  "armor_ceramic": {
+    "family": "COMPOSITE",
+    "density": 3850,
+    "solidus_c": 2400,
+    "boiling_c": 4500,
+    "specific_heat": 740,
+    "hardness": 10,
+    "conductivity": 12,
+    "strength_mpa": 1620,
+    "toughness": 64,
+    "thermal_w_mk": 34.0,
+    "items": [
+      "plate_nij_iv"
+    ]
+  },
+  "optic_glass": {
+    "family": "CERAMIC",
+    "density": 2650,
+    "solidus_c": 1580,
+    "boiling_c": 2900,
+    "specific_heat": 740,
+    "hardness": 7,
+    "conductivity": 4,
+    "strength_mpa": 310,
+    "toughness": 35,
+    "thermal_w_mk": 1.4,
+    "items": [
+      "optic_lpvo_1_8x24",
+      "optic_m68_cco",
+      "optic_prism_4x32",
+      "optic_sniper_10x42",
+      "optic_su231"
+    ]
+  }
+}

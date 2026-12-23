@@ -1,0 +1,19 @@
+{
+  "id": "mig:ammo_762x51_r1",
+  "tier": "r1",
+  "caliber": "mig:caliber_762x51",
+  "proj_mass_mg": 9720,
+  "prop_mass_mg": 2600,
+  "ref_barrel_mm": 610,
+  "ref_velocity_mm_s": 620000,
+  "chamber_pressure_pa": 250000000,
+  "bc_milli": 360,
+  "rha_ref_um": 7000,
+  "pellets": 1,
+  "expansion_bp": 11000,
+  "wear_bp": 13000,
+  "fouling_bp": 32000,
+  "frag_threshold_mm_s": 0,
+  "tracer": false,
+  "black_powder": true
+}

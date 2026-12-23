@@ -1,0 +1,43 @@
+{
+  "type": "mi:process",
+  "process": "mi:chemical_reactor",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "mi:native_sulfur"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "mi:rhodium_dust"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:glowstone_dust"
+      },
+      "count": 2
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mig:tracer_compound",
+        "count": 8
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 80,
+  "energy": {
+    "medium": "mi:electric",
+    "power": 6000
+  },
+  "conditions": {
+    "capabilities": {
+      "mi:operation/heating": 1
+    }
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "type": "mi:process",
+  "process": "mi:assembly",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "mig:barrel_revolver_r1"
+      },
+      "count": 1,
+      "consumed": true
+    },
+    {
+      "ingredient": {
+        "item": "mig:receiver_revolver"
+      },
+      "count": 1,
+      "consumed": true
+    },
+    {
+      "ingredient": {
+        "item": "mig:trigger_assembly"
+      },
+      "count": 1,
+      "consumed": true
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:oak_planks"
+      },
+      "count": 1,
+      "consumed": true
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mig:weapon_m357_service",
+        "count": 1
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 120,
+  "energy": {
+    "medium": "mi:electric",
+    "power": 4000
+  },
+  "operations": [
+    {
+      "operation": "mi:fastening",
+      "duration": 120
+    }
+  ]
+}

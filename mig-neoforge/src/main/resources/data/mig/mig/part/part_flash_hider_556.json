@@ -1,0 +1,15 @@
+{
+  "id": "mig:part_flash_hider_556",
+  "display_name": "MI-ARSENAL 5.56 Flash Hider",
+  "tier": "r3",
+  "slot": "muzzle",
+  "rail_standard": "none",
+  "compatible_calibers": [
+    "mig:caliber_556x45"
+  ],
+  "dispersion_mod_bp": 9400,
+  "recoil_mod_bp": 9200,
+  "velocity_mod_bp": 10000,
+  "sound_mod_bp": 9800,
+  "capacity": 0
+}

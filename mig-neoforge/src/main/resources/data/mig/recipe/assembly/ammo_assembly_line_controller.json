@@ -1,0 +1,60 @@
+{
+  "type": "mi:process",
+  "process": "mi:assembly",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "mi:assembly_station_controller"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mi:carbide_tool"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "mi:silicon_wafer"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "mi:advanced_control_board"
+      },
+      "count": 2
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mig:ammo_assembly_line_controller",
+        "count": 1
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 160,
+  "energy": {
+    "medium": "mi:electric",
+    "power": 8000
+  },
+  "operations": [
+    {
+      "operation": "mi:soldering",
+      "duration": 80,
+      "part": {
+        "ingredient": {
+          "item": "mi:advanced_control_board"
+        },
+        "count": 2
+      }
+    },
+    {
+      "operation": "mi:testing",
+      "duration": 80
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "type": "mi:process",
+  "process": "mi:assembly",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "mi:steel_frame"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mi:control_board"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mi:copper_wire"
+      },
+      "count": 4
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:glowstone_dust"
+      },
+      "count": 2
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mig:ballistic_chronograph",
+        "count": 1
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 80,
+  "energy": {
+    "medium": "mi:electric",
+    "power": 4000
+  },
+  "operations": [
+    {
+      "operation": "mi:soldering",
+      "duration": 40,
+      "part": {
+        "ingredient": {
+          "item": "mi:copper_wire"
+        },
+        "count": 4
+      }
+    },
+    {
+      "operation": "mi:testing",
+      "duration": 40
+    }
+  ]
+}

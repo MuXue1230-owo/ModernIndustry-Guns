@@ -1,0 +1,54 @@
+{
+  "type": "mi:process",
+  "process": "mi:assembly",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "mig:hull_12ga"
+      },
+      "count": 4
+    },
+    {
+      "ingredient": {
+        "item": "mig:proj_lead_core"
+      },
+      "count": 4
+    },
+    {
+      "ingredient": {
+        "item": "mig:smokeless_propellant"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mig:primer_boxer"
+      },
+      "count": 4
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mig:ammo_12ga_buck00",
+        "count": 4
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 60,
+  "energy": {
+    "medium": "mi:electric",
+    "power": 4000
+  },
+  "operations": [
+    {
+      "operation": "mi:fastening",
+      "duration": 30
+    },
+    {
+      "operation": "mi:testing",
+      "duration": 30
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "field": "machining",
+  "icon": "mig:barrel_rifle_match",
+  "unlocks": [
+    "mig:barrel_pistol_match",
+    "mig:barrel_rifle_match",
+    "mig:weapon_m4a1"
+  ],
+  "sample": "mig:barrel_rifle_std",
+  "trial": {
+    "mig:barrel_rifle_std": 1,
+    "mi:carbide_tool": 2,
+    "mi:silicon_wafer": 1,
+    "mi:advanced_control_board": 1
+  }
+}

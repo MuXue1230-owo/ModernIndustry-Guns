@@ -1,0 +1,98 @@
+{
+  "weapon.fire_pistol": {
+    "subtitle": "subtitles.mig.weapon.fire_pistol",
+    "sounds": [
+      "mig:weapon/fire_pistol"
+    ]
+  },
+  "weapon.fire_rifle": {
+    "subtitle": "subtitles.mig.weapon.fire_rifle",
+    "sounds": [
+      "mig:weapon/fire_rifle"
+    ]
+  },
+  "weapon.fire_shotgun": {
+    "subtitle": "subtitles.mig.weapon.fire_shotgun",
+    "sounds": [
+      "mig:weapon/fire_shotgun"
+    ]
+  },
+  "weapon.fire_heavy": {
+    "subtitle": "subtitles.mig.weapon.fire_heavy",
+    "sounds": [
+      "mig:weapon/fire_heavy"
+    ]
+  },
+  "weapon.fire_suppressed": {
+    "subtitle": "subtitles.mig.weapon.fire_suppressed",
+    "sounds": [
+      "mig:weapon/fire_suppressed"
+    ]
+  },
+  "weapon.dry_fire": {
+    "subtitle": "subtitles.mig.weapon.dry_fire",
+    "sounds": [
+      "mig:weapon/dry_fire"
+    ]
+  },
+  "weapon.bolt_rack": {
+    "subtitle": "subtitles.mig.weapon.bolt_rack",
+    "sounds": [
+      "mig:weapon/bolt_rack"
+    ]
+  },
+  "weapon.mag_out": {
+    "subtitle": "subtitles.mig.weapon.mag_out",
+    "sounds": [
+      "mig:weapon/mag_out"
+    ]
+  },
+  "weapon.mag_in": {
+    "subtitle": "subtitles.mig.weapon.mag_in",
+    "sounds": [
+      "mig:weapon/mag_in"
+    ]
+  },
+  "weapon.fault_jam": {
+    "subtitle": "subtitles.mig.weapon.fault_jam",
+    "sounds": [
+      "mig:weapon/fault_jam"
+    ]
+  },
+  "weapon.supersonic_crack": {
+    "subtitle": "subtitles.mig.weapon.supersonic_crack",
+    "sounds": [
+      "mig:weapon/supersonic_crack"
+    ]
+  },
+  "machine.rifling_machine": {
+    "subtitle": "subtitles.mig.machine.rifling_machine",
+    "sounds": [
+      "mig:machine/rifling_machine"
+    ]
+  },
+  "machine.nitration_reactor": {
+    "subtitle": "subtitles.mig.machine.nitration_reactor",
+    "sounds": [
+      "mig:machine/nitration_reactor"
+    ]
+  },
+  "machine.ammo_assembly_line": {
+    "subtitle": "subtitles.mig.machine.ammo_assembly_line",
+    "sounds": [
+      "mig:machine/ammo_assembly_line"
+    ]
+  },
+  "machine.mag_loader": {
+    "subtitle": "subtitles.mig.machine.mag_loader",
+    "sounds": [
+      "mig:machine/mag_loader"
+    ]
+  },
+  "machine.chronograph_beep": {
+    "subtitle": "subtitles.mig.machine.chronograph_beep",
+    "sounds": [
+      "mig:machine/chronograph_beep"
+    ]
+  }
+}

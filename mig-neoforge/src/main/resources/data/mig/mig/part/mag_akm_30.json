@@ -1,0 +1,15 @@
+{
+  "id": "mig:mag_akm_30",
+  "display_name": "MI-ARSENAL AKM 30-Round Magazine",
+  "tier": "r2",
+  "slot": "magazine",
+  "rail_standard": "none",
+  "compatible_calibers": [
+    "mig:caliber_762x39"
+  ],
+  "dispersion_mod_bp": 10000,
+  "recoil_mod_bp": 10000,
+  "velocity_mod_bp": 10000,
+  "sound_mod_bp": 10000,
+  "capacity": 30
+}

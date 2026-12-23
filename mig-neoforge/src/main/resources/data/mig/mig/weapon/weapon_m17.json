@@ -1,0 +1,29 @@
+{
+  "id": "mig:weapon_m17",
+  "display_name": "MI-ARSENAL M17",
+  "tier": "r3",
+  "caliber": "mig:caliber_9x19",
+  "barrel_mm": 119,
+  "feed_action": "box_mag_striker",
+  "open_bolt": false,
+  "fire_modes": [
+    "semi"
+  ],
+  "rpm": 420,
+  "rail_standards": [
+    "mil_std_1913"
+  ],
+  "capacity": 17,
+  "base_faults_per_10k": {
+    "stovepipe": 6,
+    "failure_to_feed": 6
+  },
+  "slots": [
+    "optic",
+    "muzzle",
+    "underbarrel",
+    "magazine"
+  ],
+  "base_dispersion_001_mrad": 98,
+  "thermal_mass_j_per_k": 330
+}

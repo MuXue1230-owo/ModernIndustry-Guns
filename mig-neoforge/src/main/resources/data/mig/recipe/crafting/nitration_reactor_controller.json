@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PCP",
+    "KQK",
+    "PMP"
+  ],
+  "key": {
+    "P": {
+      "item": "mi:steel_fluid_pipe"
+    },
+    "C": {
+      "item": "mi:control_board"
+    },
+    "K": {
+      "item": "mi:chemical_reactor_controller"
+    },
+    "Q": {
+      "item": "minecraft:blaze_powder"
+    },
+    "M": {
+      "item": "mi:machine_casing"
+    }
+  },
+  "result": {
+    "id": "mig:nitration_reactor_controller",
+    "count": 1
+  }
+}

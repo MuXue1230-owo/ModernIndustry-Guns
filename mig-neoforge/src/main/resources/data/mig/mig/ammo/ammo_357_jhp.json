@@ -1,0 +1,19 @@
+{
+  "id": "mig:ammo_357_jhp",
+  "tier": "r3",
+  "caliber": "mig:caliber_357",
+  "proj_mass_mg": 8100,
+  "prop_mass_mg": 1050,
+  "ref_barrel_mm": 152,
+  "ref_velocity_mm_s": 440000,
+  "chamber_pressure_pa": 300000000,
+  "bc_milli": 130,
+  "rha_ref_um": 2600,
+  "pellets": 1,
+  "expansion_bp": 15500,
+  "wear_bp": 10500,
+  "fouling_bp": 10000,
+  "frag_threshold_mm_s": 0,
+  "tracer": false,
+  "black_powder": false
+}

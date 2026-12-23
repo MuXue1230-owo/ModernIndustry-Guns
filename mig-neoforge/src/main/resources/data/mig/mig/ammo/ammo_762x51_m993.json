@@ -1,0 +1,19 @@
+{
+  "id": "mig:ammo_762x51_m993",
+  "tier": "r4",
+  "caliber": "mig:caliber_762x51",
+  "proj_mass_mg": 8200,
+  "prop_mass_mg": 3050,
+  "ref_barrel_mm": 508,
+  "ref_velocity_mm_s": 910000,
+  "chamber_pressure_pa": 415000000,
+  "bc_milli": 385,
+  "rha_ref_um": 20500,
+  "pellets": 1,
+  "expansion_bp": 8000,
+  "wear_bp": 14500,
+  "fouling_bp": 10000,
+  "frag_threshold_mm_s": 0,
+  "tracer": false,
+  "black_powder": false
+}

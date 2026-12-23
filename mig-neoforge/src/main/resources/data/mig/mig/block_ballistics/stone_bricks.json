@@ -1,0 +1,7 @@
+{
+  "target": "#minecraft:stone_bricks",
+  "rha_um": 8500,
+  "ricochet_angle_deg": 70,
+  "shatters": false,
+  "spall_bp": 3500
+}

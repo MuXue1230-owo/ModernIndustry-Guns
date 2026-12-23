@@ -1,0 +1,7 @@
+{
+  "target": "#c:glass_blocks",
+  "rha_um": 400,
+  "ricochet_angle_deg": 85,
+  "shatters": true,
+  "spall_bp": 2500
+}

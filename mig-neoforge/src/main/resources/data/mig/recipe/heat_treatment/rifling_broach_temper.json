@@ -1,0 +1,33 @@
+{
+  "type": "mi:process",
+  "process": "mi:heat_treatment",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "mig:rifling_broach"
+      },
+      "count": 1
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mig:rifling_broach",
+        "count": 1,
+        "components": {
+          "mi:heat_treatment": 1
+        }
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 200,
+  "energy": {
+    "medium": "mi:electric",
+    "power": 2000
+  },
+  "conditions": {
+    "min_temperature": 780,
+    "max_temperature": 900
+  }
+}

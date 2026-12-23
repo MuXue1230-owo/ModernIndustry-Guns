@@ -1,0 +1,32 @@
+{
+  "type": "mi:process",
+  "process": "mi:forging",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "mi:brass_plate"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:paper"
+      },
+      "count": 2
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mig:hull_12ga",
+        "count": 4
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 80,
+  "energy": {
+    "medium": "mi:mechanical",
+    "power": 6000
+  }
+}

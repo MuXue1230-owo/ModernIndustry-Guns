@@ -1,0 +1,28 @@
+{
+  "id": "mig:weapon_m24",
+  "display_name": "MI-ARSENAL M24",
+  "tier": "r1",
+  "caliber": "mig:caliber_762x51",
+  "barrel_mm": 610,
+  "feed_action": "internal_box_bolt",
+  "open_bolt": false,
+  "fire_modes": [
+    "bolt"
+  ],
+  "rpm": 38,
+  "rail_standards": [
+    "mil_std_1913"
+  ],
+  "capacity": 5,
+  "base_faults_per_10k": {
+    "stovepipe": 6,
+    "misfire": 5
+  },
+  "slots": [
+    "optic",
+    "muzzle",
+    "underbarrel"
+  ],
+  "base_dispersion_001_mrad": 26,
+  "thermal_mass_j_per_k": 620
+}

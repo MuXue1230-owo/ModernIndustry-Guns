@@ -1,0 +1,19 @@
+{
+  "id": "mig:ammo_9x19_fmj",
+  "tier": "r2",
+  "caliber": "mig:caliber_9x19",
+  "proj_mass_mg": 8040,
+  "prop_mass_mg": 380,
+  "ref_barrel_mm": 115,
+  "ref_velocity_mm_s": 360000,
+  "chamber_pressure_pa": 235000000,
+  "bc_milli": 145,
+  "rha_ref_um": 3200,
+  "pellets": 1,
+  "expansion_bp": 10000,
+  "wear_bp": 10000,
+  "fouling_bp": 10000,
+  "frag_threshold_mm_s": 0,
+  "tracer": false,
+  "black_powder": false
+}

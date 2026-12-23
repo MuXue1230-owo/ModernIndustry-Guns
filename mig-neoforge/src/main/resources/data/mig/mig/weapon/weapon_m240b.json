@@ -1,0 +1,28 @@
+{
+  "id": "mig:weapon_m240b",
+  "display_name": "MI-ARSENAL M240B",
+  "tier": "r3",
+  "caliber": "mig:caliber_762x51",
+  "barrel_mm": 550,
+  "feed_action": "belt_box_gas_piston",
+  "open_bolt": true,
+  "fire_modes": [
+    "auto"
+  ],
+  "rpm": 650,
+  "rail_standards": [
+    "mil_std_1913"
+  ],
+  "capacity": 100,
+  "base_faults_per_10k": {
+    "failure_to_feed": 8,
+    "stovepipe": 6
+  },
+  "slots": [
+    "optic",
+    "underbarrel",
+    "magazine"
+  ],
+  "base_dispersion_001_mrad": 64,
+  "thermal_mass_j_per_k": 820
+}

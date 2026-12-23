@@ -1,0 +1,19 @@
+{
+  "id": "mig:ammo_127_m33",
+  "tier": "r4",
+  "caliber": "mig:caliber_127x99",
+  "proj_mass_mg": 42800,
+  "prop_mass_mg": 15200,
+  "ref_barrel_mm": 737,
+  "ref_velocity_mm_s": 855000,
+  "chamber_pressure_pa": 380000000,
+  "bc_milli": 670,
+  "rha_ref_um": 24000,
+  "pellets": 1,
+  "expansion_bp": 10000,
+  "wear_bp": 10000,
+  "fouling_bp": 10000,
+  "frag_threshold_mm_s": 0,
+  "tracer": false,
+  "black_powder": false
+}

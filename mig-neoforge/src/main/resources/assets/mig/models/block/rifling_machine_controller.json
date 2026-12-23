@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "top": "mig:block/rifling_machine_controller_top",
+    "front": "mig:block/rifling_machine_controller_front",
+    "side": "mig:block/rifling_machine_controller_side"
+  }
+}

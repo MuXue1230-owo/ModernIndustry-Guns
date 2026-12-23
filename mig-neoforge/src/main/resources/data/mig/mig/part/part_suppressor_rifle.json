@@ -1,0 +1,17 @@
+{
+  "id": "mig:part_suppressor_rifle",
+  "display_name": "MI-ARSENAL Rifle Sound Suppressor",
+  "tier": "r3",
+  "slot": "muzzle",
+  "rail_standard": "none",
+  "compatible_calibers": [
+    "mig:caliber_556x45",
+    "mig:caliber_762x39",
+    "mig:caliber_762x51"
+  ],
+  "dispersion_mod_bp": 9500,
+  "recoil_mod_bp": 8800,
+  "velocity_mod_bp": 10100,
+  "sound_mod_bp": 5000,
+  "capacity": 0
+}

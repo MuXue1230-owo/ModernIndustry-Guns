@@ -1,0 +1,15 @@
+{
+  "id": "mig:mag_m9_15",
+  "display_name": "MI-ARSENAL M9 15-Round Magazine",
+  "tier": "r2",
+  "slot": "magazine",
+  "rail_standard": "none",
+  "compatible_calibers": [
+    "mig:caliber_9x19"
+  ],
+  "dispersion_mod_bp": 10000,
+  "recoil_mod_bp": 10000,
+  "velocity_mod_bp": 10000,
+  "sound_mod_bp": 10000,
+  "capacity": 15
+}

@@ -1,0 +1,32 @@
+{
+  "type": "mi:process",
+  "process": "mi:forging",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "mi:steel_rod"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:glowstone_dust"
+      },
+      "count": 1
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mig:barrel_blank_pistol",
+        "count": 1
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 80,
+  "energy": {
+    "medium": "mi:mechanical",
+    "power": 6000
+  }
+}

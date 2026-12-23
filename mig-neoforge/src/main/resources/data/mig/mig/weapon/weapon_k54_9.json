@@ -1,0 +1,31 @@
+{
+  "id": "mig:weapon_k54_9",
+  "display_name": "MI-ARSENAL K54-9",
+  "tier": "r2",
+  "caliber": "mig:caliber_9x19",
+  "barrel_mm": 225,
+  "feed_action": "box_mag_roller_delayed",
+  "open_bolt": false,
+  "fire_modes": [
+    "semi",
+    "auto"
+  ],
+  "rpm": 800,
+  "rail_standards": [
+    "mil_std_1913",
+    "slot_rail"
+  ],
+  "capacity": 30,
+  "base_faults_per_10k": {
+    "stovepipe": 10,
+    "double_feed": 8
+  },
+  "slots": [
+    "optic",
+    "muzzle",
+    "underbarrel",
+    "magazine"
+  ],
+  "base_dispersion_001_mrad": 78,
+  "thermal_mass_j_per_k": 440
+}

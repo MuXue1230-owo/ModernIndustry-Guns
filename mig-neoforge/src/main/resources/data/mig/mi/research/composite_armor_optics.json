@@ -1,0 +1,17 @@
+{
+  "field": "materials",
+  "icon": "mig:plate_nij_iv",
+  "unlocks": [
+    "mig:plate_nij_iii",
+    "mig:plate_nij_iv",
+    "mig:optic_pas13"
+  ],
+  "sample": "mig:plate_nij_iiia",
+  "trial": {
+    "mig:plate_nij_iiia": 1,
+    "mi:titanium_sponge": 2,
+    "mi:tungsten_carbide_dust": 2,
+    "mi:polyethylene": 4,
+    "mi:quartz_lens": 2
+  }
+}

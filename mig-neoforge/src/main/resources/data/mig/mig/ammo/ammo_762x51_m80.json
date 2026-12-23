@@ -1,0 +1,19 @@
+{
+  "id": "mig:ammo_762x51_m80",
+  "tier": "r2",
+  "caliber": "mig:caliber_762x51",
+  "proj_mass_mg": 9530,
+  "prop_mass_mg": 2850,
+  "ref_barrel_mm": 508,
+  "ref_velocity_mm_s": 840000,
+  "chamber_pressure_pa": 415000000,
+  "bc_milli": 393,
+  "rha_ref_um": 12000,
+  "pellets": 1,
+  "expansion_bp": 10000,
+  "wear_bp": 10000,
+  "fouling_bp": 10000,
+  "frag_threshold_mm_s": 0,
+  "tracer": false,
+  "black_powder": false
+}

@@ -1,0 +1,7 @@
+{
+  "target": "#minecraft:logs",
+  "rha_um": 2400,
+  "ricochet_angle_deg": 75,
+  "shatters": false,
+  "spall_bp": 1500
+}

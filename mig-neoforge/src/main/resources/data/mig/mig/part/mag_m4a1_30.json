@@ -1,0 +1,15 @@
+{
+  "id": "mig:mag_m4a1_30",
+  "display_name": "MI-ARSENAL M4A1 30-Round Magazine",
+  "tier": "r3",
+  "slot": "magazine",
+  "rail_standard": "none",
+  "compatible_calibers": [
+    "mig:caliber_556x45"
+  ],
+  "dispersion_mod_bp": 10000,
+  "recoil_mod_bp": 10000,
+  "velocity_mod_bp": 10000,
+  "sound_mod_bp": 10000,
+  "capacity": 30
+}

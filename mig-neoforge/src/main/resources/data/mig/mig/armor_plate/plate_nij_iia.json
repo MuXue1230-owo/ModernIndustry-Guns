@@ -1,0 +1,9 @@
+{
+  "id": "mig:plate_nij_iia",
+  "display_name": "MI-ARSENAL NIJ IIA Soft Plate",
+  "tier": "r2",
+  "nij_level": "iia",
+  "rha_um": 2500,
+  "max_integrity_bp": 10000,
+  "mass_mg": 1400000
+}

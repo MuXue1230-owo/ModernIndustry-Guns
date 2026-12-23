@@ -1,0 +1,32 @@
+{
+  "type": "mi:process",
+  "process": "mig:rifling",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "mig:barrel_blank_rifle"
+      },
+      "count": 1
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mig:barrel_rifle_std",
+        "count": 1
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 160,
+  "energy": {
+    "medium": "mi:electric",
+    "power": 8000
+  },
+  "fluid_inputs": [
+    {
+      "fluid": "mi:cutting_fluid",
+      "amount": 50
+    }
+  ]
+}

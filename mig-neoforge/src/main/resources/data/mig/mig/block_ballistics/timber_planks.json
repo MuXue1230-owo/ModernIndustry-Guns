@@ -1,0 +1,7 @@
+{
+  "target": "#minecraft:planks",
+  "rha_um": 1200,
+  "ricochet_angle_deg": 78,
+  "shatters": false,
+  "spall_bp": 1500
+}

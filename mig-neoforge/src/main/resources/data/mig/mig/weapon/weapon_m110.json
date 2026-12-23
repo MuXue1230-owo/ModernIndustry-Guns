@@ -1,0 +1,30 @@
+{
+  "id": "mig:weapon_m110",
+  "display_name": "MI-ARSENAL M110",
+  "tier": "r3",
+  "caliber": "mig:caliber_762x51",
+  "barrel_mm": 508,
+  "feed_action": "box_mag_direct_impingement",
+  "open_bolt": false,
+  "fire_modes": [
+    "semi"
+  ],
+  "rpm": 300,
+  "rail_standards": [
+    "mil_std_1913",
+    "slot_rail"
+  ],
+  "capacity": 20,
+  "base_faults_per_10k": {
+    "stovepipe": 7,
+    "failure_to_feed": 7
+  },
+  "slots": [
+    "optic",
+    "muzzle",
+    "underbarrel",
+    "magazine"
+  ],
+  "base_dispersion_001_mrad": 29,
+  "thermal_mass_j_per_k": 580
+}

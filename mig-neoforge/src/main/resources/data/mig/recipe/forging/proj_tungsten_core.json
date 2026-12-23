@@ -1,0 +1,38 @@
+{
+  "type": "mi:process",
+  "process": "mi:forging",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "mi:tungsten_carbide_dust"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "mi:titanium_sponge"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:ender_pearl"
+      },
+      "count": 1
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mig:proj_tungsten_core",
+        "count": 4
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 120,
+  "energy": {
+    "medium": "mi:mechanical",
+    "power": 6000
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "type": "mi:process",
+  "process": "mig:rifling",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "mig:barrel_blank_heavy"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "type": "neoforge:components",
+        "items": "mi:technical_dossier",
+        "components": {
+          "mi:research_topic": "mig:match_rifling"
+        }
+      },
+      "count": 1,
+      "consumed": false
+    },
+    {
+      "ingredient": {
+        "type": "neoforge:components",
+        "items": "mi:technical_dossier",
+        "components": {
+          "mi:research_topic": "mig:tungsten_penetrator"
+        }
+      },
+      "count": 1,
+      "consumed": false
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mig:barrel_heavy_match",
+        "count": 1
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 300,
+  "energy": {
+    "medium": "mi:electric",
+    "power": 8000
+  },
+  "fluid_inputs": [
+    {
+      "fluid": "mi:cutting_fluid",
+      "amount": 50
+    }
+  ],
+  "conditions": {
+    "capabilities": {
+      "mi:operation/milling": 2
+    }
+  }
+}

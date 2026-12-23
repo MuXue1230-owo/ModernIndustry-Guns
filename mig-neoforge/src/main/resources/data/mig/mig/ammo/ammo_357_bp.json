@@ -1,0 +1,19 @@
+{
+  "id": "mig:ammo_357_bp",
+  "tier": "r1",
+  "caliber": "mig:caliber_357",
+  "proj_mass_mg": 10240,
+  "prop_mass_mg": 1200,
+  "ref_barrel_mm": 152,
+  "ref_velocity_mm_s": 310000,
+  "chamber_pressure_pa": 160000000,
+  "bc_milli": 145,
+  "rha_ref_um": 2200,
+  "pellets": 1,
+  "expansion_bp": 11500,
+  "wear_bp": 14000,
+  "fouling_bp": 35000,
+  "frag_threshold_mm_s": 0,
+  "tracer": false,
+  "black_powder": true
+}

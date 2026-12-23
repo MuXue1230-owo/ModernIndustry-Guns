@@ -1,0 +1,44 @@
+{
+  "type": "mi:process",
+  "process": "mig:ammo_assembly",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "mig:casing_556x45"
+      },
+      "count": 6
+    },
+    {
+      "ingredient": {
+        "item": "mig:proj_steel_penetrator"
+      },
+      "count": 6
+    },
+    {
+      "ingredient": {
+        "item": "mig:progressive_propellant"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "mig:primer_boxer"
+      },
+      "count": 6
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mig:ammo_556_m855",
+        "count": 6
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 80,
+  "energy": {
+    "medium": "mi:electric",
+    "power": 12000
+  }
+}

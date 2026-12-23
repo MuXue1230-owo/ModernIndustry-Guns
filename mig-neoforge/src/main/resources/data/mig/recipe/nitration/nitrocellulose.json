@@ -1,0 +1,53 @@
+{
+  "type": "mi:process",
+  "process": "mig:nitration",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "minecraft:paper"
+      },
+      "count": 4
+    },
+    {
+      "ingredient": {
+        "item": "mi:catalyst_bed"
+      },
+      "count": 1,
+      "consumed": false
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mig:nitrocellulose",
+        "count": 4
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 120,
+  "energy": {
+    "medium": "mi:electric",
+    "power": 8000
+  },
+  "fluid_inputs": [
+    {
+      "fluid": "mi:ammonia",
+      "amount": 250
+    },
+    {
+      "fluid": "mi:sulfuric_acid",
+      "amount": 250
+    },
+    {
+      "fluid": "minecraft:water",
+      "amount": 500
+    }
+  ],
+  "fluid_outputs": [
+    {
+      "fluid": "mi:low_pressure_steam",
+      "amount": 250
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "mig:block/nitration_reactor_controller"
+      }
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mig:ammo_12ga_slug",
+  "tier": "r2",
+  "caliber": "mig:caliber_12ga",
+  "proj_mass_mg": 28350,
+  "prop_mass_mg": 2400,
+  "ref_barrel_mm": 508,
+  "ref_velocity_mm_s": 480000,
+  "chamber_pressure_pa": 74000000,
+  "bc_milli": 70,
+  "rha_ref_um": 4500,
+  "pellets": 1,
+  "expansion_bp": 14000,
+  "wear_bp": 10500,
+  "fouling_bp": 11000,
+  "frag_threshold_mm_s": 0,
+  "tracer": false,
+  "black_powder": false
+}

@@ -1,0 +1,7 @@
+{
+  "target": "#minecraft:dirt",
+  "rha_um": 2500,
+  "ricochet_angle_deg": 82,
+  "shatters": false,
+  "spall_bp": 500
+}

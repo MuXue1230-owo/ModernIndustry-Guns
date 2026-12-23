@@ -1,0 +1,15 @@
+{
+  "id": "mig:mag_m107_10",
+  "display_name": "MI-ARSENAL M107 10-Round Magazine",
+  "tier": "r4",
+  "slot": "magazine",
+  "rail_standard": "none",
+  "compatible_calibers": [
+    "mig:caliber_127x99"
+  ],
+  "dispersion_mod_bp": 10000,
+  "recoil_mod_bp": 10000,
+  "velocity_mod_bp": 10000,
+  "sound_mod_bp": 10000,
+  "capacity": 10
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mig:ammo_127_m903",
+  "tier": "r4",
+  "caliber": "mig:caliber_127x99",
+  "proj_mass_mg": 23200,
+  "prop_mass_mg": 16500,
+  "ref_barrel_mm": 737,
+  "ref_velocity_mm_s": 1219000,
+  "chamber_pressure_pa": 417000000,
+  "bc_milli": 520,
+  "rha_ref_um": 42000,
+  "pellets": 1,
+  "expansion_bp": 8500,
+  "wear_bp": 16000,
+  "fouling_bp": 11000,
+  "frag_threshold_mm_s": 0,
+  "tracer": false,
+  "black_powder": false
+}

@@ -1,0 +1,55 @@
+{
+  "type": "mi:process",
+  "process": "mi:chemical_reactor",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "mi:titanium_sponge"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mi:tungsten_carbide_dust"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mi:native_sulfur"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:blaze_powder"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:ender_pearl"
+      },
+      "count": 1
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mig:incendiary_compound",
+        "count": 8
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 120,
+  "energy": {
+    "medium": "mi:electric",
+    "power": 8000
+  },
+  "conditions": {
+    "capabilities": {
+      "mi:operation/heating": 1
+    }
+  }
+}

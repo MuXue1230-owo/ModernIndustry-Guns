@@ -1,0 +1,84 @@
+{
+  "heavy_steel": {
+    "family": "METAL",
+    "density": 7850,
+    "solidus_c": 1450,
+    "boiling_c": 2860,
+    "specific_heat": 470,
+    "hardness": 7,
+    "conductivity": 35,
+    "strength_mpa": 680,
+    "toughness": 72,
+    "thermal_w_mk": 42.0,
+    "items": [
+      "ammo_assembly_line_controller",
+      "mag_akm_30",
+      "mag_k54_9_30",
+      "mag_m107_10",
+      "mag_m9_15",
+      "part_folding_bipod",
+      "part_muzzle_brake_762",
+      "part_rail_dovetail",
+      "part_rail_mil_std_1913",
+      "part_rail_slot_rail",
+      "part_vertical_foregrip",
+      "receiver_bolt_action",
+      "receiver_pistol",
+      "receiver_stamped",
+      "rifling_machine_controller"
+    ]
+  },
+  "workbench_steel": {
+    "family": "METAL",
+    "density": 7850,
+    "solidus_c": 1425,
+    "boiling_c": 2860,
+    "specific_heat": 465,
+    "hardness": 6,
+    "conductivity": 38,
+    "strength_mpa": 480,
+    "toughness": 75,
+    "thermal_w_mk": 48.0,
+    "items": [
+      "gunsmith_bench",
+      "mag_loader",
+      "receiver_revolver",
+      "receiver_shotgun",
+      "trigger_assembly"
+    ]
+  },
+  "stainless_chemical": {
+    "family": "METAL",
+    "density": 7950,
+    "solidus_c": 1440,
+    "boiling_c": 2850,
+    "specific_heat": 500,
+    "hardness": 7,
+    "conductivity": 28,
+    "strength_mpa": 620,
+    "toughness": 78,
+    "thermal_w_mk": 16.0,
+    "items": [
+      "nitration_control_valve",
+      "nitration_reactor_controller"
+    ]
+  },
+  "electronic_instrument": {
+    "family": "ELECTRONIC",
+    "density": 3400,
+    "solidus_c": 960,
+    "boiling_c": 2100,
+    "specific_heat": 680,
+    "hardness": 4,
+    "conductivity": 65,
+    "strength_mpa": 210,
+    "toughness": 42,
+    "thermal_w_mk": 24.0,
+    "items": [
+      "ballistic_chronograph",
+      "ir_bolometer_core",
+      "optic_pas13",
+      "part_tactical_light"
+    ]
+  }
+}

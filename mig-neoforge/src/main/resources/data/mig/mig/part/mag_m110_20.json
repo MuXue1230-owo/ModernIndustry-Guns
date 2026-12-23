@@ -1,0 +1,15 @@
+{
+  "id": "mig:mag_m110_20",
+  "display_name": "MI-ARSENAL M110 20-Round Magazine",
+  "tier": "r3",
+  "slot": "magazine",
+  "rail_standard": "none",
+  "compatible_calibers": [
+    "mig:caliber_762x51"
+  ],
+  "dispersion_mod_bp": 10000,
+  "recoil_mod_bp": 10000,
+  "velocity_mod_bp": 10000,
+  "sound_mod_bp": 10000,
+  "capacity": 20
+}

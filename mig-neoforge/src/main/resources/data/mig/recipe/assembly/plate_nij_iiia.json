@@ -1,0 +1,48 @@
+{
+  "type": "mi:process",
+  "process": "mi:assembly",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "mi:synthetic_rubber"
+      },
+      "count": 4
+    },
+    {
+      "ingredient": {
+        "item": "mi:steel_plate"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:glowstone_dust"
+      },
+      "count": 1
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mig:plate_nij_iiia",
+        "count": 1
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 120,
+  "energy": {
+    "medium": "mi:electric",
+    "power": 4000
+  },
+  "operations": [
+    {
+      "operation": "mi:fastening",
+      "duration": 60
+    },
+    {
+      "operation": "mi:testing",
+      "duration": 60
+    }
+  ]
+}

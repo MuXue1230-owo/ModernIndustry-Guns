@@ -1,0 +1,7 @@
+{
+  "target": "minecraft:obsidian",
+  "rha_um": 60000,
+  "ricochet_angle_deg": 60,
+  "shatters": false,
+  "spall_bp": 1000
+}

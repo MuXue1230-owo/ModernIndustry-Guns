@@ -1,0 +1,38 @@
+{
+  "type": "mi:process",
+  "process": "mi:forging",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "mi:superalloy_plate"
+      },
+      "count": 3
+    },
+    {
+      "ingredient": {
+        "item": "mi:titanium_sponge"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:ender_pearl"
+      },
+      "count": 1
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mig:receiver_anti_materiel",
+        "count": 1
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 100,
+  "energy": {
+    "medium": "mi:mechanical",
+    "power": 6000
+  }
+}

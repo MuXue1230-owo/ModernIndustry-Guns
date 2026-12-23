@@ -1,0 +1,13 @@
+{
+  "id": "mig:part_vertical_foregrip",
+  "display_name": "MI-ARSENAL Vertical Foregrip",
+  "tier": "r2",
+  "slot": "underbarrel",
+  "rail_standard": "slot_rail",
+  "compatible_calibers": [],
+  "dispersion_mod_bp": 9600,
+  "recoil_mod_bp": 8500,
+  "velocity_mod_bp": 10000,
+  "sound_mod_bp": 10000,
+  "capacity": 0
+}

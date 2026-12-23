@@ -1,0 +1,28 @@
+{
+  "id": "mig:weapon_m9",
+  "display_name": "MI-ARSENAL M9",
+  "tier": "r2",
+  "caliber": "mig:caliber_9x19",
+  "barrel_mm": 125,
+  "feed_action": "box_mag_short_recoil",
+  "open_bolt": false,
+  "fire_modes": [
+    "semi"
+  ],
+  "rpm": 400,
+  "rail_standards": [
+    "mil_std_1913"
+  ],
+  "capacity": 15,
+  "base_faults_per_10k": {
+    "stovepipe": 8,
+    "failure_to_feed": 8
+  },
+  "slots": [
+    "muzzle",
+    "underbarrel",
+    "magazine"
+  ],
+  "base_dispersion_001_mrad": 110,
+  "thermal_mass_j_per_k": 320
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mig:ammo_9x19_jhp",
+  "tier": "r3",
+  "caliber": "mig:caliber_9x19",
+  "proj_mass_mg": 8040,
+  "prop_mass_mg": 390,
+  "ref_barrel_mm": 115,
+  "ref_velocity_mm_s": 355000,
+  "chamber_pressure_pa": 235000000,
+  "bc_milli": 130,
+  "rha_ref_um": 2000,
+  "pellets": 1,
+  "expansion_bp": 15000,
+  "wear_bp": 10000,
+  "fouling_bp": 9500,
+  "frag_threshold_mm_s": 0,
+  "tracer": false,
+  "black_powder": false
+}

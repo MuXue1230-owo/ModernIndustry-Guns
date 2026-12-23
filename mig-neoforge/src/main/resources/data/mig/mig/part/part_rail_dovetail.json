@@ -1,0 +1,15 @@
+{
+  "id": "mig:part_rail_dovetail",
+  "display_name": "MI-ARSENAL Dovetail Side Mount",
+  "tier": "r2",
+  "slot": "optic",
+  "rail_standard": "dovetail",
+  "compatible_calibers": [
+    "mig:caliber_762x39"
+  ],
+  "dispersion_mod_bp": 9600,
+  "recoil_mod_bp": 10000,
+  "velocity_mod_bp": 10000,
+  "sound_mod_bp": 10000,
+  "capacity": 0
+}

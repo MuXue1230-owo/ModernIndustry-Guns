@@ -1,0 +1,15 @@
+{
+  "id": "mig:mag_m240b_100",
+  "display_name": "MI-ARSENAL M240B 100-Round Belt Box",
+  "tier": "r3",
+  "slot": "magazine",
+  "rail_standard": "none",
+  "compatible_calibers": [
+    "mig:caliber_762x51"
+  ],
+  "dispersion_mod_bp": 10000,
+  "recoil_mod_bp": 10000,
+  "velocity_mod_bp": 10000,
+  "sound_mod_bp": 10000,
+  "capacity": 100
+}

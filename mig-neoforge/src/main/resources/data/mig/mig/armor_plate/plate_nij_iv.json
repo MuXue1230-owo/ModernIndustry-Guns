@@ -1,0 +1,9 @@
+{
+  "id": "mig:plate_nij_iv",
+  "display_name": "MI-ARSENAL NIJ IV Ceramic-Carbide Plate",
+  "tier": "r4",
+  "nij_level": "iv",
+  "rha_um": 19000,
+  "max_integrity_bp": 10000,
+  "mass_mg": 3200000
+}

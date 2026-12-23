@@ -1,0 +1,15 @@
+{
+  "id": "mig:part_muzzle_brake_127",
+  "display_name": "MI-ARSENAL 12.7mm Tank Brake",
+  "tier": "r4",
+  "slot": "muzzle",
+  "rail_standard": "none",
+  "compatible_calibers": [
+    "mig:caliber_127x99"
+  ],
+  "dispersion_mod_bp": 9800,
+  "recoil_mod_bp": 6500,
+  "velocity_mod_bp": 10000,
+  "sound_mod_bp": 12000,
+  "capacity": 0
+}

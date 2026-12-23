@@ -1,0 +1,50 @@
+{
+  "type": "mi:process",
+  "process": "mig:ammo_assembly",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "mig:casing_127x99"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "mig:proj_steel_penetrator"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "mig:incendiary_compound"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mig:progressive_propellant"
+      },
+      "count": 4
+    },
+    {
+      "ingredient": {
+        "item": "mig:primer_boxer"
+      },
+      "count": 2
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mig:ammo_127_m8_api",
+        "count": 2
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 80,
+  "energy": {
+    "medium": "mi:electric",
+    "power": 12000
+  }
+}

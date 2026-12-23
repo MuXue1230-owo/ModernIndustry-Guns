@@ -1,0 +1,9 @@
+{
+  "id": "mig:plate_nij_iii",
+  "display_name": "MI-ARSENAL NIJ III UHMWPE Plate",
+  "tier": "r3",
+  "nij_level": "iii",
+  "rha_um": 12500,
+  "max_integrity_bp": 10000,
+  "mass_mg": 2400000
+}

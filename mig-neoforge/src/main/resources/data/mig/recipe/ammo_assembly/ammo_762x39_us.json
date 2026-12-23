@@ -1,0 +1,50 @@
+{
+  "type": "mi:process",
+  "process": "mig:ammo_assembly",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "mig:casing_762x39"
+      },
+      "count": 4
+    },
+    {
+      "ingredient": {
+        "item": "mig:proj_lead_core"
+      },
+      "count": 4
+    },
+    {
+      "ingredient": {
+        "item": "mig:smokeless_propellant"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mig:primer_boxer"
+      },
+      "count": 4
+    },
+    {
+      "ingredient": {
+        "item": "mi:polyethylene"
+      },
+      "count": 1
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mig:ammo_762x39_us",
+        "count": 4
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 80,
+  "energy": {
+    "medium": "mi:electric",
+    "power": 12000
+  }
+}

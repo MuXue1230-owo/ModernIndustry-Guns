@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "top": "mig:block/gunsmith_bench_top",
+    "front": "mig:block/gunsmith_bench_front",
+    "side": "mig:block/gunsmith_bench_side"
+  }
+}

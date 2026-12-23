@@ -1,0 +1,29 @@
+{
+  "id": "mig:weapon_m107",
+  "display_name": "MI-ARSENAL M107",
+  "tier": "r4",
+  "caliber": "mig:caliber_127x99",
+  "barrel_mm": 737,
+  "feed_action": "box_mag_short_recoil",
+  "open_bolt": false,
+  "fire_modes": [
+    "semi"
+  ],
+  "rpm": 120,
+  "rail_standards": [
+    "mil_std_1913"
+  ],
+  "capacity": 10,
+  "base_faults_per_10k": {
+    "failure_to_feed": 8,
+    "stovepipe": 5
+  },
+  "slots": [
+    "optic",
+    "muzzle",
+    "underbarrel",
+    "magazine"
+  ],
+  "base_dispersion_001_mrad": 28,
+  "thermal_mass_j_per_k": 1150
+}

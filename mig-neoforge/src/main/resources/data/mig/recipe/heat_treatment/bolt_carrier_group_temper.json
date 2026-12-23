@@ -1,0 +1,33 @@
+{
+  "type": "mi:process",
+  "process": "mi:heat_treatment",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "mig:bolt_carrier_group"
+      },
+      "count": 1
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mig:bolt_carrier_group",
+        "count": 1,
+        "components": {
+          "mi:heat_treatment": 1
+        }
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 200,
+  "energy": {
+    "medium": "mi:electric",
+    "power": 2000
+  },
+  "conditions": {
+    "min_temperature": 800,
+    "max_temperature": 920
+  }
+}

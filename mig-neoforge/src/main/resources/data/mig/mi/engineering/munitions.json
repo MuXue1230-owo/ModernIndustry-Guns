@@ -1,0 +1,103 @@
+{
+  "energetic_powder": {
+    "family": "ORGANIC",
+    "density": 1620,
+    "solidus_c": 170,
+    "boiling_c": 260,
+    "specific_heat": 1200,
+    "hardness": 2,
+    "conductivity": 1,
+    "strength_mpa": 18,
+    "toughness": 12,
+    "thermal_w_mk": 0.28,
+    "items": [
+      "black_powder",
+      "incendiary_compound",
+      "nitrocellulose",
+      "primer_boxer",
+      "primer_percussion",
+      "progressive_propellant",
+      "smokeless_propellant",
+      "tracer_compound"
+    ]
+  },
+  "brass_ammo": {
+    "family": "METAL",
+    "density": 8530,
+    "solidus_c": 915,
+    "boiling_c": 2300,
+    "specific_heat": 380,
+    "hardness": 4,
+    "conductivity": 72,
+    "strength_mpa": 360,
+    "toughness": 78,
+    "thermal_w_mk": 115.0,
+    "items": [
+      "ammo_127_m33",
+      "ammo_12ga_ap20",
+      "ammo_12ga_buck00",
+      "ammo_12ga_slug",
+      "ammo_357_fmj",
+      "ammo_357_jhp",
+      "ammo_556_m855",
+      "ammo_556_m855a1",
+      "ammo_556_m856",
+      "ammo_556_mk262",
+      "ammo_762x39_ap",
+      "ammo_762x39_hp",
+      "ammo_762x39_ps",
+      "ammo_762x39_us",
+      "ammo_762x51_m118",
+      "ammo_762x51_m62",
+      "ammo_762x51_m80",
+      "ammo_9x19_ap",
+      "ammo_9x19_fmj",
+      "ammo_9x19_jhp",
+      "ammo_9x19_sub",
+      "casing_127x99",
+      "casing_357",
+      "casing_556x45",
+      "casing_762x39",
+      "casing_762x51",
+      "casing_9x19",
+      "hull_12ga",
+      "proj_fmj_jacketed"
+    ]
+  },
+  "lead_proj": {
+    "family": "METAL",
+    "density": 11340,
+    "solidus_c": 327,
+    "boiling_c": 1749,
+    "specific_heat": 129,
+    "hardness": 2,
+    "conductivity": 22,
+    "strength_mpa": 35,
+    "toughness": 90,
+    "thermal_w_mk": 35.3,
+    "items": [
+      "ammo_12ga_buck00_bp",
+      "ammo_357_bp",
+      "ammo_762x51_r1",
+      "proj_lead_core"
+    ]
+  },
+  "tungsten_carbide": {
+    "family": "CERAMIC",
+    "density": 15630,
+    "solidus_c": 2870,
+    "boiling_c": 6000,
+    "specific_heat": 203,
+    "hardness": 10,
+    "conductivity": 45,
+    "strength_mpa": 1550,
+    "toughness": 38,
+    "thermal_w_mk": 110.0,
+    "items": [
+      "ammo_127_m8_api",
+      "ammo_127_m903",
+      "ammo_762x51_m993",
+      "proj_tungsten_core"
+    ]
+  }
+}

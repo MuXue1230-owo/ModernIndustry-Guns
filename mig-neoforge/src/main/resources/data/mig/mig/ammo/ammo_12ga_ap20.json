@@ -1,0 +1,19 @@
+{
+  "id": "mig:ammo_12ga_ap20",
+  "tier": "r3",
+  "caliber": "mig:caliber_12ga",
+  "proj_mass_mg": 24000,
+  "prop_mass_mg": 2900,
+  "ref_barrel_mm": 508,
+  "ref_velocity_mm_s": 510000,
+  "chamber_pressure_pa": 105000000,
+  "bc_milli": 110,
+  "rha_ref_um": 8500,
+  "pellets": 1,
+  "expansion_bp": 10000,
+  "wear_bp": 12500,
+  "fouling_bp": 10000,
+  "frag_threshold_mm_s": 0,
+  "tracer": false,
+  "black_powder": false
+}

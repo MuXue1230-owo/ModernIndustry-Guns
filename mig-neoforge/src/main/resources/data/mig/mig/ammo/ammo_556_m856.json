@@ -1,0 +1,19 @@
+{
+  "id": "mig:ammo_556_m856",
+  "tier": "r3",
+  "caliber": "mig:caliber_556x45",
+  "proj_mass_mg": 4130,
+  "prop_mass_mg": 1650,
+  "ref_barrel_mm": 508,
+  "ref_velocity_mm_s": 900000,
+  "chamber_pressure_pa": 430000000,
+  "bc_milli": 290,
+  "rha_ref_um": 8500,
+  "pellets": 1,
+  "expansion_bp": 10000,
+  "wear_bp": 11500,
+  "fouling_bp": 12000,
+  "frag_threshold_mm_s": 780000,
+  "tracer": true,
+  "black_powder": false
+}

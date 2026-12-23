@@ -1,0 +1,88 @@
+{
+  "kind": "fixed",
+  "controller": "mig:nitration_reactor_controller",
+  "keys": {
+    "C": "mi:machine_casing",
+    "W": {
+      "any_of": [
+        "mi:machine_casing",
+        "mi:industrial_glass"
+      ]
+    },
+    "P": {
+      "port": [
+        "item",
+        "fluid",
+        "energy",
+        "maintenance",
+        "data"
+      ],
+      "else": "mi:machine_casing"
+    }
+  },
+  "layers": [
+    {
+      "rows": [
+        "CCC",
+        "CCC",
+        "CCC"
+      ]
+    },
+    {
+      "rows": [
+        "P@P",
+        "W.W",
+        "CPC"
+      ]
+    },
+    {
+      "rows": [
+        "CWC",
+        "P.P",
+        "CWC"
+      ]
+    },
+    {
+      "rows": [
+        "CPC",
+        "PWP",
+        "CCC"
+      ]
+    }
+  ],
+  "ports": {
+    "item": {
+      "min": 1,
+      "max": 2
+    },
+    "fluid": {
+      "min": 2,
+      "max": 4,
+      "min_roles": {
+        "input": 1,
+        "output": 1
+      }
+    },
+    "energy": {
+      "min": 1,
+      "max": 1
+    },
+    "maintenance": {
+      "min": 0,
+      "max": 1
+    },
+    "data": {
+      "min": 0,
+      "max": 1
+    }
+  },
+  "logic": "mig:nitration_reactor",
+  "parameters": {
+    "process": "mig:nitration",
+    "power": 8000,
+    "normal_temp_min_01k": 2882,
+    "normal_temp_max_01k": 3032,
+    "drift_temp_max_01k": 3182,
+    "relief_temp_01k": 3282
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mig:ammo_556_m855a1",
+  "tier": "r3",
+  "caliber": "mig:caliber_556x45",
+  "proj_mass_mg": 4020,
+  "prop_mass_mg": 1750,
+  "ref_barrel_mm": 508,
+  "ref_velocity_mm_s": 960000,
+  "chamber_pressure_pa": 430000000,
+  "bc_milli": 310,
+  "rha_ref_um": 13200,
+  "pellets": 1,
+  "expansion_bp": 10500,
+  "wear_bp": 13000,
+  "fouling_bp": 9500,
+  "frag_threshold_mm_s": 650000,
+  "tracer": false,
+  "black_powder": false
+}

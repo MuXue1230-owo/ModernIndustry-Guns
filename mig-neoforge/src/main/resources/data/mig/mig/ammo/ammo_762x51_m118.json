@@ -1,0 +1,19 @@
+{
+  "id": "mig:ammo_762x51_m118",
+  "tier": "r3",
+  "caliber": "mig:caliber_762x51",
+  "proj_mass_mg": 11340,
+  "prop_mass_mg": 2800,
+  "ref_barrel_mm": 610,
+  "ref_velocity_mm_s": 790000,
+  "chamber_pressure_pa": 415000000,
+  "bc_milli": 496,
+  "rha_ref_um": 11200,
+  "pellets": 1,
+  "expansion_bp": 12500,
+  "wear_bp": 9500,
+  "fouling_bp": 8500,
+  "frag_threshold_mm_s": 0,
+  "tracer": false,
+  "black_powder": false
+}

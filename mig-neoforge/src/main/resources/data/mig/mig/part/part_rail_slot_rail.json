@@ -1,0 +1,13 @@
+{
+  "id": "mig:part_rail_slot_rail",
+  "display_name": "MI-ARSENAL Slot-Rail Segment",
+  "tier": "r2",
+  "slot": "underbarrel",
+  "rail_standard": "slot_rail",
+  "compatible_calibers": [],
+  "dispersion_mod_bp": 9900,
+  "recoil_mod_bp": 9800,
+  "velocity_mod_bp": 10000,
+  "sound_mod_bp": 10000,
+  "capacity": 0
+}

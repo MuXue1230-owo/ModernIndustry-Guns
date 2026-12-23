@@ -1,0 +1,21 @@
+{
+  "id": "mig:optic_prism_4x32",
+  "display_name": "MI-ARSENAL 4x32 Prism Optic",
+  "tier": "r3",
+  "slot": "optic",
+  "rail_standard": "mil_std_1913",
+  "compatible_calibers": [],
+  "dispersion_mod_bp": 9000,
+  "recoil_mod_bp": 10000,
+  "velocity_mod_bp": 10000,
+  "sound_mod_bp": 10000,
+  "capacity": 0,
+  "magnification_steps_bp": [
+    40000
+  ],
+  "eye_relief_um": 68000,
+  "thermal": false,
+  "zero_min_m": 100,
+  "zero_max_m": 600,
+  "zero_step_m": 100
+}

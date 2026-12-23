@@ -1,0 +1,7 @@
+{
+  "target": "mi:machine_casing",
+  "rha_um": 25000,
+  "ricochet_angle_deg": 65,
+  "shatters": false,
+  "spall_bp": 4500
+}

@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "MCM",
+    "RQR",
+    "MBM"
+  ],
+  "key": {
+    "M": {
+      "item": "mi:machine_casing"
+    },
+    "C": {
+      "item": "mi:control_board"
+    },
+    "R": {
+      "item": "mi:steel_rod"
+    },
+    "Q": {
+      "item": "minecraft:glowstone_dust"
+    },
+    "B": {
+      "item": "mi:electric_motor"
+    }
+  },
+  "result": {
+    "id": "mig:rifling_machine_controller",
+    "count": 1
+  }
+}

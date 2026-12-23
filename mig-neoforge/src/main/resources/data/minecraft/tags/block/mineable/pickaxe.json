@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "mig:rifling_machine_controller",
+    "mig:nitration_reactor_controller",
+    "mig:ammo_assembly_line_controller",
+    "mig:gunsmith_bench",
+    "mig:mag_loader",
+    "mig:ballistic_chronograph",
+    "mig:nitration_control_valve"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "id": "mig:optic_lpvo_1_8x24",
+  "display_name": "MI-ARSENAL 1-8x24 LPVO",
+  "tier": "r3",
+  "slot": "optic",
+  "rail_standard": "mil_std_1913",
+  "compatible_calibers": [],
+  "dispersion_mod_bp": 8800,
+  "recoil_mod_bp": 10000,
+  "velocity_mod_bp": 10000,
+  "sound_mod_bp": 10000,
+  "capacity": 0,
+  "magnification_steps_bp": [
+    10000,
+    20000,
+    40000,
+    60000,
+    80000
+  ],
+  "eye_relief_um": 90000,
+  "thermal": false,
+  "zero_min_m": 100,
+  "zero_max_m": 800,
+  "zero_step_m": 100
+}

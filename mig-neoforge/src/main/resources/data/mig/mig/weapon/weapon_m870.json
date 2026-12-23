@@ -1,0 +1,28 @@
+{
+  "id": "mig:weapon_m870",
+  "display_name": "MI-ARSENAL M870",
+  "tier": "r1",
+  "caliber": "mig:caliber_12ga",
+  "barrel_mm": 508,
+  "feed_action": "tube_pump",
+  "open_bolt": false,
+  "fire_modes": [
+    "pump"
+  ],
+  "rpm": 75,
+  "rail_standards": [
+    "mil_std_1913",
+    "slot_rail"
+  ],
+  "capacity": 8,
+  "base_faults_per_10k": {
+    "stovepipe": 12,
+    "failure_to_feed": 10
+  },
+  "slots": [
+    "optic",
+    "underbarrel"
+  ],
+  "base_dispersion_001_mrad": 140,
+  "thermal_mass_j_per_k": 520
+}

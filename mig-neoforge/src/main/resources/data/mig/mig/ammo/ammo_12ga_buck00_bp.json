@@ -1,0 +1,19 @@
+{
+  "id": "mig:ammo_12ga_buck00_bp",
+  "tier": "r1",
+  "caliber": "mig:caliber_12ga",
+  "proj_mass_mg": 3500,
+  "prop_mass_mg": 4500,
+  "ref_barrel_mm": 508,
+  "ref_velocity_mm_s": 340000,
+  "chamber_pressure_pa": 55000000,
+  "bc_milli": 55,
+  "rha_ref_um": 1400,
+  "pellets": 9,
+  "expansion_bp": 11000,
+  "wear_bp": 12000,
+  "fouling_bp": 40000,
+  "frag_threshold_mm_s": 0,
+  "tracer": false,
+  "black_powder": true
+}

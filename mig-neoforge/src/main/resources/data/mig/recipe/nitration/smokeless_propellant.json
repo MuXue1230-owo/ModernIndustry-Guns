@@ -1,0 +1,59 @@
+{
+  "type": "mi:process",
+  "process": "mig:nitration",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "mig:nitrocellulose"
+      },
+      "count": 4
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:comparator"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "type": "neoforge:components",
+        "items": "mi:technical_dossier",
+        "components": {
+          "mi:research_topic": "mig:smokeless_nitration"
+        }
+      },
+      "count": 1,
+      "consumed": false
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mig:smokeless_propellant",
+        "count": 8
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 140,
+  "energy": {
+    "medium": "mi:electric",
+    "power": 8000
+  },
+  "fluid_inputs": [
+    {
+      "fluid": "mi:caustic_soda",
+      "amount": 150
+    },
+    {
+      "fluid": "minecraft:water",
+      "amount": 400
+    }
+  ],
+  "fluid_outputs": [
+    {
+      "fluid": "mi:low_pressure_steam",
+      "amount": 200
+    }
+  ]
+}

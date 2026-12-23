@@ -1,0 +1,19 @@
+{
+  "id": "mig:ammo_762x39_us",
+  "tier": "r3",
+  "caliber": "mig:caliber_762x39",
+  "proj_mass_mg": 12500,
+  "prop_mass_mg": 750,
+  "ref_barrel_mm": 415,
+  "ref_velocity_mm_s": 303000,
+  "chamber_pressure_pa": 220000000,
+  "bc_milli": 340,
+  "rha_ref_um": 4200,
+  "pellets": 1,
+  "expansion_bp": 10000,
+  "wear_bp": 8500,
+  "fouling_bp": 14000,
+  "frag_threshold_mm_s": 0,
+  "tracer": false,
+  "black_powder": false
+}

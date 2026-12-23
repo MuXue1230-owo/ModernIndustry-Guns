@@ -1,0 +1,108 @@
+{
+  "barrel_std": {
+    "family": "METAL",
+    "density": 7850,
+    "solidus_c": 1450,
+    "boiling_c": 2860,
+    "specific_heat": 470,
+    "hardness": 7,
+    "conductivity": 35,
+    "strength_mpa": 740,
+    "toughness": 70,
+    "thermal_w_mk": 35.0,
+    "items": [
+      "barrel_blank_pistol",
+      "barrel_blank_rifle",
+      "barrel_pistol_std",
+      "barrel_revolver_r1",
+      "barrel_rifle_r1",
+      "barrel_rifle_std",
+      "barrel_shotgun_r1",
+      "weapon_akm",
+      "weapon_k54_9",
+      "weapon_m24",
+      "weapon_m357_service",
+      "weapon_m870",
+      "weapon_m9"
+    ]
+  },
+  "barrel_match": {
+    "family": "METAL",
+    "density": 7900,
+    "solidus_c": 1465,
+    "boiling_c": 2880,
+    "specific_heat": 475,
+    "hardness": 8,
+    "conductivity": 32,
+    "strength_mpa": 940,
+    "toughness": 76,
+    "thermal_w_mk": 38.5,
+    "items": [
+      "barrel_pistol_match",
+      "barrel_rifle_match",
+      "part_flash_hider_556",
+      "part_suppressor_9mm",
+      "part_suppressor_rifle",
+      "receiver_precision",
+      "weapon_m110",
+      "weapon_m17",
+      "weapon_m240b",
+      "weapon_m4a1"
+    ]
+  },
+  "barrel_heavy": {
+    "family": "METAL",
+    "density": 8350,
+    "solidus_c": 1520,
+    "boiling_c": 2950,
+    "specific_heat": 445,
+    "hardness": 9,
+    "conductivity": 26,
+    "strength_mpa": 1180,
+    "toughness": 74,
+    "thermal_w_mk": 21.0,
+    "items": [
+      "barrel_blank_heavy",
+      "barrel_heavy_match",
+      "part_muzzle_brake_127",
+      "receiver_anti_materiel",
+      "weapon_m107"
+    ]
+  },
+  "tool_alloy": {
+    "family": "METAL",
+    "density": 7920,
+    "solidus_c": 1470,
+    "boiling_c": 2890,
+    "specific_heat": 460,
+    "hardness": 9,
+    "conductivity": 30,
+    "strength_mpa": 1050,
+    "toughness": 68,
+    "thermal_w_mk": 32.0,
+    "items": [
+      "bolt_carrier_group",
+      "proj_steel_penetrator",
+      "rifling_broach"
+    ]
+  },
+  "polymer_composite": {
+    "family": "POLYMER",
+    "density": 1180,
+    "solidus_c": 165,
+    "boiling_c": 380,
+    "specific_heat": 1850,
+    "hardness": 3,
+    "conductivity": 1,
+    "strength_mpa": 95,
+    "toughness": 85,
+    "thermal_w_mk": 0.42,
+    "items": [
+      "mag_m110_20",
+      "mag_m17_17",
+      "mag_m240b_100",
+      "mag_m4a1_30",
+      "polymer_furniture"
+    ]
+  }
+}

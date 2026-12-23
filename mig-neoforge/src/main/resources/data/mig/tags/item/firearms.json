@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "mig:weapon_m357_service",
+    "mig:weapon_m870",
+    "mig:weapon_m24",
+    "mig:weapon_m9",
+    "mig:weapon_k54_9",
+    "mig:weapon_akm",
+    "mig:weapon_m17",
+    "mig:weapon_m4a1",
+    "mig:weapon_m110",
+    "mig:weapon_m240b",
+    "mig:weapon_m107"
+  ]
+}

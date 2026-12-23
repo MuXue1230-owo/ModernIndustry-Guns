@@ -1,0 +1,69 @@
+{
+  "type": "mi:process",
+  "process": "mig:nitration",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "mig:smokeless_propellant"
+      },
+      "count": 4
+    },
+    {
+      "ingredient": {
+        "item": "mi:platinum_wire"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "mi:rhodium_dust"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "type": "neoforge:components",
+        "items": "mi:technical_dossier",
+        "components": {
+          "mi:research_topic": "mig:smokeless_nitration"
+        }
+      },
+      "count": 1,
+      "consumed": false
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mig:progressive_propellant",
+        "count": 6
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 160,
+  "energy": {
+    "medium": "mi:electric",
+    "power": 8000
+  },
+  "fluid_inputs": [
+    {
+      "fluid": "mi:ammonia",
+      "amount": 200
+    },
+    {
+      "fluid": "mi:sulfuric_acid",
+      "amount": 200
+    },
+    {
+      "fluid": "minecraft:water",
+      "amount": 500
+    }
+  ],
+  "fluid_outputs": [
+    {
+      "fluid": "mi:low_pressure_steam",
+      "amount": 250
+    }
+  ]
+}

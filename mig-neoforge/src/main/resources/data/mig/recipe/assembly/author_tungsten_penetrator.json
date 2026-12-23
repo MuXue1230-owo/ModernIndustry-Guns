@@ -1,0 +1,79 @@
+{
+  "type": "mi:process",
+  "process": "mi:assembly",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "minecraft:paper"
+      },
+      "count": 8
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:ink_sac"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mi:precision_casting_controller"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mi:tungsten_carbide_dust"
+      },
+      "count": 4
+    },
+    {
+      "ingredient": {
+        "item": "mi:titanium_sponge"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:ender_pearl"
+      },
+      "count": 1
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mi:technical_dossier",
+        "count": 1,
+        "components": {
+          "mi:research_topic": "mig:tungsten_penetrator"
+        }
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 120,
+  "energy": {
+    "medium": "mi:electric",
+    "power": 4000
+  },
+  "operations": [
+    {
+      "operation": "mi:fastening",
+      "duration": 40,
+      "part": {
+        "ingredient": {
+          "item": "minecraft:ink_sac"
+        },
+        "count": 1
+      }
+    },
+    {
+      "operation": "mi:soldering",
+      "duration": 40
+    },
+    {
+      "operation": "mi:testing",
+      "duration": 40
+    }
+  ]
+}

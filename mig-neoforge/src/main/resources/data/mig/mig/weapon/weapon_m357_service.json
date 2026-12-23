@@ -1,0 +1,23 @@
+{
+  "id": "mig:weapon_m357_service",
+  "display_name": "MI-ARSENAL M357 Service",
+  "tier": "r1",
+  "caliber": "mig:caliber_357",
+  "barrel_mm": 152,
+  "feed_action": "cylinder_da_sa",
+  "open_bolt": false,
+  "fire_modes": [
+    "semi"
+  ],
+  "rpm": 180,
+  "rail_standards": [],
+  "capacity": 6,
+  "base_faults_per_10k": {
+    "misfire": 15
+  },
+  "slots": [
+    "muzzle"
+  ],
+  "base_dispersion_001_mrad": 95,
+  "thermal_mass_j_per_k": 380
+}

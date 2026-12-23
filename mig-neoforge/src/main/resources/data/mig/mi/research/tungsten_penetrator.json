@@ -1,0 +1,17 @@
+{
+  "field": "metallurgy",
+  "icon": "mig:proj_tungsten_core",
+  "unlocks": [
+    "mig:proj_tungsten_core",
+    "mig:ammo_762x51_m993",
+    "mig:ammo_127_m903",
+    "mig:weapon_m107"
+  ],
+  "sample": "mig:proj_steel_penetrator",
+  "trial": {
+    "mig:proj_steel_penetrator": 4,
+    "mi:tungsten_carbide_dust": 4,
+    "mi:titanium_sponge": 2,
+    "mi:precision_casting_controller": 1
+  }
+}

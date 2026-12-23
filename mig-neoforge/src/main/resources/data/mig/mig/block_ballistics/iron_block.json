@@ -1,0 +1,7 @@
+{
+  "target": "minecraft:iron_block",
+  "rha_um": 20000,
+  "ricochet_angle_deg": 65,
+  "shatters": false,
+  "spall_bp": 4500
+}

@@ -1,0 +1,73 @@
+{
+  "type": "mi:process",
+  "process": "mi:assembly",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "minecraft:paper"
+      },
+      "count": 8
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:ink_sac"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:blaze_powder"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "mi:control_board"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mig:black_powder"
+      },
+      "count": 4
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mi:technical_dossier",
+        "count": 1,
+        "components": {
+          "mi:research_topic": "mig:smokeless_nitration"
+        }
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 120,
+  "energy": {
+    "medium": "mi:electric",
+    "power": 4000
+  },
+  "operations": [
+    {
+      "operation": "mi:fastening",
+      "duration": 40,
+      "part": {
+        "ingredient": {
+          "item": "minecraft:ink_sac"
+        },
+        "count": 1
+      }
+    },
+    {
+      "operation": "mi:soldering",
+      "duration": 40
+    },
+    {
+      "operation": "mi:testing",
+      "duration": 40
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mig:ammo_127_m8_api",
+  "tier": "r4",
+  "caliber": "mig:caliber_127x99",
+  "proj_mass_mg": 40300,
+  "prop_mass_mg": 15200,
+  "ref_barrel_mm": 737,
+  "ref_velocity_mm_s": 870000,
+  "chamber_pressure_pa": 380000000,
+  "bc_milli": 640,
+  "rha_ref_um": 28500,
+  "pellets": 1,
+  "expansion_bp": 11000,
+  "wear_bp": 12500,
+  "fouling_bp": 11500,
+  "frag_threshold_mm_s": 0,
+  "tracer": false,
+  "black_powder": false
+}

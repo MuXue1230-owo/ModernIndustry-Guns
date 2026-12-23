@@ -1,0 +1,16 @@
+{
+  "id": "mig:part_muzzle_brake_762",
+  "display_name": "MI-ARSENAL 7.62 Muzzle Brake",
+  "tier": "r2",
+  "slot": "muzzle",
+  "rail_standard": "none",
+  "compatible_calibers": [
+    "mig:caliber_762x39",
+    "mig:caliber_762x51"
+  ],
+  "dispersion_mod_bp": 9800,
+  "recoil_mod_bp": 7800,
+  "velocity_mod_bp": 10000,
+  "sound_mod_bp": 11500,
+  "capacity": 0
+}

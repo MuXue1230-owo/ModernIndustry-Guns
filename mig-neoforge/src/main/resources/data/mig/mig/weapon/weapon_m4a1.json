@@ -1,0 +1,31 @@
+{
+  "id": "mig:weapon_m4a1",
+  "display_name": "MI-ARSENAL M4A1",
+  "tier": "r3",
+  "caliber": "mig:caliber_556x45",
+  "barrel_mm": 368,
+  "feed_action": "box_mag_direct_impingement",
+  "open_bolt": false,
+  "fire_modes": [
+    "semi",
+    "auto"
+  ],
+  "rpm": 800,
+  "rail_standards": [
+    "mil_std_1913",
+    "slot_rail"
+  ],
+  "capacity": 30,
+  "base_faults_per_10k": {
+    "stovepipe": 7,
+    "double_feed": 9
+  },
+  "slots": [
+    "optic",
+    "muzzle",
+    "underbarrel",
+    "magazine"
+  ],
+  "base_dispersion_001_mrad": 42,
+  "thermal_mass_j_per_k": 460
+}

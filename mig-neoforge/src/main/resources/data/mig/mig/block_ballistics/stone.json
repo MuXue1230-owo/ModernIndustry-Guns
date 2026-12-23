@@ -1,0 +1,7 @@
+{
+  "target": "#minecraft:base_stone_overworld",
+  "rha_um": 6500,
+  "ricochet_angle_deg": 70,
+  "shatters": false,
+  "spall_bp": 3000
+}

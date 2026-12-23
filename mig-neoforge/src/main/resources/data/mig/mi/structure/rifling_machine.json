@@ -1,0 +1,107 @@
+{
+  "kind": "fixed",
+  "controller": "mig:rifling_machine_controller",
+  "keys": {
+    "C": "mi:machine_casing",
+    "G": {
+      "any_of": [
+        "mi:machine_casing",
+        "mi:industrial_glass"
+      ]
+    },
+    "S": {
+      "slot": "spindle"
+    },
+    "P": {
+      "port": [
+        "item",
+        "fluid",
+        "energy",
+        "maintenance"
+      ],
+      "else": "mi:machine_casing"
+    }
+  },
+  "slots": {
+    "spindle": {
+      "modules": [
+        "mi:milling_machine",
+        "mi:five_axis_spindle"
+      ],
+      "required": false
+    }
+  },
+  "layers": [
+    {
+      "rows": [
+        "CCC",
+        "CCC",
+        "CCC",
+        "CCC",
+        "CCC"
+      ]
+    },
+    {
+      "rows": [
+        "P@P",
+        "P.P",
+        "PSP",
+        "P.P",
+        "PCP"
+      ]
+    },
+    {
+      "rows": [
+        "CCC",
+        "CGC",
+        "CGC",
+        "CGC",
+        "CCC"
+      ]
+    }
+  ],
+  "ports": {
+    "item": {
+      "min": 4,
+      "max": 4,
+      "min_roles": {
+        "input": 2,
+        "output": 2
+      }
+    },
+    "fluid": {
+      "min": 1,
+      "max": 1,
+      "default_role": "input",
+      "min_roles": {
+        "input": 1
+      }
+    },
+    "energy": {
+      "min": 1,
+      "max": 1
+    },
+    "maintenance": {
+      "min": 1,
+      "max": 1
+    }
+  },
+  "logic": "mig:rifling_machine",
+  "parameters": {
+    "process": "mig:rifling",
+    "cutting_fluid": "mi:cutting_fluid",
+    "cutting_fluid_mb": 50,
+    "power": 8000,
+    "wear": [
+      {
+        "part": "rifling_broach",
+        "life": 250,
+        "per": "batch",
+        "replace": {
+          "item": "mig:rifling_broach",
+          "count": 1
+        }
+      }
+    ]
+  }
+}

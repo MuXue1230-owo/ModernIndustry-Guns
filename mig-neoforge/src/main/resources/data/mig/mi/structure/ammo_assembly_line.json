@@ -1,0 +1,91 @@
+{
+  "kind": "modular",
+  "controller": "mig:ammo_assembly_line_controller",
+  "keys": {
+    "C": "mi:machine_casing",
+    "G": "mi:industrial_glass",
+    "W": {
+      "any_of": [
+        "mi:machine_casing",
+        "mi:steel_frame"
+      ]
+    },
+    "P": {
+      "port": [
+        "item",
+        "fluid",
+        "energy",
+        "maintenance"
+      ],
+      "else": "mi:machine_casing"
+    }
+  },
+  "head": [
+    [
+      "CCC",
+      "CCC"
+    ],
+    [
+      "P@P",
+      "CPC"
+    ],
+    [
+      "CCC",
+      "CPC"
+    ]
+  ],
+  "segments": [
+    {
+      "name": "press_station",
+      "layers": [
+        [
+          "CCC"
+        ],
+        [
+          "G.G"
+        ],
+        [
+          "CWC"
+        ]
+      ],
+      "min": 1,
+      "max": 8
+    }
+  ],
+  "tail": [
+    [
+      "CCC"
+    ],
+    [
+      "PPP"
+    ],
+    [
+      "CCC"
+    ]
+  ],
+  "ports": {
+    "item": {
+      "min": 1,
+      "max": 4
+    },
+    "fluid": {
+      "min": 0,
+      "max": 2
+    },
+    "energy": {
+      "min": 1,
+      "max": 2
+    },
+    "maintenance": {
+      "min": 0,
+      "max": 1
+    }
+  },
+  "logic": "mig:ammo_assembly_line",
+  "parameters": {
+    "process": "mig:ammo_assembly",
+    "parallel_per_segment": true,
+    "tick_interval": 10,
+    "power": 12000
+  }
+}

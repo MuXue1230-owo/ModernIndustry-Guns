@@ -1,0 +1,13 @@
+{
+  "id": "mig:part_tactical_light",
+  "display_name": "MI-ARSENAL Tactical Weapon Light",
+  "tier": "r3",
+  "slot": "underbarrel",
+  "rail_standard": "mil_std_1913",
+  "compatible_calibers": [],
+  "dispersion_mod_bp": 9500,
+  "recoil_mod_bp": 9800,
+  "velocity_mod_bp": 10000,
+  "sound_mod_bp": 10000,
+  "capacity": 0
+}

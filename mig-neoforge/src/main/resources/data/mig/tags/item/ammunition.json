@@ -1,0 +1,32 @@
+{
+  "replace": false,
+  "values": [
+    "mig:ammo_357_bp",
+    "mig:ammo_357_fmj",
+    "mig:ammo_357_jhp",
+    "mig:ammo_12ga_buck00_bp",
+    "mig:ammo_12ga_buck00",
+    "mig:ammo_12ga_slug",
+    "mig:ammo_12ga_ap20",
+    "mig:ammo_9x19_fmj",
+    "mig:ammo_9x19_jhp",
+    "mig:ammo_9x19_sub",
+    "mig:ammo_9x19_ap",
+    "mig:ammo_762x39_ps",
+    "mig:ammo_762x39_hp",
+    "mig:ammo_762x39_ap",
+    "mig:ammo_762x39_us",
+    "mig:ammo_556_m855",
+    "mig:ammo_556_m855a1",
+    "mig:ammo_556_mk262",
+    "mig:ammo_556_m856",
+    "mig:ammo_762x51_r1",
+    "mig:ammo_762x51_m80",
+    "mig:ammo_762x51_m62",
+    "mig:ammo_762x51_m118",
+    "mig:ammo_762x51_m993",
+    "mig:ammo_127_m33",
+    "mig:ammo_127_m8_api",
+    "mig:ammo_127_m903"
+  ]
+}

@@ -24,7 +24,8 @@ public record WeaponStateData(
         int stateTimerTicks,
         int cookOffTicks,
         FaultType diagnosticFaultTag,
-        int burstRemaining
+        int burstRemaining,
+        int cycleDebtMticks
 ) {
     public static final WeaponStateData DEFAULT = new WeaponStateData(
             WeaponFsmState.IDLE,
@@ -37,10 +38,11 @@ public record WeaponStateData(
             0,
             0,
             FaultType.NONE,
+            0,
             0
     );
 
-    /** Backwards-compatible 10-arg constructor defaulting {@code burstRemaining = 0}. */
+    /** Backwards-compatible 10-arg constructor defaulting {@code burstRemaining = 0, cycleDebtMticks = 0}. */
     public WeaponStateData(
             WeaponFsmState fsmState,
             FireMode fireMode,
@@ -54,7 +56,25 @@ public record WeaponStateData(
             FaultType diagnosticFaultTag
     ) {
         this(fsmState, fireMode, chamberedAmmoId, barrelTemp01K, barrelWearBp, foulingBp,
-                boltLocked, stateTimerTicks, cookOffTicks, diagnosticFaultTag, 0);
+                boltLocked, stateTimerTicks, cookOffTicks, diagnosticFaultTag, 0, 0);
+    }
+
+    /** Backwards-compatible 11-arg constructor defaulting {@code cycleDebtMticks = 0}. */
+    public WeaponStateData(
+            WeaponFsmState fsmState,
+            FireMode fireMode,
+            @Nullable ResourceLocation chamberedAmmoId,
+            int barrelTemp01K,
+            int barrelWearBp,
+            int foulingBp,
+            boolean boltLocked,
+            int stateTimerTicks,
+            int cookOffTicks,
+            FaultType diagnosticFaultTag,
+            int burstRemaining
+    ) {
+        this(fsmState, fireMode, chamberedAmmoId, barrelTemp01K, barrelWearBp, foulingBp,
+                boltLocked, stateTimerTicks, cookOffTicks, diagnosticFaultTag, burstRemaining, 0);
     }
 
     public WeaponStateData {
@@ -67,6 +87,8 @@ public record WeaponStateData(
         if (stateTimerTicks < 0) stateTimerTicks = 0;
         if (cookOffTicks < 0) cookOffTicks = 0;
         if (burstRemaining < 0) burstRemaining = 0;
+        if (cycleDebtMticks < -5_000) cycleDebtMticks = -5_000;
+        if (cycleDebtMticks > 5_000) cycleDebtMticks = 5_000;
     }
 
     public boolean hasChamberedRound() {
@@ -75,8 +97,8 @@ public record WeaponStateData(
 
     /**
      * Returns a copy for server-side {@code ItemStack} persistence with any diagnostic fault tag
-     * stripped to {@link FaultType#NONE}, while preserving server-authoritative {@code cookOffTicks}
-     * and {@code burstRemaining}.
+     * stripped to {@link FaultType#NONE}, while preserving server-authoritative {@code cookOffTicks},
+     * {@code burstRemaining}, and {@code cycleDebtMticks}.
      */
     public WeaponStateData forServerStorage() {
         return new WeaponStateData(
@@ -90,12 +112,14 @@ public record WeaponStateData(
                 stateTimerTicks,
                 cookOffTicks,
                 FaultType.NONE,
-                burstRemaining
+                burstRemaining,
+                cycleDebtMticks
         );
     }
 
     /**
-     * Returns a network-safe copy with all hidden fault tags, server cook-off timers, and burst state redacted.
+     * Returns a network-safe copy with all hidden fault tags, server cook-off timers, burst state,
+     * and fractional-tick cycle accumulator redacted.
      */
     public WeaponStateData sanitizedForSync() {
         return new WeaponStateData(
@@ -109,6 +133,7 @@ public record WeaponStateData(
                 stateTimerTicks,
                 0,
                 FaultType.NONE,
+                0,
                 0
         );
     }

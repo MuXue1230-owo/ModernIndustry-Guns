@@ -80,6 +80,7 @@ public final class MigClientRenderer {
     private static final ResourceLocation RETICLE_PRISM = ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, "textures/gui/reticle_prism.png");
     private static final ResourceLocation RETICLE_LPVO = ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, "textures/gui/reticle_lpvo.png");
     private static final ResourceLocation RETICLE_MIL_DOT = ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, "textures/gui/reticle_mil_dot.png");
+    private static final ResourceLocation RETICLE_BDC = ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, "textures/gui/reticle_bdc.png");
     private static final ResourceLocation RETICLE_THERMAL = ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, "textures/gui/reticle_thermal.png");
 
     private static final Map<Item, BakedModel> ORIGINAL_WEAPON_MODELS = new ConcurrentHashMap<>();
@@ -163,6 +164,13 @@ public final class MigClientRenderer {
         ItemStack held = player.getMainHandItem();
         if (!(held.getItem() instanceof MigWeaponItem)) return;
 
+        // Avoid PiP double-zoom (mag^2): when PiP scope crop is active on a mounted optic, keep outer world at true 1x FOV.
+        if (MigClientConfig.ENABLE_PIP_SCOPE.get()) {
+            AttachmentsData attach = held.getOrDefault(MigRegistriesNeo.ATTACHMENTS.get(), AttachmentsData.EMPTY);
+            if (attach.get(AttachmentSlot.OPTIC) != null) {
+                return;
+            }
+        }
         AdsSolver.AdsResult ads = solveCurrentAds(player, held, (float) event.getFOV());
         if (ads.smoothAds() > 0.005f) {
             event.setFOV(ads.effectiveFovDeg());
@@ -180,6 +188,14 @@ public final class MigClientRenderer {
         if (Math.abs(ads.cameraLeanRollDeg()) > 0.05f) {
             event.setRoll(event.getRoll() + ads.cameraLeanRollDeg());
         }
+        float recPitch = MigClientState.cameraRecoilPitchDeg();
+        float recYaw = MigClientState.cameraRecoilYawDeg();
+        if (Math.abs(recPitch) > 0.005f) {
+            event.setPitch(event.getPitch() - recPitch);
+        }
+        if (Math.abs(recYaw) > 0.005f) {
+            event.setYaw(event.getYaw() + recYaw);
+        }
     }
 
     public static void onRenderLevelStage(RenderLevelStageEvent event) {
@@ -191,18 +207,26 @@ public final class MigClientRenderer {
 
         List<MigClientState.TracerSegment> tracers = MigClientState.snapshotActiveTracers();
         boolean drawTacBeam = false;
+        boolean tacIsLaser = false;
         Vec3 tacStart = Vec3.ZERO;
         Vec3 tacEnd = Vec3.ZERO;
         if (mc.player != null) {
             ItemStack held = mc.player.getMainHandItem();
             if (held.getItem() instanceof MigWeaponItem) {
                 AttachmentsData attach = held.getOrDefault(MigRegistriesNeo.ATTACHMENTS.get(), AttachmentsData.EMPTY);
-                if (attach.tacticalDeviceActive() && attach.get(AttachmentSlot.UNDERBARREL) != null) {
-                    drawTacBeam = true;
-                    Vec3 eye = mc.player.getEyePosition(event.getPartialTick().getGameTimeDeltaPartialTick(true));
-                    Vec3 look = mc.player.getViewVector(event.getPartialTick().getGameTimeDeltaPartialTick(true));
-                    tacStart = eye.add(look.scale(0.55)).add(0.0, -0.10, 0.0);
-                    tacEnd = eye.add(look.scale(18.0));
+                ResourceLocation underId = attach.get(AttachmentSlot.UNDERBARREL);
+                if (attach.tacticalDeviceActive() && underId != null) {
+                    boolean isTac = MigCanonicalCatalog.findPart(underId)
+                            .map(io.github.muxue1230.mig.api.spec.PartSpec::tacticalDevice)
+                            .orElse(false);
+                    if (isTac) {
+                        drawTacBeam = true;
+                        tacIsLaser = underId.getPath().contains("laser");
+                        Vec3 eye = mc.player.getEyePosition(event.getPartialTick().getGameTimeDeltaPartialTick(true));
+                        Vec3 look = mc.player.getViewVector(event.getPartialTick().getGameTimeDeltaPartialTick(true));
+                        tacStart = eye.add(look.scale(0.55)).add(0.0, -0.10, 0.0);
+                        tacEnd = eye.add(look.scale(tacIsLaser ? 28.0 : 16.0));
+                    }
                 }
             }
         }
@@ -239,11 +263,15 @@ public final class MigClientRenderer {
             float dy = (float) (tacEnd.y - tacStart.y);
             float dz = (float) (tacEnd.z - tacStart.z);
             float len = Math.max(0.001f, (float) Math.sqrt(dx * dx + dy * dy + dz * dz));
+            int r = tacIsLaser ? 80 : 255;
+            int g = tacIsLaser ? 255 : 248;
+            int b = tacIsLaser ? 120 : 220;
+            int a0 = tacIsLaser ? 175 : 85;
             vc.addVertex(mat, (float) tacStart.x, (float) tacStart.y, (float) tacStart.z)
-                    .setColor(90, 255, 130, 140)
+                    .setColor(r, g, b, a0)
                     .setNormal(dx / len, dy / len, dz / len);
             vc.addVertex(mat, (float) tacEnd.x, (float) tacEnd.y, (float) tacEnd.z)
-                    .setColor(90, 255, 130, 25)
+                    .setColor(r, g, b, 15)
                     .setNormal(dx / len, dy / len, dz / len);
         }
 
@@ -370,8 +398,8 @@ public final class MigClientRenderer {
             gg.flush();
         }
 
-        // Optic reticle scaled by reticleBrightness (0..10)
-        int retSize = 64;
+        // Optic reticle scaled to circular eye-relief aperture and reticleBrightness (0..10)
+        int retSize = Math.max(32, Math.round(radius * 1.45f));
         int brightness = Math.max(0, Math.min(10, opticState.reticleBrightness()));
         float brightScale = 0.25f + 0.075f * brightness;
         float alpha = Math.min(1.0f, (0.35f + 0.065f * brightness) * ads.smoothAds());
@@ -381,7 +409,7 @@ public final class MigClientRenderer {
         } else {
             RenderSystem.setShaderColor(brightScale, brightScale, brightScale, alpha);
         }
-        gg.blit(reticleTex, cx - retSize / 2, cy - retSize / 2, 0, 0, retSize, retSize, retSize, retSize);
+        gg.blit(reticleTex, cx - retSize / 2, cy - retSize / 2, retSize, retSize, 0f, 0f, 64, 64, 64, 64);
         gg.flush();
         RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
         RenderSystem.disableBlend();
@@ -444,7 +472,8 @@ public final class MigClientRenderer {
         if (path.contains("su231")) return RETICLE_HOLO;
         if (path.contains("prism")) return RETICLE_PRISM;
         if (path.contains("lpvo")) return RETICLE_LPVO;
-        if (path.contains("sniper")) return RETICLE_MIL_DOT;
+        if (path.contains("pso1")) return RETICLE_BDC;
+        if (path.contains("sniper") || path.contains("ffp_5_25")) return RETICLE_MIL_DOT;
         return RETICLE_REFLEX;
     }
 
@@ -537,22 +566,62 @@ public final class MigClientRenderer {
             renderBoneModel(poseStack, vc, packedLight, packedOverlay, itemRenderer, originalModel, stack,
                     evaluated, BoneNode.RECEIVER, displayContext);
 
-            // Attached parts rendered at evaluated PartHierarchy bone pivots
+            // Attached parts rendered at per-weapon/slot anchors; apply first-person pose bone transforms ONLY in 1st-person
             if (displayContext != ItemDisplayContext.GUI) {
+                float[] optOff = anchorOffsetFor(weapon, AttachmentSlot.OPTIC);
+                float[] muzOff = anchorOffsetFor(weapon, AttachmentSlot.MUZZLE);
+                float[] undOff = anchorOffsetFor(weapon, AttachmentSlot.UNDERBARREL);
+                float[] magOff = anchorOffsetFor(weapon, AttachmentSlot.MAGAZINE);
+                float[] stkOff = anchorOffsetFor(weapon, AttachmentSlot.STOCK);
+                float[] adpOff = anchorOffsetFor(weapon, AttachmentSlot.RAIL_ADAPTER);
+                float attScale = weapon != null && weapon.barrelMm() <= 160 ? 0.24f : 0.32f;
+
                 renderAttachmentBone(poseStack, buffer, packedLight, packedOverlay, itemRenderer, evaluated,
-                        BoneNode.OPTIC, attach.get(AttachmentSlot.OPTIC));
+                        BoneNode.OPTIC, attach.get(AttachmentSlot.OPTIC), optOff[0], optOff[1], optOff[2], attScale, displayContext);
                 renderAttachmentBone(poseStack, buffer, packedLight, packedOverlay, itemRenderer, evaluated,
-                        BoneNode.MUZZLE, attach.get(AttachmentSlot.MUZZLE));
+                        BoneNode.MUZZLE, attach.get(AttachmentSlot.MUZZLE), muzOff[0], muzOff[1], muzOff[2], attScale, displayContext);
                 renderAttachmentBone(poseStack, buffer, packedLight, packedOverlay, itemRenderer, evaluated,
-                        BoneNode.UNDERBARREL, attach.get(AttachmentSlot.UNDERBARREL));
+                        BoneNode.UNDERBARREL, attach.get(AttachmentSlot.UNDERBARREL), undOff[0], undOff[1], undOff[2], attScale, displayContext);
                 renderAttachmentBone(poseStack, buffer, packedLight, packedOverlay, itemRenderer, evaluated,
-                        BoneNode.MAGAZINE, attach.get(AttachmentSlot.MAGAZINE), 0f, 0f, 0f);
+                        BoneNode.MAGAZINE, attach.get(AttachmentSlot.MAGAZINE), magOff[0], magOff[1], magOff[2], attScale, displayContext);
                 renderAttachmentBone(poseStack, buffer, packedLight, packedOverlay, itemRenderer, evaluated,
-                        BoneNode.RECEIVER, attach.get(AttachmentSlot.STOCK), 0f, 0f, 0.30f);
+                        BoneNode.RECEIVER, attach.get(AttachmentSlot.STOCK), stkOff[0], stkOff[1], stkOff[2], attScale, displayContext);
                 renderAttachmentBone(poseStack, buffer, packedLight, packedOverlay, itemRenderer, evaluated,
-                        BoneNode.OPTIC, attach.get(AttachmentSlot.RAIL_ADAPTER), 0f, -0.025f, 0f);
+                        BoneNode.OPTIC, attach.get(AttachmentSlot.RAIL_ADAPTER), adpOff[0], adpOff[1], adpOff[2], attScale, displayContext);
             }
             poseStack.popPose();
+        }
+
+        private static float[] anchorOffsetFor(@Nullable WeaponSpec weapon, AttachmentSlot slot) {
+            if (weapon == null) {
+                return switch (slot) {
+                    case STOCK -> new float[]{0f, 0f, 0.28f};
+                    case RAIL_ADAPTER -> new float[]{0f, -0.02f, 0f};
+                    default -> new float[]{0f, 0f, 0f};
+                };
+            }
+            String id = weapon.id().getPath();
+            boolean isPistol = weapon.barrelMm() <= 165 && !weapon.fireModes().contains(io.github.muxue1230.mig.api.spec.FireMode.AUTO);
+            boolean isBullpup = id.contains("bullpup") || id.equals("weapon_pdw_57") || id.equals("weapon_stg77_bullpup")
+                    || id.equals("weapon_m95_127") || id.equals("weapon_psr_338");
+            boolean isDovetail = weapon.railStandards().contains(io.github.muxue1230.mig.api.spec.RailStandard.DOVETAIL);
+            float barrelExt = Math.max(-0.10f, Math.min(0.28f, (weapon.barrelMm() - 370) / 1500.0f));
+            return switch (slot) {
+                case OPTIC -> isDovetail ? new float[]{-0.03f, 0.04f, 0.02f}
+                        : isPistol ? new float[]{0f, 0.03f, 0.06f}
+                        : new float[]{0f, 0.0f, 0f};
+                case MUZZLE -> new float[]{0f, 0f, -barrelExt};
+                case UNDERBARREL -> isPistol ? new float[]{0f, -0.04f, 0.04f}
+                        : new float[]{0f, -0.02f, -barrelExt * 0.4f};
+                case MAGAZINE -> id.equals("weapon_pdw_57") ? new float[]{0f, 0.09f, -0.02f}
+                        : isBullpup ? new float[]{0f, -0.02f, 0.16f}
+                        : isPistol ? new float[]{0f, -0.06f, 0.06f}
+                        : new float[]{0f, 0f, 0f};
+                case STOCK -> isBullpup ? new float[]{0f, 0f, 0.18f}
+                        : isPistol ? new float[]{0f, -0.02f, 0.16f}
+                        : new float[]{0f, 0f, 0.30f};
+                case RAIL_ADAPTER -> isDovetail ? new float[]{-0.03f, 0.0f, 0.02f} : new float[]{0f, -0.025f, 0f};
+            };
         }
 
         private void renderBoneModel(
@@ -583,24 +652,12 @@ public final class MigClientRenderer {
                 ItemRenderer itemRenderer,
                 PoseEvaluator.EvaluatedPose evaluated,
                 String boneName,
-                @Nullable ResourceLocation partId
-        ) {
-            renderAttachmentBone(poseStack, buffer, packedLight, packedOverlay, itemRenderer, evaluated,
-                    boneName, partId, 0f, 0f, 0f);
-        }
-
-        private void renderAttachmentBone(
-                PoseStack poseStack,
-                MultiBufferSource buffer,
-                int packedLight,
-                int packedOverlay,
-                ItemRenderer itemRenderer,
-                PoseEvaluator.EvaluatedPose evaluated,
-                String boneName,
                 @Nullable ResourceLocation partId,
                 float offsetX,
                 float offsetY,
-                float offsetZ
+                float offsetZ,
+                float scale,
+                ItemDisplayContext ctx
         ) {
             if (partId == null) return;
             Item partItem = MigPlatform.registries().findItem(partId).orElse(null);
@@ -608,15 +665,17 @@ public final class MigClientRenderer {
             ItemStack partStack = new ItemStack(partItem, 1);
             BakedModel partModel = itemRenderer.getModel(partStack, null, null, 0);
             poseStack.pushPose();
-            if (evaluated.hierarchy().hasBone(boneName)) {
+            if (ctx == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND && evaluated.hierarchy().hasBone(boneName)) {
                 poseStack.translate(0.5f, 0.5f, 0.5f);
                 evaluated.hierarchy().applyToPoseStack(poseStack, boneName, evaluated.localBoneTransforms());
                 if (offsetX != 0f || offsetY != 0f || offsetZ != 0f) {
                     poseStack.translate(offsetX, offsetY, offsetZ);
                 }
                 poseStack.translate(-0.5f, -0.5f, -0.5f);
+            } else if (offsetX != 0f || offsetY != 0f || offsetZ != 0f) {
+                poseStack.translate(offsetX, offsetY, offsetZ);
             }
-            poseStack.scale(0.35f, 0.35f, 0.35f);
+            poseStack.scale(scale, scale, scale);
             VertexConsumer vc = ItemRenderer.getFoilBufferDirect(buffer, RenderType.cutout(), true, false);
             itemRenderer.renderModelLists(partModel, partStack, packedLight, packedOverlay, poseStack, vc);
             poseStack.popPose();

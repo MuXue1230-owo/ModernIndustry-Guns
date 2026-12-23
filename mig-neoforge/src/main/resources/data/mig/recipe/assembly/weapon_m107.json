@@ -22,6 +22,18 @@
     },
     {
       "ingredient": {
+        "item": "mig:trigger_assembly"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mig:recoil_spring_heavy"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
         "item": "mig:part_muzzle_brake_127"
       },
       "count": 1

@@ -415,8 +415,16 @@ public final class MigProjectileTicker {
         }
 
         Player shooter = level.getPlayerByUUID(proj.shooterId);
-        var source = shooter != null ? level.damageSources().playerAttack(shooter) : level.damageSources().generic();
-        target.hurt(source, damage);
+        var source = shooter != null
+                ? level.damageSources().source(net.minecraft.world.damagesource.DamageTypes.ARROW, null, shooter)
+                : level.damageSources().source(net.minecraft.world.damagesource.DamageTypes.ARROW);
+        int prevInvuln = target.invulnerableTime;
+        target.invulnerableTime = 0;
+        try {
+            target.hurt(source, damage);
+        } finally {
+            target.invulnerableTime = prevInvuln;
+        }
 
         S2CBallisticEventPacket.EventType evType = switch (res.outcome()) {
             case RICOCHET -> S2CBallisticEventPacket.EventType.RICOCHET;

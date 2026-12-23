@@ -77,6 +77,17 @@ public final class RiflingMachineLogic implements StructureLogic, MaintenanceTar
 
     public static final List<RiflingRecipe> RECIPES = List.of(
             new RiflingRecipe(
+                    ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, "barrel_magnum_match"),
+                    List.of(
+                            new ItemReq(ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, "barrel_blank_heavy"), 1),
+                            new ItemReq(ALLOY_STEEL_ROD_ID, 1)
+                    ),
+                    List.of(DOSSIER_MATCH_RIFLING, DOSSIER_TUNGSTEN_PENETRATOR),
+                    2,
+                    280,
+                    9
+            ),
+            new RiflingRecipe(
                     ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, "barrel_heavy_match"),
                     List.of(new ItemReq(ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, "barrel_blank_heavy"), 1)),
                     List.of(DOSSIER_MATCH_RIFLING, DOSSIER_TUNGSTEN_PENETRATOR),
@@ -180,6 +191,7 @@ public final class RiflingMachineLogic implements StructureLogic, MaintenanceTar
 
         List<Container> itemInputs = MultiblockPortAccess.itemContainers(ctx, portAccess, PortRole.INPUT);
         List<Container> itemOutputs = MultiblockPortAccess.itemContainers(ctx, portAccess, PortRole.OUTPUT);
+        MultiblockPortAccess.autoPushOutputs(ctx, portAccess, PortType.ITEM);
 
         if (activeRecipeIndex < 0) {
             MatchOutcome match = findNextRecipe(ctx, itemInputs, lastMillingLevel);
@@ -279,10 +291,13 @@ public final class RiflingMachineLogic implements StructureLogic, MaintenanceTar
         }
         Optional<DataComponentType<Integer>> wmType = MigDataComponents.lookup(MigDataComponents.MI_WORKMANSHIP);
         if (wmType.isPresent()) {
-            int outWorkmanship = lastMillingLevel >= 2 ? MigConstants.MAX_WORKMANSHIP : broachWorkmanship;
+            int outWorkmanship = lastMillingLevel >= 2
+                    ? Math.min(MigConstants.MAX_WORKMANSHIP, broachWorkmanship + 1)
+                    : broachWorkmanship;
             output.set(wmType.get(), outWorkmanship);
         }
         MultiblockPortAccess.insertItem(itemOutputs, output, 1);
+        MultiblockPortAccess.autoPushOutputs(ctx, portAccess, PortType.ITEM);
         activeRecipeIndex = -1;
         progressTicks = 0;
         broachDamage++;

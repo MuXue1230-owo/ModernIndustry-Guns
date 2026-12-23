@@ -1,6 +1,6 @@
 {
   "id": "mig:mag_m110_20",
-  "display_name": "MI-ARSENAL M110 20-Round Magazine",
+  "display_name": "MI-ARSENAL M110 20-Round Precision Magazine",
   "tier": "r3",
   "slot": "magazine",
   "rail_standard": "none",
@@ -12,8 +12,8 @@
   "velocity_mod_bp": 10000,
   "sound_mod_bp": 10000,
   "capacity": 20,
-  "ads_speed_mod_bp": 10000,
-  "sway_mod_bp": 10000,
+  "ads_speed_mod_bp": 9700,
+  "sway_mod_bp": 9800,
   "heat_mod_bp": 10000,
   "provides_rail": "none",
   "tactical_device": false

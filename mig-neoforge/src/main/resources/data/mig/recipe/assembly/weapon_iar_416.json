@@ -22,6 +22,12 @@
     },
     {
       "ingredient": {
+        "item": "mig:trigger_assembly"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
         "item": "mig:polymer_furniture"
       },
       "count": 1

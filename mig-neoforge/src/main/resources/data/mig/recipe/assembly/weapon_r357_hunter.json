@@ -25,6 +25,17 @@
         "item": "mig:part_rail_mil_std_1913"
       },
       "count": 1
+    },
+    {
+      "ingredient": {
+        "type": "neoforge:components",
+        "items": "mi:technical_dossier",
+        "components": {
+          "mi:research_topic": "mig:match_rifling"
+        }
+      },
+      "count": 1,
+      "consumed": false
     }
   ],
   "item_outputs": [

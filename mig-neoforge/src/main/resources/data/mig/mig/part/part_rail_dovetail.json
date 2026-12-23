@@ -4,9 +4,7 @@
   "tier": "r2",
   "slot": "optic",
   "rail_standard": "dovetail",
-  "compatible_calibers": [
-    "mig:caliber_762x39"
-  ],
+  "compatible_calibers": [],
   "dispersion_mod_bp": 9600,
   "recoil_mod_bp": 10000,
   "velocity_mod_bp": 10000,

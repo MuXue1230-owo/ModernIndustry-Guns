@@ -172,6 +172,10 @@ public final class MagLoaderCore {
         return progressTicks;
     }
 
+    public int ticksPerRound() {
+        return ticksPerRound;
+    }
+
     public int totalRoundsLoaded() {
         return totalRoundsLoaded;
     }

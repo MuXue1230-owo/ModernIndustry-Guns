@@ -34,6 +34,7 @@
     "thermal_w_mk": 115.0,
     "items": [
       "ammo_127_m33",
+      "ammo_127_m8_api",
       "ammo_12ga_ap20",
       "ammo_12ga_buck00",
       "ammo_12ga_slug",
@@ -59,6 +60,7 @@
       "ammo_762x51_m62",
       "ammo_762x51_m80",
       "ammo_762x54r_7n1",
+      "ammo_762x54r_7n13",
       "ammo_762x54r_lps",
       "ammo_9x19_ap",
       "ammo_9x19_fmj",
@@ -114,11 +116,9 @@
     "toughness": 38,
     "thermal_w_mk": 110.0,
     "items": [
-      "ammo_127_m8_api",
       "ammo_127_m903",
       "ammo_338lm_ap",
       "ammo_762x51_m993",
-      "ammo_762x54r_7n13",
       "proj_tungsten_core"
     ]
   }

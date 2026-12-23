@@ -240,7 +240,11 @@ public final class MigDatapackReloaders {
         return new BlockBallisticsSpec(targetId, isTag, rhaUm, ricochetDeg, shatters, spallBp);
     }
 
-    public static RegistrySnapshot loadAll(
+    /**
+     * Parses all datapack JSON inputs into an immutable {@link RegistrySnapshot} without mutating
+     * the live global snapshot. Safe to invoke on background reload preparation threads.
+     */
+    public static RegistrySnapshot parseAll(
             Map<ResourceLocation, String> caliberJson,
             Map<ResourceLocation, String> ammoJson,
             Map<ResourceLocation, String> partJson,
@@ -283,7 +287,18 @@ public final class MigDatapackReloaders {
         List<BlockBallisticsSpec> blocks = new ArrayList<>();
         blockBallisticsJson.forEach((id, s) -> blocks.add(parseBlockBallistics(id, s)));
 
-        RegistrySnapshot next = new RegistrySnapshot(calibers, ammos, parts, optics, weapons, plates, blocks);
+        return new RegistrySnapshot(calibers, ammos, parts, optics, weapons, plates, blocks);
+    }
+
+    public static RegistrySnapshot loadAll(
+            Map<ResourceLocation, String> caliberJson,
+            Map<ResourceLocation, String> ammoJson,
+            Map<ResourceLocation, String> partJson,
+            Map<ResourceLocation, String> weaponJson,
+            Map<ResourceLocation, String> armorPlateJson,
+            Map<ResourceLocation, String> blockBallisticsJson
+    ) {
+        RegistrySnapshot next = parseAll(caliberJson, ammoJson, partJson, weaponJson, armorPlateJson, blockBallisticsJson);
         snapshot = next;
         return next;
     }

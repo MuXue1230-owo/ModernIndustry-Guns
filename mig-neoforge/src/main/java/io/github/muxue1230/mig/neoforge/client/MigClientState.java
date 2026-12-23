@@ -53,7 +53,12 @@ public final class MigClientState {
     private static WeaponFsmState lastLocalFsm = WeaponFsmState.IDLE;
     private static int lastLocalMagCount = -1;
     private static @Nullable ResourceLocation lastLocalWeaponId;
+    private static @Nullable Object lastLevelRef;
     private static int consecutiveBurstShots;
+    private static float camRecoilPitchDeg;
+    private static float camRecoilYawDeg;
+    private static float camRecoilPitchVel;
+    private static float camRecoilYawVel;
 
     private record DelayedAcoustic(int remainingTicks, S2CBallisticEventPacket event) {}
 
@@ -64,6 +69,34 @@ public final class MigClientState {
     ) {}
 
     private MigClientState() {}
+
+    public static void resetAll() {
+        ENTITY_SYNC.clear();
+        synchronized (ACOUSTIC_QUEUE) {
+            ACOUSTIC_QUEUE.clear();
+        }
+        synchronized (ACTIVE_TRACERS) {
+            ACTIVE_TRACERS.clear();
+        }
+        adsProgress = 0f;
+        adsHeld = false;
+        braceActive = false;
+        breathHoldActive = false;
+        leanTargetBp = 0;
+        currentSmoothedLeanBp = 0f;
+        lastLocalFsm = WeaponFsmState.IDLE;
+        lastLocalMagCount = -1;
+        lastLocalWeaponId = null;
+        lastLevelRef = null;
+        consecutiveBurstShots = 0;
+        camRecoilPitchDeg = 0f;
+        camRecoilYawDeg = 0f;
+        camRecoilPitchVel = 0f;
+        camRecoilYawVel = 0f;
+        stateStartMs = System.currentTimeMillis();
+        MigClientRenderer.destroyPipFbo();
+        MigKeybinds.resetClientInputState();
+    }
 
     public static void onWeaponSync(S2CWeaponSyncPacket pkt) {
         ENTITY_SYNC.put(pkt.entityId(), pkt);
@@ -124,6 +157,12 @@ public final class MigClientState {
         float yawDeg = ((float) ((Math.random() - 0.5) * 2.0) + bias) * yawMag;
         float rollDeg = ((float) ((Math.random() - 0.5) * 1.2) + bias * 0.45f) * yawMag;
         SPRING.addRecoilKick(kickZ, pitchDeg, yawDeg, rollDeg);
+
+        // Camera recoil kick + muzzle climb tied to weapon impulse and bore-axis torque
+        float camClimb = Math.min(3.5f, (h.recoilPitch001Mrad() / 320.0f) * recoilScale * firstShotScale);
+        float camYaw = Math.max(-1.8f, Math.min(1.8f, (((float) (Math.random() - 0.5) * 1.4f) + bias * 0.7f) * (h.recoilYaw001Mrad() / 220.0f) * recoilScale * firstShotScale));
+        camRecoilPitchVel += camClimb * 12.0f;
+        camRecoilYawVel += camYaw * 10.0f;
     }
 
     public static void onBallisticEvent(S2CBallisticEventPacket pkt) {
@@ -156,15 +195,33 @@ public final class MigClientState {
     public static void tickClient() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) {
-            ENTITY_SYNC.clear();
-            synchronized (ACOUSTIC_QUEUE) {
-                ACOUSTIC_QUEUE.clear();
+            if (lastLevelRef != null || !ENTITY_SYNC.isEmpty() || !ACTIVE_TRACERS.isEmpty() || !ACOUSTIC_QUEUE.isEmpty()) {
+                resetAll();
             }
-            synchronized (ACTIVE_TRACERS) {
-                ACTIVE_TRACERS.clear();
-            }
-            MigClientRenderer.destroyPipFbo();
             return;
+        }
+        if (mc.level != lastLevelRef) {
+            resetAll();
+            lastLevelRef = mc.level;
+        }
+
+        // Damped camera recoil recovery
+        float dt = 0.05f;
+        float k = 68.0f;
+        float c = 14.5f;
+        float accP = -k * camRecoilPitchDeg - c * camRecoilPitchVel;
+        float accY = -k * camRecoilYawDeg - c * camRecoilYawVel;
+        camRecoilPitchVel += accP * dt;
+        camRecoilYawVel += accY * dt;
+        camRecoilPitchDeg += camRecoilPitchVel * dt;
+        camRecoilYawDeg += camRecoilYawVel * dt;
+        if (Math.abs(camRecoilPitchDeg) < 0.002f && Math.abs(camRecoilPitchVel) < 0.002f) {
+            camRecoilPitchDeg = 0f;
+            camRecoilPitchVel = 0f;
+        }
+        if (Math.abs(camRecoilYawDeg) < 0.002f && Math.abs(camRecoilYawVel) < 0.002f) {
+            camRecoilYawDeg = 0f;
+            camRecoilYawVel = 0f;
         }
 
         long now = System.currentTimeMillis();
@@ -286,20 +343,19 @@ public final class MigClientState {
 
     private static SoundEvent selectMuzzleSound(Minecraft mc, double x, double y, double z, S2CBallisticEventPacket pkt) {
         WeaponSpec shooterSpec = null;
-        if (mc.level != null) {
-            for (Player p : mc.level.players()) {
-                if (p.getEyePosition().distanceToSqr(x, y, z) <= 4.0) {
-                    ItemStack held = p.getMainHandItem();
-                    if (held.getItem() instanceof MigWeaponItem wi) {
-                        shooterSpec = MigCanonicalCatalog.findWeapon(wi.weaponId()).orElse(null);
-                        AttachmentsData attach = held.getOrDefault(MigRegistriesNeo.ATTACHMENTS.get(), AttachmentsData.EMPTY);
-                        MigCanonicalCatalog.AttachmentModifiers mods = MigCanonicalCatalog.aggregateModifiers(attach);
-                        int effectiveSoundBp = shooterSpec != null
-                                ? WeaponFireCoordinator.computeEffectiveSoundModBp(shooterSpec, mods)
-                                : mods.soundModBp();
-                        if (effectiveSoundBp < WeaponFireCoordinator.SUPPRESSED_SOUND_THRESHOLD_BP) {
-                            return MigRegistriesNeo.SOUND_FIRE_SUPPRESSED.get();
-                        }
+        if (mc.level != null && pkt.shooterEntityId() >= 0) {
+            Entity shooter = mc.level.getEntity(pkt.shooterEntityId());
+            if (shooter instanceof Player p) {
+                ItemStack held = p.getMainHandItem();
+                if (held.getItem() instanceof MigWeaponItem wi) {
+                    shooterSpec = MigCanonicalCatalog.findWeapon(wi.weaponId()).orElse(null);
+                    AttachmentsData attach = held.getOrDefault(MigRegistriesNeo.ATTACHMENTS.get(), AttachmentsData.EMPTY);
+                    MigCanonicalCatalog.AttachmentModifiers mods = MigCanonicalCatalog.aggregateModifiers(attach);
+                    int effectiveSoundBp = shooterSpec != null
+                            ? WeaponFireCoordinator.computeEffectiveSoundModBp(shooterSpec, mods)
+                            : mods.soundModBp();
+                    if (effectiveSoundBp < WeaponFireCoordinator.SUPPRESSED_SOUND_THRESHOLD_BP) {
+                        return MigRegistriesNeo.SOUND_FIRE_SUPPRESSED.get();
                     }
                 }
             }
@@ -381,7 +437,10 @@ public final class MigClientState {
     public static boolean isAdsHeld() { return adsHeld; }
     public static void setAdsHeld(boolean ads) { adsHeld = ads; }
     public static boolean isBraceActive() { return braceActive; }
+    public static void setBraceActive(boolean active) { braceActive = active; }
     public static void toggleBrace() { braceActive = !braceActive; }
+    public static float cameraRecoilPitchDeg() { return camRecoilPitchDeg; }
+    public static float cameraRecoilYawDeg() { return camRecoilYawDeg; }
     public static boolean isBreathHoldActive() { return breathHoldActive; }
     public static void setBreathHoldActive(boolean hold) { breathHoldActive = hold; }
     public static int leanTargetBp() { return leanTargetBp; }

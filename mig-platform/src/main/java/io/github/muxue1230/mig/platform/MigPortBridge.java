@@ -47,4 +47,10 @@ public interface MigPortBridge {
         }
         return 0L;
     }
+
+    /**
+     * Triggers auto-push on an output port block entity to adjacent inventories, pipes, or formed input ports.
+     * No-op when unsupported (e.g., pure-Java unit test doubles).
+     */
+    default void autoPush(Object portBlockEntity) {}
 }

@@ -1,0 +1,32 @@
+{
+  "type": "mi:process",
+  "process": "mi:forging",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "mi:steel_pipe"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:glowstone_dust"
+      },
+      "count": 1
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mig:barrel_shotgun_std",
+        "count": 1
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 100,
+  "energy": {
+    "medium": "mi:mechanical",
+    "power": 6000
+  }
+}

@@ -25,12 +25,6 @@
         "item": "mig:primer_boxer"
       },
       "count": 2
-    },
-    {
-      "ingredient": {
-        "item": "minecraft:ender_pearl"
-      },
-      "count": 1
     }
   ],
   "item_outputs": [

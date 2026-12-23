@@ -4,7 +4,7 @@
   "item_inputs": [
     {
       "ingredient": {
-        "item": "mig:barrel_shotgun_r1"
+        "item": "mig:barrel_shotgun_std"
       },
       "count": 1
     },
@@ -17,6 +17,12 @@
     {
       "ingredient": {
         "item": "mig:bolt_carrier_group"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mig:trigger_assembly"
       },
       "count": 1
     },

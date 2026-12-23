@@ -1,0 +1,50 @@
+{
+  "id": "mig:weapon_m45_tac",
+  "display_name": "MI-ARSENAL M45-T",
+  "tier": "r3",
+  "caliber": "mig:caliber_45acp",
+  "barrel_mm": 112,
+  "feed_action": "box_mag_short_recoil",
+  "open_bolt": false,
+  "fire_modes": [
+    "semi"
+  ],
+  "rpm": 360,
+  "rail_standards": [
+    "mil_std_1913"
+  ],
+  "capacity": 12,
+  "base_faults_per_10k": {
+    "stovepipe": 5,
+    "failure_to_feed": 5
+  },
+  "slots": [
+    "optic",
+    "muzzle",
+    "underbarrel",
+    "magazine",
+    "rail_adapter"
+  ],
+  "base_dispersion_001_mrad": 92,
+  "thermal_mass_j_per_k": 355,
+  "handling": {
+    "mass_mg": 789000,
+    "recoil_pitch_001_mrad": 510,
+    "recoil_yaw_001_mrad": 125,
+    "recoil_bias_bp": 250,
+    "recoil_kick_z_mm": 26,
+    "first_shot_recoil_bp": 10500,
+    "recovery_omega_x10": 240,
+    "ads_time_ticks": 3,
+    "tac_reload_ticks": 17,
+    "dry_reload_ticks": 23,
+    "chamber_ticks": 5,
+    "heat_dissipation_bp": 10000,
+    "fouling_sensitivity_bp": 8000,
+    "base_sound_mod_bp": 10000,
+    "burst_count": 0,
+    "burst_rpm": 0,
+    "ergonomic_sway_bp": 6400,
+    "temperament_tag": "buffered_heavy"
+  }
+}

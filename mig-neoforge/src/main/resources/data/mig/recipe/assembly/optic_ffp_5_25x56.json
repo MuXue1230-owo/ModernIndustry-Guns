@@ -1,0 +1,59 @@
+{
+  "type": "mi:process",
+  "process": "mi:assembly",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "mi:quartz_lens"
+      },
+      "count": 5
+    },
+    {
+      "ingredient": {
+        "item": "mi:superalloy_plate"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:ender_pearl"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "type": "neoforge:components",
+        "items": "mi:technical_dossier",
+        "components": {
+          "mi:research_topic": "mig:composite_armor_optics"
+        }
+      },
+      "count": 1,
+      "consumed": false
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mig:optic_ffp_5_25x56",
+        "count": 1
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 100,
+  "energy": {
+    "medium": "mi:electric",
+    "power": 4000
+  },
+  "operations": [
+    {
+      "operation": "mi:soldering",
+      "duration": 50
+    },
+    {
+      "operation": "mi:testing",
+      "duration": 50
+    }
+  ]
+}

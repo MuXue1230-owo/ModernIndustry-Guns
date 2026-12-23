@@ -4,14 +4,14 @@
   "item_inputs": [
     {
       "ingredient": {
-        "item": "mig:barrel_revolver_r1"
+        "item": "mig:barrel_pistol_r1"
       },
       "count": 1,
       "consumed": true
     },
     {
       "ingredient": {
-        "item": "mig:receiver_revolver"
+        "item": "mig:receiver_pistol_r1"
       },
       "count": 1,
       "consumed": true

@@ -16,7 +16,19 @@
     },
     {
       "ingredient": {
+        "item": "mig:bolt_carrier_group"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
         "item": "mig:trigger_assembly"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mig:recoil_spring_std"
       },
       "count": 1
     },

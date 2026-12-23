@@ -14,6 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -22,8 +23,6 @@ import net.neoforged.neoforge.common.NeoForge;
  * Isolated client-only event registration entry point (only loaded on {@code Dist.CLIENT}).
  */
 public final class MigClientEvents {
-    private static final ResourceLocation POSE_LISTENER_ID = ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, "pose_tracks");
-
     private MigClientEvents() {}
 
     public static void init(IEventBus modBus) {
@@ -41,6 +40,11 @@ public final class MigClientEvents {
         NeoForge.EVENT_BUS.addListener(MigClientRenderer::onComputeCameraAngles);
         NeoForge.EVENT_BUS.addListener(MigClientRenderer::onRenderGuiPost);
         NeoForge.EVENT_BUS.addListener(MigClientRenderer::onRenderLevelStage);
+        NeoForge.EVENT_BUS.addListener(MigClientEvents::onClientLogout);
+    }
+
+    private static void onClientLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        MigClientState.resetAll();
     }
 
     private static void onRegisterClientReloadListeners(RegisterClientReloadListenersEvent event) {
@@ -72,26 +76,32 @@ public final class MigClientEvents {
         @Override
         protected void init() {
             super.init();
-            addBenchButton(84, 17, 29, 13, "Mnt", GunsmithBenchMenu.BTN_MOUNT);
-            addBenchButton(115, 17, 29, 13, "Unm", GunsmithBenchMenu.BTN_UNMOUNT);
-            addBenchButton(84, 32, 29, 13, "Brl", GunsmithBenchMenu.BTN_SWAP_BARREL);
-            addBenchButton(115, 32, 29, 13, "Rep", GunsmithBenchMenu.BTN_REPAIR);
-            addBenchButton(84, 47, 29, 13, "Clr", GunsmithBenchMenu.BTN_CLEAR_FAULT);
-            addBenchButton(115, 47, 29, 13, "Crf", GunsmithBenchMenu.BTN_ASSEMBLE);
-            addBenchButton(146, 47, 24, 13, "Prt", GunsmithBenchMenu.BTN_SWAP_SERVICE_PART);
-            addBenchButton(84, 62, 29, 13, "Dos", GunsmithBenchMenu.BTN_AUTHOR_DOSSIER);
-            addBenchButton(115, 62, 29, 13, "Plt", GunsmithBenchMenu.BTN_INSTALL_PLATE);
-            addBenchButton(146, 62, 24, 13, "-Pl", GunsmithBenchMenu.BTN_REMOVE_PLATE);
+            addBenchButton(84, 17, 29, 13, "gui.mig.bench.btn.mount", GunsmithBenchMenu.BTN_MOUNT);
+            addBenchButton(115, 17, 29, 13, "gui.mig.bench.btn.unmount", GunsmithBenchMenu.BTN_UNMOUNT);
+            addBenchButton(84, 32, 29, 13, "gui.mig.bench.btn.swap_barrel", GunsmithBenchMenu.BTN_SWAP_BARREL);
+            addBenchButton(115, 32, 29, 13, "gui.mig.bench.btn.repair", GunsmithBenchMenu.BTN_REPAIR);
+            addBenchButton(84, 47, 29, 13, "gui.mig.bench.btn.clear_fault", GunsmithBenchMenu.BTN_CLEAR_FAULT);
+            addBenchButton(115, 47, 29, 13, "gui.mig.bench.btn.assemble", GunsmithBenchMenu.BTN_ASSEMBLE);
+            addBenchButton(146, 47, 24, 13, "gui.mig.bench.btn.swap_part", GunsmithBenchMenu.BTN_SWAP_SERVICE_PART);
+            addBenchButton(84, 62, 29, 13, "gui.mig.bench.btn.author_dossier", GunsmithBenchMenu.BTN_AUTHOR_DOSSIER);
+            addBenchButtonLit(115, 62, 29, 13, "Plt", GunsmithBenchMenu.BTN_INSTALL_PLATE);
+            addBenchButtonLit(146, 62, 24, 13, "-Pl", GunsmithBenchMenu.BTN_REMOVE_PLATE);
             // Per-slot unmount row
-            addBenchButton(8, 77, 25, 13, "Opt", GunsmithBenchMenu.BTN_UNMOUNT_OPTIC);
-            addBenchButton(35, 77, 25, 13, "Muz", GunsmithBenchMenu.BTN_UNMOUNT_MUZZLE);
-            addBenchButton(62, 77, 25, 13, "Und", GunsmithBenchMenu.BTN_UNMOUNT_UNDERBARREL);
-            addBenchButton(89, 77, 25, 13, "Mag", GunsmithBenchMenu.BTN_UNMOUNT_MAGAZINE);
-            addBenchButton(116, 77, 25, 13, "Stk", GunsmithBenchMenu.BTN_UNMOUNT_STOCK);
-            addBenchButton(143, 77, 25, 13, "Adp", GunsmithBenchMenu.BTN_UNMOUNT_ADAPTER);
+            addBenchButtonLit(8, 77, 25, 13, "Opt", GunsmithBenchMenu.BTN_UNMOUNT_OPTIC);
+            addBenchButtonLit(35, 77, 25, 13, "Muz", GunsmithBenchMenu.BTN_UNMOUNT_MUZZLE);
+            addBenchButtonLit(62, 77, 25, 13, "Und", GunsmithBenchMenu.BTN_UNMOUNT_UNDERBARREL);
+            addBenchButtonLit(89, 77, 25, 13, "Mag", GunsmithBenchMenu.BTN_UNMOUNT_MAGAZINE);
+            addBenchButtonLit(116, 77, 25, 13, "Stk", GunsmithBenchMenu.BTN_UNMOUNT_STOCK);
+            addBenchButtonLit(143, 77, 25, 13, "Adp", GunsmithBenchMenu.BTN_UNMOUNT_ADAPTER);
         }
 
-        private void addBenchButton(int relX, int relY, int w, int h, String label, int buttonId) {
+        private void addBenchButton(int relX, int relY, int w, int h, String langKey, int buttonId) {
+            addRenderableWidget(Button.builder(Component.translatable(langKey), b -> sendMenuAction(buttonId))
+                    .bounds(leftPos + relX, topPos + relY, w, h)
+                    .build());
+        }
+
+        private void addBenchButtonLit(int relX, int relY, int w, int h, String label, int buttonId) {
             addRenderableWidget(Button.builder(Component.literal(label), b -> sendMenuAction(buttonId))
                     .bounds(leftPos + relX, topPos + relY, w, h)
                     .build());
@@ -117,11 +127,12 @@ public final class MigClientEvents {
         protected void renderLabels(GuiGraphics gg, int mouseX, int mouseY) {
             gg.drawString(font, title, titleLabelX, titleLabelY, 0xFFE6EBF2, false);
             gg.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0xFFB8C0CC, false);
-            gg.drawString(font, "Wpn/Chst", 8, 56, 0xFF8FA0B8, false);
+            gg.drawString(font, Component.translatable("gui.mig.bench.slot.weapon"), 8, 56, 0xFF8FA0B8, false);
             FaultType diag = menu.diagnosedFault();
             boolean hasItem = menu.getSlot(0).hasItem();
-            String diagText = !hasItem ? "Diag: --"
-                    : (diag == FaultType.NONE ? "Diag: OK" : "Diag: " + diag.name());
+            Component diagText = !hasItem ? Component.translatable("gui.mig.bench.status.ready")
+                    : (diag == FaultType.NONE ? Component.translatable("gui.mig.bench.status.ok")
+                    : Component.translatable("gui.mig.bench.status.fail", diag.name()));
             int diagColor = !hasItem ? 0xFF88909C : (diag == FaultType.NONE ? 0xFF60D080 : 0xFFE86050);
             gg.drawString(font, diagText, 8, 92, diagColor, false);
             if (hasItem) {
@@ -154,6 +165,28 @@ public final class MigClientEvents {
             gg.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, 0xCC1E2228);
             gg.renderOutline(leftPos, topPos, imageWidth, imageHeight, 0xFF5A6270);
             drawSlotFrames(gg, leftPos, topPos, menu.slots);
+            // Loading progress bar between ammo input and output
+            int barX = leftPos + 44;
+            int barY = topPos + 57;
+            int barW = 88;
+            int barH = 6;
+            gg.fill(barX, barY, barX + barW, barY + barH, 0xFF14181E);
+            gg.renderOutline(barX, barY, barW, barH, 0xFF4C5562);
+            int fillW = (barW - 2) * menu.progressPercent() / 100;
+            if (fillW > 0) {
+                gg.fill(barX + 1, barY + 1, barX + 1 + fillW, barY + barH - 1, 0xFF55C878);
+            }
+        }
+
+        @Override
+        protected void renderLabels(GuiGraphics gg, int mouseX, int mouseY) {
+            super.renderLabels(gg, mouseX, mouseY);
+            gg.drawString(font, Component.translatable("gui.mig.mag_loader.magazine"), 42, 23, 0xFFB8C0CC, false);
+            gg.drawString(font, Component.translatable("gui.mig.mag_loader.ammo"), 76, 23, 0xFFB8C0CC, false);
+            gg.drawString(font, Component.translatable("gui.mig.bench.slot.output"), 110, 23, 0xFFB8C0CC, false);
+            if (menu.progressPercent() > 0) {
+                gg.drawString(font, Component.translatable("gui.mig.mag_loader.progress", menu.progressPercent()), 44, 66, 0xFF60D080, false);
+            }
         }
 
         @Override

@@ -558,16 +558,29 @@ final class NitrationAndIndustryTest {
         GunsmithBenchCore bench = new GunsmithBenchCore(adapter);
         SimpleContainer c = new SimpleContainer(GunsmithBenchCore.CONTAINER_SIZE);
 
-        // Assemble M4A1
+        // Assemble M4A1 (missing match_rifling dossier must fail!)
         c.setItem(0, env.stack("mig:barrel_rifle_match", 1));
         c.setItem(1, env.stack("mig:receiver_precision", 1));
         c.setItem(2, env.stack("mig:bolt_carrier_group", 1));
-        c.setItem(3, env.stack("mig:polymer_furniture", 1));
-        c.setItem(4, env.stack("mig:mag_m4a1_30", 1));
+        c.setItem(3, env.stack("mig:trigger_assembly", 1));
+        c.setItem(4, env.stack("mig:recoil_spring_std", 1));
+        c.setItem(5, env.stack("mig:polymer_furniture", 1));
+        c.setItem(6, env.stack("mig:mag_m4a1_30", 1));
+        GunsmithBenchCore.OperationResult noDos = bench.assembleWeapon(c, MigCanonicalCatalog.WEAPON_M4A1);
+        assertFalse(noDos.success());
+        assertEquals("missing_dossier", noDos.code());
+
+        // Add non-consumed match_rifling dossier in slot 7 -> succeeds & mounts default mag!
+        ItemStack matchDos = env.stack("mi:technical_dossier", 1);
+        adapter.writeResearchTopic(matchDos, ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, "match_rifling"));
+        c.setItem(7, matchDos);
         assertTrue(bench.assembleWeapon(c, MigCanonicalCatalog.WEAPON_M4A1).success());
 
         ItemStack m4a1 = c.getItem(GunsmithBenchCore.SLOT_OUTPUT);
         assertFalse(m4a1.isEmpty());
+        assertEquals(MigCanonicalCatalog.PART_MAG_M4A1_30, adapter.readAttachments(m4a1).get(AttachmentSlot.MAGAZINE),
+                "Assembled M4A1 must have its default mag mounted in ATTACHMENTS.MAGAZINE");
+        assertFalse(c.getItem(7).isEmpty(), "Technical dossier must NOT be consumed");
         c.clearContent();
 
         // Mount M68 CCO optic + inspect/clear server-only hidden fault + swap barrel
@@ -713,10 +726,22 @@ final class NitrationAndIndustryTest {
         }
         assertEquals(60, seenRecipes.size());
 
-        // 6. Mounting a loaded 60-round drum onto M4A1 displaces default loaded 30-rd mag and preserves all rounds
+        // 6a. Mounting a drum onto an M4A1 with NO mounted magazine MUST NOT conjure a free mag!
+        c.clearContent();
+        ItemStack m4NoMag = env.stack("mig:weapon_m4a1", 1);
+        MagazineStateData orig30 = MagazineOps.createFilled(MigCanonicalCatalog.CALIBER_556X45, 30, MigCanonicalCatalog.AMMO_556_M855, 12);
+        adapter.writeMagazineState(m4NoMag, orig30);
+        ItemStack drum60NoMag = env.stack("mig:mag_556_60_drum", 1);
+        c.setItem(GunsmithBenchCore.SLOT_WEAPON, m4NoMag);
+        c.setItem(GunsmithBenchCore.SLOT_PART, drum60NoMag);
+        assertTrue(bench.mountAttachment(c).success());
+        assertTrue(c.getItem(GunsmithBenchCore.SLOT_OUTPUT).isEmpty(),
+                "Mounting drum with ATTACHMENTS.MAGAZINE == null must NEVER conjure a free magazine");
+
+        // 6b. Mounting a loaded 60-round drum onto M4A1 with real mounted 30-rd mag displaces it & preserves all rounds
         c.clearContent();
         ItemStack m4Drum = env.stack("mig:weapon_m4a1", 1);
-        MagazineStateData orig30 = MagazineOps.createFilled(MigCanonicalCatalog.CALIBER_556X45, 30, MigCanonicalCatalog.AMMO_556_M855, 12);
+        adapter.writeAttachments(m4Drum, AttachmentsData.EMPTY.withSlot(AttachmentSlot.MAGAZINE, MigCanonicalCatalog.PART_MAG_M4A1_30));
         adapter.writeMagazineState(m4Drum, orig30);
         ItemStack drum60 = env.stack("mig:mag_556_60_drum", 1);
         MagazineStateData loaded45 = MagazineOps.createFilled(MigCanonicalCatalog.CALIBER_556X45, 60, MigCanonicalCatalog.AMMO_556_M855A1, 45);
@@ -727,7 +752,7 @@ final class NitrationAndIndustryTest {
         assertEquals(loaded45, adapter.readMagazineState(m4Drum), "Weapon must adopt drum's capacity & 45 rounds");
         ItemStack returned30 = c.getItem(GunsmithBenchCore.SLOT_OUTPUT);
         assertEquals(MigCanonicalCatalog.PART_MAG_M4A1_30, env.itemToId.get(returned30.getItem()));
-        assertEquals(orig30, adapter.readMagazineState(returned30), "Displaced default mag must keep its 12 rounds");
+        assertEquals(orig30, adapter.readMagazineState(returned30), "Displaced mounted mag must keep its 12 rounds");
 
         c.setItem(GunsmithBenchCore.SLOT_OUTPUT, ItemStack.EMPTY);
         assertTrue(bench.unmountAttachment(c, AttachmentSlot.MAGAZINE).success(), "Unmounting drum must succeed");
@@ -1450,8 +1475,64 @@ final class NitrationAndIndustryTest {
                         return ResourceLocation.CODEC.parse(NbtOps.INSTANCE, tag.get(key)).result().orElse(null);
                     }
                 }
-                return null;
+        return null;
             }
         };
+    }
+
+    @Test
+    void opticUnmountResetsZeroFaultsClearedBySwapAndRepairAndNewMultiblockRecipesWork() {
+        ComponentStorageAdapter adapter = ComponentStorageAdapter.forTesting(env.itemResolver);
+        GunsmithBenchCore bench = new GunsmithBenchCore(adapter);
+        SimpleContainer c = new SimpleContainer(GunsmithBenchCore.CONTAINER_SIZE);
+
+        // 1. Unmounting optic resets OpticStateData.DEFAULT
+        ItemStack m4 = env.stack("mig:weapon_m4a1", 1);
+        adapter.writeAttachments(m4, AttachmentsData.EMPTY.withSlot(AttachmentSlot.OPTIC, MigCanonicalCatalog.OPTIC_LPVO_1_8X24));
+        adapter.writeOpticState(m4, new OpticStateData(3, 600, 9, false));
+        c.setItem(GunsmithBenchCore.SLOT_WEAPON, m4);
+        assertTrue(bench.unmountAttachment(c, AttachmentSlot.OPTIC).success());
+        assertEquals(OpticStateData.DEFAULT, adapter.readOpticState(m4));
+
+        // 2. Swapping BARREL or BOLT_CARRIER clears FAULTED state and HiddenFaultData
+        c.clearContent();
+        adapter.writeWeaponState(m4, new WeaponStateData(WeaponFsmState.FAULTED, FireMode.SEMI, MigCanonicalCatalog.AMMO_556_M855,
+                3_500, 3_000, 2_000, false, 0, 0, FaultType.NONE));
+        adapter.writeHiddenFault(m4, new HiddenFaultData(FaultType.STOVEPIPE, 0, 123L));
+        c.setItem(GunsmithBenchCore.SLOT_WEAPON, m4);
+        c.setItem(GunsmithBenchCore.SLOT_PART, env.stack("mig:bolt_carrier_match", 1));
+        assertTrue(bench.swapServicePart(c).success());
+        assertFalse(adapter.readHiddenFault(m4).isFaulted());
+        assertEquals(WeaponFsmState.READY, adapter.readWeaponState(m4).fsmState());
+
+        // 3. repairAndClean clears FAULTED state and HiddenFaultData
+        c.clearContent();
+        adapter.writeWeaponState(m4, new WeaponStateData(WeaponFsmState.FAULTED, FireMode.SEMI, MigCanonicalCatalog.AMMO_556_M855,
+                3_100, 0, 500, false, 0, 0, FaultType.NONE));
+        adapter.writeHiddenFault(m4, new HiddenFaultData(FaultType.FAILURE_TO_FEED, 0, 200L));
+        c.setItem(GunsmithBenchCore.SLOT_WEAPON, m4);
+        c.setItem(GunsmithBenchCore.SLOT_PART, env.stack("mi:cutting_fluid", 1));
+        assertTrue(bench.repairAndClean(c).success());
+        assertFalse(adapter.readHiddenFault(m4).isFaulted());
+        assertEquals(WeaponFsmState.READY, adapter.readWeaponState(m4).fsmState());
+
+        // 4. Reject mismatched magazine capacity
+        c.clearContent();
+        ItemStack forgedMag = env.stack("mig:mag_m4a1_30", 1);
+        adapter.writeMagazineState(forgedMag, MagazineOps.createEmpty(MigCanonicalCatalog.CALIBER_556X45, 60));
+        c.setItem(GunsmithBenchCore.SLOT_WEAPON, m4);
+        c.setItem(GunsmithBenchCore.SLOT_PART, forgedMag);
+        assertEquals("incompatible_mag_capacity", bench.mountAttachment(c).code());
+
+        // 5. Verify RiflingMachineLogic contains barrel_magnum_match before barrel_heavy_match & AmmoAssemblyLineLogic has all 29 recipes
+        int idxMagnum = -1, idxHeavy = -1;
+        for (int i = 0; i < RiflingMachineLogic.RECIPES.size(); i++) {
+            String p = RiflingMachineLogic.RECIPES.get(i).outputItemId().getPath();
+            if (p.equals("barrel_magnum_match")) idxMagnum = i;
+            if (p.equals("barrel_heavy_match")) idxHeavy = i;
+        }
+        assertTrue(idxMagnum >= 0 && idxHeavy >= 0 && idxMagnum < idxHeavy,
+                "barrel_magnum_match must precede barrel_heavy_match");
+        assertEquals(29, AmmoAssemblyLineLogic.RECIPES.size());
     }
 }

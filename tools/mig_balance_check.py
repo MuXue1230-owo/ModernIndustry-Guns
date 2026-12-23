@@ -24,8 +24,8 @@ BARREL_SCALE_BP = [8675, 9006, 9295, 9553, 9786, 10000, 10197, 10381, 10553, 107
 MACH_MILLI = [0, 500, 700, 800, 850, 900, 950, 1000, 1050, 1100, 1200, 1350, 1500, 1750, 2000, 2500, 3000, 3500, 4000]
 CD_BP = [2629, 2030, 2155, 2422, 2700, 3127, 3834, 4805, 5562, 5944, 6256, 6197, 5988, 5608, 5280, 4765, 4393, 4112, 3894]
 
-VEL_RATIO_BP = [0, 1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000]
-POW142_BP = [0, 380, 1017, 1809, 2722, 3737, 4841, 6026, 7284, 8610, 10000]
+VEL_RATIO_BP = [0, 1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000, 11000, 12000, 13000]
+POW142_BP = [0, 380, 1017, 1809, 2722, 3737, 4841, 6026, 7284, 8610, 10000, 11450, 12955, 14513]
 
 C_SOUND_MM_S = 340_300
 G_MM_S2 = 9_807
@@ -107,7 +107,7 @@ def simulate_g1_rk2(v0_mm_s: int, bc_milli: int, rha_ref_um: int, v_ref_mm_s: in
             ivy = pvy + trunc_div((nvy - pvy) * frac_bp, 10_000)
             iy_um = py_um + trunc_div((ny_um - py_um) * frac_bp, 10_000)
             iv = isqrt(ivx * ivx + ivy * ivy)
-            v_ratio_bp = max(0, min(10_000, (iv * 10_000) // v_ref_mm_s))
+            v_ratio_bp = max(0, min(13_000, (iv * 10_000) // v_ref_mm_s))
             p_bp = interp_lut(VEL_RATIO_BP, POW142_BP, v_ratio_bp)
             rha_um = (rha_ref_um * p_bp) // 10_000
             results[targets[idx]] = (iv, iy_um, rha_um)
@@ -197,6 +197,25 @@ def verify_monotonicity(mig_data_dir: Path, ammos: dict[str, dict[str, Any]]) ->
         if ammos[ap]["rha_ref_um"] <= ammos[ball]["rha_ref_um"]:
             errors.append(f"AP RHA monotonicity violated: {ap} <= {ball}")
 
+    # Cross-caliber RHA realism sanity checks
+    if not (ammos["ammo_9x19_ap"]["rha_ref_um"] < ammos["ammo_556_m855"]["rha_ref_um"]):
+        errors.append("Cross-caliber RHA sanity violated: 9x19 AP >= 5.56 M855")
+    if not (ammos["ammo_545x39_bp"]["rha_ref_um"] < ammos["ammo_762x51_m80"]["rha_ref_um"]):
+        errors.append("Cross-caliber RHA sanity violated: 5.45 BP >= 7.62x51 M80")
+    if not (ammos["ammo_762x54r_7n13"]["rha_ref_um"] < ammos["ammo_762x51_m993"]["rha_ref_um"]):
+        errors.append("Cross-caliber RHA sanity violated: 7.62x54R 7N13 (steel core) >= 7.62x51 M993 (WC)")
+    if not (ammos["ammo_12ga_ap20"]["rha_ref_um"] < ammos["ammo_762x39_ps"]["rha_ref_um"]):
+        errors.append("Cross-caliber RHA sanity violated: 12ga AP-20 >= 7.62x39 PS")
+    if not (ammos["ammo_57x28_ss190"]["rha_ref_um"] < ammos["ammo_556_m855"]["rha_ref_um"]):
+        errors.append("Cross-caliber RHA sanity violated: 5.7 SS190 >= 5.56 M855")
+
+    # Verify longer barrels above ref_barrel_mm gain RHA scaling (> 10_000 bp)
+    m80_ref = ammos["ammo_762x51_m80"]
+    v_long = muzzle_velocity_mm_s(m80_ref, int(m80_ref["ref_barrel_mm"] * 1.25))
+    ratio_long = max(0, min(13_000, (v_long * 10_000) // m80_ref["ref_velocity_mm_s"]))
+    if interp_lut(VEL_RATIO_BP, POW142_BP, ratio_long) <= 10_000:
+        errors.append("Longer-barrel velocity must scale RHA above 10_000 bp")
+
     # New calibers: .338 LM sits cleanly between 7.62x51 M80 and 12.7x99 M33 in both KE and RHA
     if not (ke_j(ammos["ammo_762x51_m80"]) < ke_j(ammos["ammo_338lm_fmj"]) < ke_j(ammos["ammo_127_m33"])):
         errors.append(".338 LM KE progression violated")
@@ -236,12 +255,12 @@ def verify_monotonicity(mig_data_dir: Path, ammos: dict[str, dict[str, Any]]) ->
         handling_tuples.add((
             h["mass_mg"], h["recoil_pitch_001_mrad"], h["recoil_yaw_001_mrad"],
             h["recovery_omega_x10"], h["ads_time_ticks"], h["ergonomic_sway_bp"],
-            h["temperament_tag"],
+            h["tac_reload_ticks"], h["dry_reload_ticks"], wd["rpm"],
         ))
     if len(temperaments) < 50:
         errors.append(f"Expected >= 50 distinct weapon temperament tags, got {len(temperaments)}")
     if len(handling_tuples) != len(weapon_files):
-        errors.append(f"Duplicate handling profiles detected: {len(handling_tuples)} unique / {len(weapon_files)}")
+        errors.append(f"Duplicate REAL handling/recoil profiles (excl temperament_tag): {len(handling_tuples)} unique / {len(weapon_files)}")
 
     return errors
 

@@ -74,6 +74,16 @@ public final class WeaponFsmEngine {
             int boltOffsetBp
     ) {}
 
+    public static int activeRpmFor(WeaponSpec weapon, WeaponStateData state) {
+        if (state.fireMode() == FireMode.BURST) {
+            return weapon.handling().effectiveBurstRpm(weapon.rpm());
+        }
+        if (state.fireMode() == FireMode.PUMP) {
+            return Math.min(weapon.rpm(), 90);
+        }
+        return weapon.rpm();
+    }
+
     public static int cycleTicksForRpm(int rpm) {
         if (rpm <= 0) {
             return 1;
@@ -84,10 +94,17 @@ public final class WeaponFsmEngine {
     }
 
     public static boolean hasLastRoundBoltHoldOpen(WeaponSpec weapon) {
+        String id = weapon.id().getPath();
+        if (id.equals("weapon_m14_wood") || id.equals("weapon_m14_ebr")) {
+            return true;
+        }
         String action = weapon.feedAction();
-        return !action.contains("cylinder")
+        return !weapon.openBolt()
+                && !action.contains("cylinder")
+                && !action.contains("break_action")
                 && !action.contains("tube_pump")
                 && !action.contains("internal_box_bolt")
+                && !action.contains("box_mag_bolt")
                 && !action.contains("long_stroke");
     }
 
@@ -163,7 +180,8 @@ public final class WeaponFsmEngine {
                 state.stateTimerTicks(),
                 thermal.nextCookOffTicks(),
                 FaultType.NONE,
-                state.burstRemaining()
+                state.burstRemaining(),
+                state.cycleDebtMticks()
         );
 
         boolean shotFired = false;
@@ -189,6 +207,7 @@ public final class WeaponFsmEngine {
                     1,
                     0,
                     FaultType.NONE,
+                    0,
                     0
             );
             shotFired = true;
@@ -206,42 +225,65 @@ public final class WeaponFsmEngine {
             } else {
                 switch (curState.fsmState()) {
                     case FIRING -> {
-                        int activeRpm = curState.fireMode() == FireMode.BURST
-                                ? weapon.handling().effectiveBurstRpm(weapon.rpm())
-                                : weapon.rpm();
-                        boolean fastBurst = curState.fireMode() == FireMode.BURST
-                                && curState.burstRemaining() > 0
-                                && activeRpm >= 1_050;
-                        boolean fastAuto = curState.fireMode() == FireMode.AUTO && activeRpm >= 1_100;
-                        if ((fastBurst || fastAuto) && !weapon.openBolt() && !curMag.isEmpty()) {
-                            // High-rate mechanical burst (e.g. AN-94 1800 / V45 1200 / M93R 1100 RPM) or 1200 RPM auto chambers on tick+1
-                            MagazineOps.PopResult pop = MagazineOps.popTopRound(curMag);
-                            curMag = pop.updated();
-                            curState = new WeaponStateData(
-                                    WeaponFsmState.READY, curState.fireMode(), pop.poppedAmmoId(),
-                                    curState.barrelTemp01K(), curState.barrelWearBp(), curState.foulingBp(),
-                                    false, 0, 0, FaultType.NONE, fastBurst ? curState.burstRemaining() : 0
-                            );
-                        } else if (fastAuto && weapon.openBolt() && !curMag.isEmpty()) {
-                            curState = new WeaponStateData(
-                                    WeaponFsmState.READY, curState.fireMode(), null,
-                                    curState.barrelTemp01K(), curState.barrelWearBp(), curState.foulingBp(),
-                                    false, 0, 0, FaultType.NONE, 0
-                            );
+                        int activeRpm = activeRpmFor(weapon, curState);
+                        int periodMticks = Math.max(1, 1_200_000 / Math.max(1, activeRpm));
+                        int effMticks = Math.max(1, periodMticks + curState.cycleDebtMticks());
+                        int waitTicks = Math.max(1, (effMticks + 500) / 1_000);
+                        int nextDebt = effMticks - waitTicks * 1_000;
+                        if (waitTicks <= 1) {
+                            if (weapon.openBolt()) {
+                                WeaponFsmState nextState = (!curMag.isEmpty() && curState.fireMode() != FireMode.SAFE)
+                                        ? WeaponFsmState.READY
+                                        : (curMag.isEmpty() ? WeaponFsmState.BOLT_LOCKED_EMPTY : WeaponFsmState.IDLE);
+                                int nextBurst = nextState == WeaponFsmState.READY ? curState.burstRemaining() : 0;
+                                curState = new WeaponStateData(
+                                        nextState, curState.fireMode(), null,
+                                        curState.barrelTemp01K(), curState.barrelWearBp(), curState.foulingBp(),
+                                        nextState == WeaponFsmState.BOLT_LOCKED_EMPTY, 0, 0, FaultType.NONE,
+                                        nextBurst, nextState == WeaponFsmState.READY ? nextDebt : 0
+                                );
+                            } else if (!curMag.isEmpty()) {
+                                MagazineOps.PopResult pop = MagazineOps.popTopRound(curMag);
+                                curMag = pop.updated();
+                                WeaponFsmState nextState = curState.fireMode() == FireMode.SAFE
+                                        ? WeaponFsmState.IDLE
+                                        : WeaponFsmState.READY;
+                                int nextBurst = nextState == WeaponFsmState.READY ? curState.burstRemaining() : 0;
+                                curState = new WeaponStateData(
+                                        nextState, curState.fireMode(), pop.poppedAmmoId(),
+                                        curState.barrelTemp01K(), curState.barrelWearBp(), curState.foulingBp(),
+                                        false, 0, 0, FaultType.NONE,
+                                        nextBurst, nextState == WeaponFsmState.READY ? nextDebt : 0
+                                );
+                            } else {
+                                boolean lockOpen = hasLastRoundBoltHoldOpen(weapon);
+                                WeaponFsmState nextState = lockOpen ? WeaponFsmState.BOLT_LOCKED_EMPTY : WeaponFsmState.IDLE;
+                                curState = new WeaponStateData(
+                                        nextState, curState.fireMode(), null,
+                                        curState.barrelTemp01K(), curState.barrelWearBp(), curState.foulingBp(),
+                                        lockOpen, 0, 0, FaultType.NONE, 0, 0
+                                );
+                            }
                         } else {
-                            curState = withTimer(curState, WeaponFsmState.CYCLING, cycleTicksForRpm(activeRpm));
+                            curState = new WeaponStateData(
+                                    WeaponFsmState.CYCLING, curState.fireMode(), curState.chamberedAmmoId(),
+                                    curState.barrelTemp01K(), curState.barrelWearBp(), curState.foulingBp(),
+                                    curState.boltLocked(), waitTicks - 1, curState.cookOffTicks(), FaultType.NONE,
+                                    curState.burstRemaining(), nextDebt
+                            );
                         }
                     }
                     case CYCLING -> {
                         if (weapon.openBolt()) {
                             WeaponFsmState nextState = (!curMag.isEmpty() && curState.fireMode() != FireMode.SAFE)
                                     ? WeaponFsmState.READY
-                                    : WeaponFsmState.BOLT_LOCKED_EMPTY;
+                                    : (curMag.isEmpty() ? WeaponFsmState.BOLT_LOCKED_EMPTY : WeaponFsmState.IDLE);
                             int nextBurst = nextState == WeaponFsmState.READY ? curState.burstRemaining() : 0;
                             curState = new WeaponStateData(
                                     nextState, curState.fireMode(), null,
                                     curState.barrelTemp01K(), curState.barrelWearBp(), curState.foulingBp(),
-                                    nextState == WeaponFsmState.BOLT_LOCKED_EMPTY, 0, 0, FaultType.NONE, nextBurst
+                                    nextState == WeaponFsmState.BOLT_LOCKED_EMPTY, 0, 0, FaultType.NONE,
+                                    nextBurst, nextState == WeaponFsmState.READY ? curState.cycleDebtMticks() : 0
                             );
                         } else if (!curMag.isEmpty()) {
                             MagazineOps.PopResult pop = MagazineOps.popTopRound(curMag);
@@ -253,7 +295,8 @@ public final class WeaponFsmEngine {
                             curState = new WeaponStateData(
                                     nextState, curState.fireMode(), pop.poppedAmmoId(),
                                     curState.barrelTemp01K(), curState.barrelWearBp(), curState.foulingBp(),
-                                    false, 0, 0, FaultType.NONE, nextBurst
+                                    false, 0, 0, FaultType.NONE,
+                                    nextBurst, nextState == WeaponFsmState.READY ? curState.cycleDebtMticks() : 0
                             );
                         } else {
                             boolean lockOpen = hasLastRoundBoltHoldOpen(weapon);
@@ -261,7 +304,7 @@ public final class WeaponFsmEngine {
                             curState = new WeaponStateData(
                                     nextState, curState.fireMode(), null,
                                     curState.barrelTemp01K(), curState.barrelWearBp(), curState.foulingBp(),
-                                    lockOpen, 0, 0, FaultType.NONE, 0
+                                    lockOpen, 0, 0, FaultType.NONE, 0, 0
                             );
                         }
                     }
@@ -372,8 +415,13 @@ public final class WeaponFsmEngine {
         }
 
         if (state.fireMode() == FireMode.SAFE || state.fsmState() != WeaponFsmState.READY) {
+            boolean busy = state.fsmState() == WeaponFsmState.FIRING
+                    || state.fsmState() == WeaponFsmState.CYCLING
+                    || state.fsmState() == WeaponFsmState.CHAMBERING
+                    || state.fsmState() == WeaponFsmState.RELOADING_TAC
+                    || state.fsmState() == WeaponFsmState.RELOADING_DRY;
             return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
-                    false, false, false, null, null, false, false, true, false, null);
+                    false, false, false, null, null, false, false, !busy, false, null);
         }
 
         int nextBurstRemaining = 0;
@@ -425,10 +473,12 @@ public final class WeaponFsmEngine {
 
             int heatedTemp = ammo != null ? BarrelThermalModel.applyShotHeat(state.barrelTemp01K(), weapon, ammo) : state.barrelTemp01K();
             WearUpdate wu = applyShotWear(state.barrelWearBp(), serviceParts, ammo, spEffects);
+            int remainingBurst = nextMag.isEmpty() ? 0 : nextBurstRemaining;
+            int keepDebt = state.fireMode() == FireMode.AUTO ? state.cycleDebtMticks() : 0;
             WeaponStateData firingState = new WeaponStateData(
                     WeaponFsmState.FIRING, state.fireMode(), null,
                     heatedTemp, wu.barrelWearBp(), incrementFoulingBp(state.foulingBp(), ammo),
-                    false, 1, 0, FaultType.NONE, nextMag.isEmpty() ? 0 : nextBurstRemaining
+                    false, 1, 0, FaultType.NONE, remainingBurst, keepDebt
             );
             return buildResult(weapon, firingState, HiddenFaultData.NONE, nextMag, opticState, attachments, wu.serviceParts(),
                     true, true, false, ammoId, null, false, false, false, false, null);
@@ -481,10 +531,27 @@ public final class WeaponFsmEngine {
                     true, true, false, ammoId, null, false, false, false, false, null);
         }
 
+        int remainingBurst = mag.isEmpty() ? 0 : nextBurstRemaining;
+        if (state.fireMode() == FireMode.BURST
+                && remainingBurst > 0
+                && weapon.handling().effectiveBurstRpm(weapon.rpm()) > 1_200
+                && !mag.isEmpty()) {
+            // Hyper-burst (>1200 RPM, e.g. AN-94 1800 RPM): chamber follow-up immediately for same-tick discharge.
+            MagazineOps.PopResult pop = MagazineOps.popTopRound(mag);
+            WeaponStateData hyperReady = new WeaponStateData(
+                    WeaponFsmState.READY, state.fireMode(), pop.poppedAmmoId(),
+                    heatedTemp, wu.barrelWearBp(), nextFouling,
+                    false, 0, 0, FaultType.NONE, remainingBurst, 0
+            );
+            return buildResult(weapon, hyperReady, HiddenFaultData.NONE, pop.updated(), opticState, attachments, wu.serviceParts(),
+                    true, true, false, ammoId, null, false, false, false, false, null);
+        }
+
+        int keepDebt = state.fireMode() == FireMode.AUTO ? state.cycleDebtMticks() : 0;
         WeaponStateData firingState = new WeaponStateData(
                 WeaponFsmState.FIRING, state.fireMode(), null,
                 heatedTemp, wu.barrelWearBp(), nextFouling,
-                false, 1, 0, FaultType.NONE, mag.isEmpty() ? 0 : nextBurstRemaining
+                false, 1, 0, FaultType.NONE, remainingBurst, keepDebt
         );
         return buildResult(weapon, firingState, HiddenFaultData.NONE, mag, opticState, attachments, wu.serviceParts(),
                 true, true, false, ammoId, null, false, false, false, false, null);
@@ -502,11 +569,25 @@ public final class WeaponFsmEngine {
             AttachmentsData attachments,
             C2SFireModePacket pkt
     ) {
+        return handleFireMode(weapon, state, fault, mag, opticState, attachments, ServicePartsData.EMPTY, pkt);
+    }
+
+    public static FsmStepResult handleFireMode(
+            WeaponSpec weapon,
+            WeaponStateData state,
+            HiddenFaultData fault,
+            MagazineStateData mag,
+            OpticStateData opticState,
+            AttachmentsData attachments,
+            ServicePartsData serviceParts,
+            C2SFireModePacket pkt
+    ) {
         Objects.requireNonNull(weapon, "weapon");
         Objects.requireNonNull(state, "state");
         Objects.requireNonNull(fault, "fault");
         Objects.requireNonNull(mag, "mag");
         Objects.requireNonNull(pkt, "pkt");
+        serviceParts = serviceParts != null ? serviceParts : ServicePartsData.EMPTY;
 
         List<FireMode> cycle = new ArrayList<>(weapon.fireModes().size() + 1);
         cycle.addAll(weapon.fireModes());
@@ -529,9 +610,9 @@ public final class WeaponFsmEngine {
         WeaponStateData nextState = new WeaponStateData(
                 nextFsm, nextMode, state.chamberedAmmoId(),
                 state.barrelTemp01K(), state.barrelWearBp(), state.foulingBp(),
-                state.boltLocked(), state.stateTimerTicks(), state.cookOffTicks(), FaultType.NONE
+                state.boltLocked(), state.stateTimerTicks(), state.cookOffTicks(), FaultType.NONE, 0, 0
         );
-        return buildResult(weapon, nextState, fault, mag, opticState, attachments,
+        return buildResult(weapon, nextState, fault, mag, opticState, attachments, serviceParts,
                 true, false, false, null, null, false, false, true, false, null);
     }
 
@@ -549,14 +630,32 @@ public final class WeaponFsmEngine {
             C2SReloadPacket pkt,
             long gameTick
     ) {
+        return handleReload(weapon, state, fault, mag, replacementMag, opticState, attachments, ServicePartsData.EMPTY, pkt, gameTick);
+    }
+
+    public static FsmStepResult handleReload(
+            WeaponSpec weapon,
+            WeaponStateData state,
+            HiddenFaultData fault,
+            MagazineStateData mag,
+            @Nullable MagazineStateData replacementMag,
+            OpticStateData opticState,
+            AttachmentsData attachments,
+            ServicePartsData serviceParts,
+            C2SReloadPacket pkt,
+            long gameTick
+    ) {
         Objects.requireNonNull(weapon, "weapon");
         Objects.requireNonNull(state, "state");
         Objects.requireNonNull(fault, "fault");
         Objects.requireNonNull(mag, "mag");
         Objects.requireNonNull(pkt, "pkt");
+        serviceParts = serviceParts != null ? serviceParts : ServicePartsData.EMPTY;
+        boolean usesDetachableMag = weapon.slots().contains(AttachmentSlot.MAGAZINE);
+        boolean hasMountedMag = !usesDetachableMag || attachments.get(AttachmentSlot.MAGAZINE) != null;
 
         if (replacementMag != null && !MagazineOps.isCompatible(replacementMag, weapon)) {
-            return buildResult(weapon, state, fault, mag, opticState, attachments,
+            return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
                     false, false, false, null, null, false, false, true, false, null);
         }
 
@@ -568,21 +667,21 @@ public final class WeaponFsmEngine {
                         WeaponStateData stage1 = new WeaponStateData(
                                 WeaponFsmState.CLEARING_STAGE_1, state.fireMode(), state.chamberedAmmoId(),
                                 state.barrelTemp01K(), state.barrelWearBp(), state.foulingBp(),
-                                true, 0, 0, FaultType.NONE
+                                true, 0, 0, FaultType.NONE, 0, 0
                         );
                         HiddenFaultData nextFault = new HiddenFaultData(
                                 FaultType.DOUBLE_FEED,
                                 fault.clearanceMask() | CLEAR_BIT_BOLT_LOCK,
                                 fault.originTick()
                         );
-                        return buildResult(weapon, stage1, nextFault, mag, opticState, attachments,
+                        return buildResult(weapon, stage1, nextFault, mag, opticState, attachments, serviceParts,
                                 true, false, false, null, null, false, false, false, true, null);
                     }
                     if (fault.faultType() == FaultType.FAILURE_TO_FEED || fault.faultType() == FaultType.STOVEPIPE) {
                         // Level 2 fault clear via Alt+R
-                        return clearSimpleFault(weapon, state, mag, opticState, attachments);
+                        return clearSimpleFault(weapon, state, mag, opticState, attachments, serviceParts);
                     }
-                    return buildResult(weapon, state, fault, mag, opticState, attachments,
+                    return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
                             false, false, false, null, null, false, false, true, false, null);
                 }
 
@@ -593,39 +692,39 @@ public final class WeaponFsmEngine {
                         WeaponStateData locked = new WeaponStateData(
                                 WeaponFsmState.BOLT_LOCKED_EMPTY, state.fireMode(), null,
                                 state.barrelTemp01K(), state.barrelWearBp(), state.foulingBp(),
-                                true, 0, 0, FaultType.NONE
+                                true, 0, 0, FaultType.NONE, 0, 0
                         );
-                        return buildResult(weapon, locked, fault, mag, opticState, attachments,
+                        return buildResult(weapon, locked, fault, mag, opticState, attachments, serviceParts,
                                 true, false, false, null, state.chamberedAmmoId(), false, false, false, true, null);
                     } else if (!mag.isEmpty()) {
                         WeaponStateData chambering = new WeaponStateData(
                                 WeaponFsmState.CHAMBERING, state.fireMode(), null,
                                 state.barrelTemp01K(), state.barrelWearBp(), state.foulingBp(),
-                                false, weapon.handling().chamberTicks(), 0, FaultType.NONE
+                                false, weapon.handling().chamberTicks(), 0, FaultType.NONE, 0, 0
                         );
-                        return buildResult(weapon, chambering, fault, mag, opticState, attachments,
+                        return buildResult(weapon, chambering, fault, mag, opticState, attachments, serviceParts,
                                 true, false, false, null, null, false, false, false, true, null);
                     } else {
                         WeaponStateData idle = new WeaponStateData(
                                 WeaponFsmState.IDLE, state.fireMode(), null,
                                 state.barrelTemp01K(), state.barrelWearBp(), state.foulingBp(),
-                                false, 0, 0, FaultType.NONE
+                                false, 0, 0, FaultType.NONE, 0, 0
                         );
-                        return buildResult(weapon, idle, fault, mag, opticState, attachments,
+                        return buildResult(weapon, idle, fault, mag, opticState, attachments, serviceParts,
                                 true, false, false, null, null, false, false, false, true, null);
                     }
                 }
-                return buildResult(weapon, state, fault, mag, opticState, attachments,
+                return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
                         false, false, false, null, null, false, false, false, false, null);
             }
             case TAC_RELOAD, SPEED_RELOAD -> {
                 if (state.fsmState() == WeaponFsmState.FAULTED) {
                     if (fault.faultType() == FaultType.MISFIRE) {
                         // Level 1 tap-rack (R) clears MISFIRE
-                        return clearSimpleFault(weapon, state, mag, opticState, attachments);
+                        return clearSimpleFault(weapon, state, mag, opticState, attachments, serviceParts);
                     }
                     // CRITICAL RULE: Single R MUST FAIL on DOUBLE_FEED (and Level 2 without clear op)
-                    return buildResult(weapon, state, fault, mag, opticState, attachments,
+                    return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
                             false, false, false, null, null, false, false, true, false, null);
                 }
 
@@ -635,49 +734,57 @@ public final class WeaponFsmEngine {
                         WeaponStateData clearedChamber = new WeaponStateData(
                                 WeaponFsmState.CLEARING_STAGE_2, state.fireMode(), null,
                                 state.barrelTemp01K(), state.barrelWearBp(), state.foulingBp(),
-                                true, 0, 0, FaultType.NONE
+                                true, 0, 0, FaultType.NONE, 0, 0
                         );
                         HiddenFaultData nextFault = new HiddenFaultData(
                                 fault.faultType(),
                                 fault.clearanceMask() | CLEAR_BIT_RACKED,
                                 fault.originTick()
                         );
-                        return buildResult(weapon, clearedChamber, nextFault, mag, opticState, attachments,
+                        return buildResult(weapon, clearedChamber, nextFault, mag, opticState, attachments, serviceParts,
                                 true, false, false, null, state.chamberedAmmoId(), false, false, false, true, null);
                     }
-                    return buildResult(weapon, state, fault, mag, opticState, attachments,
+                    return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
                             false, false, false, null, null, false, false, true, false, null);
                 }
 
                 if (state.fsmState() == WeaponFsmState.CLEARING_STAGE_1) {
-                    return buildResult(weapon, state, fault, mag, opticState, attachments,
+                    return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
                             false, false, false, null, null, false, false, true, false, null);
                 }
 
                 if (state.fsmState() == WeaponFsmState.READY
                         || state.fsmState() == WeaponFsmState.IDLE
                         || state.fsmState() == WeaponFsmState.BOLT_LOCKED_EMPTY) {
+                    if (usesDetachableMag && replacementMag == null) {
+                        // Never perform a fake reload with no spare magazine.
+                        return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
+                                false, false, false, null, null, false, false, true, false, null);
+                    }
                     MagazineStateData targetMag = replacementMag != null ? replacementMag : mag;
                     boolean tactical = !weapon.openBolt() && state.hasChamberedRound();
                     WeaponFsmState reloadState = tactical ? WeaponFsmState.RELOADING_TAC : WeaponFsmState.RELOADING_DRY;
                     int reloadTicks = tactical
                             ? weapon.handling().tacReloadTicks()
                             : weapon.handling().dryReloadTicks();
-                    boolean detachableMagSwapped = replacementMag != null
-                            && weapon.slots().contains(AttachmentSlot.MAGAZINE);
+                    if (pkt.op() == C2SReloadPacket.ReloadOp.SPEED_RELOAD) {
+                        reloadTicks = Math.max(1, (reloadTicks * 65 + 50) / 100);
+                    }
+                    boolean detachableMagInserted = replacementMag != null && usesDetachableMag;
+                    boolean detachableMagStripped = detachableMagInserted && hasMountedMag;
                     WeaponStateData reloading = new WeaponStateData(
                             reloadState, state.fireMode(), state.chamberedAmmoId(),
                             state.barrelTemp01K(), state.barrelWearBp(), state.foulingBp(),
-                            false, reloadTicks, state.cookOffTicks(), FaultType.NONE
+                            false, reloadTicks, state.cookOffTicks(), FaultType.NONE, 0, 0
                     );
-                    return buildResult(weapon, reloading, fault, targetMag, opticState, attachments,
-                            true, false, false, null, null, detachableMagSwapped, detachableMagSwapped, false, true, null);
+                    return buildResult(weapon, reloading, fault, targetMag, opticState, attachments, serviceParts,
+                            true, false, false, null, null, detachableMagStripped, detachableMagInserted, false, true, null);
                 }
-                return buildResult(weapon, state, fault, mag, opticState, attachments,
+                return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
                         false, false, false, null, null, false, false, false, false, null);
             }
         }
-        return buildResult(weapon, state, fault, mag, opticState, attachments,
+        return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
                 false, false, false, null, null, false, false, false, false, null);
     }
 
@@ -694,66 +801,88 @@ public final class WeaponFsmEngine {
             AttachmentsData attachments,
             C2SMagOpPacket pkt
     ) {
+        return handleMagOp(weapon, state, fault, mag, magToInsert, opticState, attachments, ServicePartsData.EMPTY, pkt);
+    }
+
+    public static FsmStepResult handleMagOp(
+            WeaponSpec weapon,
+            WeaponStateData state,
+            HiddenFaultData fault,
+            MagazineStateData mag,
+            @Nullable MagazineStateData magToInsert,
+            OpticStateData opticState,
+            AttachmentsData attachments,
+            ServicePartsData serviceParts,
+            C2SMagOpPacket pkt
+    ) {
         Objects.requireNonNull(weapon, "weapon");
         Objects.requireNonNull(state, "state");
         Objects.requireNonNull(fault, "fault");
         Objects.requireNonNull(mag, "mag");
         Objects.requireNonNull(pkt, "pkt");
+        serviceParts = serviceParts != null ? serviceParts : ServicePartsData.EMPTY;
+        boolean usesDetachableMag = weapon.slots().contains(AttachmentSlot.MAGAZINE);
+        boolean hasMountedMag = !usesDetachableMag || attachments.get(AttachmentSlot.MAGAZINE) != null;
 
         switch (pkt.op()) {
             case MAG_CHECK -> {
                 MagazineOps.MagCheckResult check = MagazineOps.checkMagazine(mag);
-                return buildResult(weapon, state, fault, mag, opticState, attachments,
+                return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
                         true, false, false, null, null, false, false, false, false, check);
             }
             case STRIP_OR_INSERT -> {
-                if (!weapon.slots().contains(AttachmentSlot.MAGAZINE)) {
-                    return buildResult(weapon, state, fault, mag, opticState, attachments,
+                if (!usesDetachableMag) {
+                    return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
                             false, false, false, null, null, false, false, false, false, null);
                 }
                 if (state.fsmState() == WeaponFsmState.FAULTED) {
                     // CRITICAL RULE: Plain G MUST FAIL when FAULTED (especially DOUBLE_FEED)
-                    return buildResult(weapon, state, fault, mag, opticState, attachments,
+                    return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
                             false, false, false, null, null, false, false, true, false, null);
                 }
 
                 if (state.fsmState() == WeaponFsmState.CLEARING_STAGE_1) {
+                    if (!hasMountedMag) {
+                        return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
+                                false, false, false, null, null, false, false, true, false, null);
+                    }
                     // Step 2 of DOUBLE_FEED clearance: G strips magazine -> CLEARING_STAGE_2
                     MagazineStateData emptyMag = MagazineOps.createEmptyForWeapon(weapon);
+                    AttachmentsData strippedAtt = attachments.withSlot(AttachmentSlot.MAGAZINE, null);
                     WeaponStateData stage2 = new WeaponStateData(
                             WeaponFsmState.CLEARING_STAGE_2, state.fireMode(), state.chamberedAmmoId(),
                             state.barrelTemp01K(), state.barrelWearBp(), state.foulingBp(),
-                            true, 0, 0, FaultType.NONE
+                            true, 0, 0, FaultType.NONE, 0, 0
                     );
                     HiddenFaultData nextFault = new HiddenFaultData(
                             fault.faultType(),
                             fault.clearanceMask() | CLEAR_BIT_MAG_STRIPPED,
                             fault.originTick()
                     );
-                    return buildResult(weapon, stage2, nextFault, emptyMag, opticState, attachments,
+                    return buildResult(weapon, stage2, nextFault, emptyMag, opticState, strippedAtt, serviceParts,
                             true, false, false, null, null, true, false, false, true, null);
                 }
 
                 if (state.fsmState() == WeaponFsmState.CLEARING_STAGE_2) {
-                    // Step 4 of DOUBLE_FEED clearance: G inserts mag ONLY after RACK_OR_CLEAR
-                    if ((fault.clearanceMask() & CLEAR_BIT_RACKED) == 0) {
-                        return buildResult(weapon, state, fault, mag, opticState, attachments,
+                    // Step 4 of DOUBLE_FEED clearance: G inserts a real mag ONLY after RACK_OR_CLEAR
+                    if ((fault.clearanceMask() & CLEAR_BIT_RACKED) == 0 || magToInsert == null || hasMountedMag) {
+                        return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
                                 false, false, false, null, null, false, false, true, false, null);
                     }
-                    MagazineStateData inserted = magToInsert != null ? magToInsert : mag;
-                    if (!MagazineOps.isCompatible(inserted, weapon)) {
-                        return buildResult(weapon, state, fault, mag, opticState, attachments,
+                    if (!MagazineOps.isCompatible(magToInsert, weapon)) {
+                        return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
                                 false, false, false, null, null, false, false, true, false, null);
                     }
-                    return finishDoubleFeedClearance(weapon, state, inserted, opticState, attachments);
+                    return finishDoubleFeedClearance(weapon, state, magToInsert, opticState, attachments, serviceParts);
                 }
 
                 if (state.fsmState() == WeaponFsmState.IDLE
                         || state.fsmState() == WeaponFsmState.READY
                         || state.fsmState() == WeaponFsmState.BOLT_LOCKED_EMPTY) {
                     if (magToInsert != null) {
-                        if (!MagazineOps.isCompatible(magToInsert, weapon)) {
-                            return buildResult(weapon, state, fault, mag, opticState, attachments,
+                        if (hasMountedMag || !MagazineOps.isCompatible(magToInsert, weapon)) {
+                            // Never overwrite/destroy an already-mounted drum, belt box, or empty magazine.
+                            return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
                                     false, false, false, null, null, false, false, true, false, null);
                         }
                         WeaponFsmState nextFsm = state.fsmState();
@@ -763,71 +892,83 @@ public final class WeaponFsmEngine {
                         WeaponStateData updated = new WeaponStateData(
                                 nextFsm, state.fireMode(), state.chamberedAmmoId(),
                                 state.barrelTemp01K(), state.barrelWearBp(), state.foulingBp(),
-                                state.boltLocked(), 0, state.cookOffTicks(), FaultType.NONE
+                                state.boltLocked(), 0, state.cookOffTicks(), FaultType.NONE, 0, 0
                         );
-                        return buildResult(weapon, updated, fault, magToInsert, opticState, attachments,
+                        return buildResult(weapon, updated, fault, magToInsert, opticState, attachments, serviceParts,
                                 true, false, false, null, null, false, true, false, true, null);
                     } else {
+                        if (!hasMountedMag) {
+                            // Never conjure a phantom magazine when none is mounted.
+                            return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
+                                    false, false, false, null, null, false, false, true, false, null);
+                        }
                         MagazineStateData emptyMag = MagazineOps.createEmptyForWeapon(weapon);
+                        AttachmentsData strippedAtt = attachments.withSlot(AttachmentSlot.MAGAZINE, null);
                         WeaponFsmState nextFsm = (weapon.openBolt() && state.fsmState() == WeaponFsmState.READY)
                                 ? WeaponFsmState.IDLE
                                 : state.fsmState();
                         WeaponStateData updated = new WeaponStateData(
                                 nextFsm, state.fireMode(), state.chamberedAmmoId(),
                                 state.barrelTemp01K(), state.barrelWearBp(), state.foulingBp(),
-                                state.boltLocked(), 0, state.cookOffTicks(), FaultType.NONE
+                                state.boltLocked(), 0, state.cookOffTicks(), FaultType.NONE, 0, 0
                         );
-                        return buildResult(weapon, updated, fault, emptyMag, opticState, attachments,
+                        return buildResult(weapon, updated, fault, emptyMag, opticState, strippedAtt, serviceParts,
                                 true, false, false, null, null, true, false, false, true, null);
                     }
                 }
-                return buildResult(weapon, state, fault, mag, opticState, attachments,
+                return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
                         false, false, false, null, null, false, false, false, false, null);
             }
             case EJECT_MAG -> {
-                if (!weapon.slots().contains(AttachmentSlot.MAGAZINE)) {
-                    return buildResult(weapon, state, fault, mag, opticState, attachments,
+                if (!usesDetachableMag) {
+                    return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
                             false, false, false, null, null, false, false, false, false, null);
                 }
                 if (state.fsmState() == WeaponFsmState.FAULTED) {
-                    return buildResult(weapon, state, fault, mag, opticState, attachments,
+                    return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
+                            false, false, false, null, null, false, false, true, false, null);
+                }
+                if (!hasMountedMag) {
+                    return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
                             false, false, false, null, null, false, false, true, false, null);
                 }
                 if (state.fsmState() == WeaponFsmState.CLEARING_STAGE_1) {
                     MagazineStateData emptyMag = MagazineOps.createEmptyForWeapon(weapon);
+                    AttachmentsData strippedAtt = attachments.withSlot(AttachmentSlot.MAGAZINE, null);
                     WeaponStateData stage2 = new WeaponStateData(
                             WeaponFsmState.CLEARING_STAGE_2, state.fireMode(), state.chamberedAmmoId(),
                             state.barrelTemp01K(), state.barrelWearBp(), state.foulingBp(),
-                            true, 0, 0, FaultType.NONE
+                            true, 0, 0, FaultType.NONE, 0, 0
                     );
                     HiddenFaultData nextFault = new HiddenFaultData(
                             fault.faultType(),
                             fault.clearanceMask() | CLEAR_BIT_MAG_STRIPPED,
                             fault.originTick()
                     );
-                    return buildResult(weapon, stage2, nextFault, emptyMag, opticState, attachments,
+                    return buildResult(weapon, stage2, nextFault, emptyMag, opticState, strippedAtt, serviceParts,
                             true, false, false, null, null, true, false, false, true, null);
                 }
                 if (state.fsmState() == WeaponFsmState.IDLE
                         || state.fsmState() == WeaponFsmState.READY
                         || state.fsmState() == WeaponFsmState.BOLT_LOCKED_EMPTY) {
                     MagazineStateData emptyMag = MagazineOps.createEmptyForWeapon(weapon);
+                    AttachmentsData strippedAtt = attachments.withSlot(AttachmentSlot.MAGAZINE, null);
                     WeaponFsmState nextFsm = (weapon.openBolt() && state.fsmState() == WeaponFsmState.READY)
                             ? WeaponFsmState.IDLE
                             : state.fsmState();
                     WeaponStateData updated = new WeaponStateData(
                             nextFsm, state.fireMode(), state.chamberedAmmoId(),
                             state.barrelTemp01K(), state.barrelWearBp(), state.foulingBp(),
-                            state.boltLocked(), 0, state.cookOffTicks(), FaultType.NONE
+                            state.boltLocked(), 0, state.cookOffTicks(), FaultType.NONE, 0, 0
                     );
-                    return buildResult(weapon, updated, fault, emptyMag, opticState, attachments,
+                    return buildResult(weapon, updated, fault, emptyMag, opticState, strippedAtt, serviceParts,
                             true, false, false, null, null, true, false, false, true, null);
                 }
-                return buildResult(weapon, state, fault, mag, opticState, attachments,
+                return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
                         false, false, false, null, null, false, false, false, false, null);
             }
         }
-        return buildResult(weapon, state, fault, mag, opticState, attachments,
+        return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
                 false, false, false, null, null, false, false, false, false, null);
     }
 
@@ -843,11 +984,25 @@ public final class WeaponFsmEngine {
             AttachmentsData attachments,
             C2SClearStepPacket pkt
     ) {
+        return handleClearStep(weapon, state, fault, mag, opticState, attachments, ServicePartsData.EMPTY, pkt);
+    }
+
+    public static FsmStepResult handleClearStep(
+            WeaponSpec weapon,
+            WeaponStateData state,
+            HiddenFaultData fault,
+            MagazineStateData mag,
+            OpticStateData opticState,
+            AttachmentsData attachments,
+            ServicePartsData serviceParts,
+            C2SClearStepPacket pkt
+    ) {
         Objects.requireNonNull(weapon, "weapon");
         Objects.requireNonNull(state, "state");
         Objects.requireNonNull(fault, "fault");
         Objects.requireNonNull(mag, "mag");
         Objects.requireNonNull(pkt, "pkt");
+        serviceParts = serviceParts != null ? serviceParts : ServicePartsData.EMPTY;
 
         switch (pkt.op()) {
             case INSPECT_BEGIN -> {
@@ -856,15 +1011,15 @@ public final class WeaponFsmEngine {
                         || state.fsmState() == WeaponFsmState.BOLT_LOCKED_EMPTY
                         || state.fsmState() == WeaponFsmState.FAULTED) {
                     WeaponStateData inspecting = withTimer(state, WeaponFsmState.INSPECTING, 0);
-                    return buildResult(weapon, inspecting, fault, mag, opticState, attachments,
+                    return buildResult(weapon, inspecting, fault, mag, opticState, attachments, serviceParts,
                             true, false, false, null, null, false, false, false, false, null);
                 }
-                return buildResult(weapon, state, fault, mag, opticState, attachments,
+                return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
                         false, false, false, null, null, false, false, false, false, null);
             }
             case INSPECT_END -> {
                 if (state.fsmState() != WeaponFsmState.INSPECTING) {
-                    return buildResult(weapon, state, fault, mag, opticState, attachments,
+                    return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
                             false, false, false, null, null, false, false, false, false, null);
                 }
                 WeaponFsmState returnState;
@@ -879,18 +1034,18 @@ public final class WeaponFsmEngine {
                     returnState = WeaponFsmState.IDLE;
                 }
                 WeaponStateData restored = withTimer(state, returnState, 0);
-                return buildResult(weapon, restored, fault, mag, opticState, attachments,
+                return buildResult(weapon, restored, fault, mag, opticState, attachments, serviceParts,
                         true, false, false, null, null, false, false, false, false, null);
             }
             case RACK_OR_CLEAR -> {
                 if (state.fsmState() == WeaponFsmState.FAULTED) {
                     if (fault.faultType() == FaultType.DOUBLE_FEED) {
                         // CRITICAL RULE: Single RACK_OR_CLEAR MUST FAIL on DOUBLE_FEED
-                        return buildResult(weapon, state, fault, mag, opticState, attachments,
+                        return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
                                 false, false, false, null, null, false, false, true, false, null);
                     }
                     // Level 1 (MISFIRE) or Level 2 (FAILURE_TO_FEED / STOVEPIPE) clears via RACK_OR_CLEAR
-                    return clearSimpleFault(weapon, state, mag, opticState, attachments);
+                    return clearSimpleFault(weapon, state, mag, opticState, attachments, serviceParts);
                 }
 
                 if (state.fsmState() == WeaponFsmState.CLEARING_STAGE_2) {
@@ -900,17 +1055,17 @@ public final class WeaponFsmEngine {
                         WeaponStateData racked = new WeaponStateData(
                                 WeaponFsmState.CLEARING_STAGE_2, state.fireMode(), null,
                                 state.barrelTemp01K(), state.barrelWearBp(), state.foulingBp(),
-                                true, 0, 0, FaultType.NONE
+                                true, 0, 0, FaultType.NONE, 0, 0
                         );
                         HiddenFaultData nextFault = new HiddenFaultData(
                                 fault.faultType(),
                                 fault.clearanceMask() | CLEAR_BIT_RACKED,
                                 fault.originTick()
                         );
-                        return buildResult(weapon, racked, nextFault, mag, opticState, attachments,
+                        return buildResult(weapon, racked, nextFault, mag, opticState, attachments, serviceParts,
                                 true, false, false, null, state.chamberedAmmoId(), false, false, false, true, null);
                     }
-                    return buildResult(weapon, state, fault, mag, opticState, attachments,
+                    return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
                             false, false, false, null, null, false, false, true, false, null);
                 }
 
@@ -920,17 +1075,17 @@ public final class WeaponFsmEngine {
                         WeaponStateData chambering = new WeaponStateData(
                                 WeaponFsmState.CHAMBERING, state.fireMode(), null,
                                 state.barrelTemp01K(), state.barrelWearBp(), state.foulingBp(),
-                                false, weapon.handling().chamberTicks(), 0, FaultType.NONE
+                                false, weapon.handling().chamberTicks(), 0, FaultType.NONE, 0, 0
                         );
-                        return buildResult(weapon, chambering, fault, mag, opticState, attachments,
+                        return buildResult(weapon, chambering, fault, mag, opticState, attachments, serviceParts,
                                 true, false, false, null, ejected, false, false, false, true, null);
                     }
                     WeaponStateData idle = new WeaponStateData(
                             WeaponFsmState.IDLE, state.fireMode(), null,
                             state.barrelTemp01K(), state.barrelWearBp(), state.foulingBp(),
-                            false, 0, 0, FaultType.NONE
+                            false, 0, 0, FaultType.NONE, 0, 0
                     );
-                    return buildResult(weapon, idle, fault, mag, opticState, attachments,
+                    return buildResult(weapon, idle, fault, mag, opticState, attachments, serviceParts,
                             true, false, false, null, ejected, false, false, false, true, null);
                 }
 
@@ -941,24 +1096,24 @@ public final class WeaponFsmEngine {
                     WeaponStateData next = new WeaponStateData(
                             nextFsm, state.fireMode(), null,
                             state.barrelTemp01K(), state.barrelWearBp(), state.foulingBp(),
-                            false, timer, 0, FaultType.NONE
+                            false, timer, 0, FaultType.NONE, 0, 0
                     );
-                    return buildResult(weapon, next, fault, mag, opticState, attachments,
+                    return buildResult(weapon, next, fault, mag, opticState, attachments, serviceParts,
                             true, false, false, null, ejected, false, false, false, true, null);
                 }
 
-                return buildResult(weapon, state, fault, mag, opticState, attachments,
+                return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
                         false, false, false, null, null, false, false, false, false, null);
             }
             case UNLOAD_CHAMBER -> {
                 if (fault.isFaulted() || state.fsmState() == WeaponFsmState.FAULTED
                         || state.fsmState() == WeaponFsmState.CLEARING_STAGE_1
                         || state.fsmState() == WeaponFsmState.CLEARING_STAGE_2) {
-                    return buildResult(weapon, state, fault, mag, opticState, attachments,
+                    return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
                             false, false, false, null, null, false, false, true, false, null);
                 }
                 if (!state.hasChamberedRound()) {
-                    return buildResult(weapon, state, fault, mag, opticState, attachments,
+                    return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
                             false, false, false, null, null, false, false, false, false, null);
                 }
                 ResourceLocation ejected = state.chamberedAmmoId();
@@ -966,13 +1121,13 @@ public final class WeaponFsmEngine {
                 WeaponStateData unloaded = new WeaponStateData(
                         nextFsm, state.fireMode(), null,
                         state.barrelTemp01K(), state.barrelWearBp(), state.foulingBp(),
-                        state.boltLocked(), 0, 0, FaultType.NONE
+                        state.boltLocked(), 0, 0, FaultType.NONE, 0, 0
                 );
-                return buildResult(weapon, unloaded, fault, mag, opticState, attachments,
+                return buildResult(weapon, unloaded, fault, mag, opticState, attachments, serviceParts,
                         true, false, false, null, ejected, false, false, false, true, null);
             }
         }
-        return buildResult(weapon, state, fault, mag, opticState, attachments,
+        return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
                 false, false, false, null, null, false, false, false, false, null);
     }
 
@@ -988,6 +1143,19 @@ public final class WeaponFsmEngine {
             AttachmentsData attachments,
             C2SOpticAdjustPacket pkt
     ) {
+        return handleOpticAdjust(weapon, state, fault, mag, opticState, attachments, ServicePartsData.EMPTY, pkt);
+    }
+
+    public static FsmStepResult handleOpticAdjust(
+            WeaponSpec weapon,
+            WeaponStateData state,
+            HiddenFaultData fault,
+            MagazineStateData mag,
+            OpticStateData opticState,
+            AttachmentsData attachments,
+            ServicePartsData serviceParts,
+            C2SOpticAdjustPacket pkt
+    ) {
         Objects.requireNonNull(weapon, "weapon");
         Objects.requireNonNull(state, "state");
         Objects.requireNonNull(fault, "fault");
@@ -995,6 +1163,7 @@ public final class WeaponFsmEngine {
         Objects.requireNonNull(opticState, "opticState");
         Objects.requireNonNull(attachments, "attachments");
         Objects.requireNonNull(pkt, "pkt");
+        serviceParts = serviceParts != null ? serviceParts : ServicePartsData.EMPTY;
 
         ResourceLocation opticId = attachments.get(AttachmentSlot.OPTIC);
         OpticSpec optic = opticId != null ? MigCanonicalCatalog.findOptic(opticId).orElse(null) : null;
@@ -1035,7 +1204,7 @@ public final class WeaponFsmEngine {
             }
         }
 
-        return buildResult(weapon, state, fault, mag, nextOptic, nextAttachments,
+        return buildResult(weapon, state, fault, mag, nextOptic, nextAttachments, serviceParts,
                 accepted, false, false, null, null, false, false, false, false, null);
     }
 
@@ -1044,7 +1213,8 @@ public final class WeaponFsmEngine {
             WeaponStateData state,
             MagazineStateData mag,
             OpticStateData opticState,
-            AttachmentsData attachments
+            AttachmentsData attachments,
+            ServicePartsData serviceParts
     ) {
         ResourceLocation ejected = state.chamberedAmmoId();
         MagazineStateData nextMag = mag;
@@ -1069,9 +1239,9 @@ public final class WeaponFsmEngine {
         WeaponStateData cleared = new WeaponStateData(
                 nextFsm, state.fireMode(), nextChamber,
                 state.barrelTemp01K(), state.barrelWearBp(), state.foulingBp(),
-                boltLocked, 0, 0, FaultType.NONE
+                boltLocked, 0, 0, FaultType.NONE, 0, 0
         );
-        return buildResult(weapon, cleared, HiddenFaultData.NONE, nextMag, opticState, attachments,
+        return buildResult(weapon, cleared, HiddenFaultData.NONE, nextMag, opticState, attachments, serviceParts,
                 true, false, false, null, ejected, false, false, false, true, null);
     }
 
@@ -1080,7 +1250,8 @@ public final class WeaponFsmEngine {
             WeaponStateData state,
             MagazineStateData insertedMag,
             OpticStateData opticState,
-            AttachmentsData attachments
+            AttachmentsData attachments,
+            ServicePartsData serviceParts
     ) {
         MagazineStateData nextMag = insertedMag;
         ResourceLocation nextChamber = null;
@@ -1102,9 +1273,9 @@ public final class WeaponFsmEngine {
         WeaponStateData ready = new WeaponStateData(
                 nextFsm, state.fireMode(), nextChamber,
                 state.barrelTemp01K(), state.barrelWearBp(), state.foulingBp(),
-                false, 0, 0, FaultType.NONE
+                false, 0, 0, FaultType.NONE, 0, 0
         );
-        return buildResult(weapon, ready, HiddenFaultData.NONE, nextMag, opticState, attachments,
+        return buildResult(weapon, ready, HiddenFaultData.NONE, nextMag, opticState, attachments, serviceParts,
                 true, false, false, null, null, false, true, false, true, null);
     }
 
@@ -1197,7 +1368,8 @@ public final class WeaponFsmEngine {
         return new WeaponStateData(
                 state.fsmState(), state.fireMode(), state.chamberedAmmoId(),
                 state.barrelTemp01K(), state.barrelWearBp(), state.foulingBp(),
-                state.boltLocked(), state.stateTimerTicks(), state.cookOffTicks(), FaultType.NONE, burstRemaining
+                state.boltLocked(), state.stateTimerTicks(), state.cookOffTicks(),
+                FaultType.NONE, burstRemaining, state.cycleDebtMticks()
         );
     }
 
@@ -1205,31 +1377,9 @@ public final class WeaponFsmEngine {
         return new WeaponStateData(
                 nextFsm, state.fireMode(), state.chamberedAmmoId(),
                 state.barrelTemp01K(), state.barrelWearBp(), state.foulingBp(),
-                state.boltLocked(), timer, state.cookOffTicks(), FaultType.NONE, state.burstRemaining()
+                state.boltLocked(), timer, state.cookOffTicks(),
+                FaultType.NONE, state.burstRemaining(), state.cycleDebtMticks()
         );
-    }
-
-    private static FsmStepResult buildResult(
-            WeaponSpec weapon,
-            WeaponStateData state,
-            HiddenFaultData fault,
-            MagazineStateData mag,
-            OpticStateData opticState,
-            AttachmentsData attachments,
-            boolean actionAccepted,
-            boolean shotFired,
-            boolean cookOffFired,
-            @Nullable ResourceLocation firedAmmoId,
-            @Nullable ResourceLocation ejectedAmmoId,
-            boolean magazineStripped,
-            boolean magazineInserted,
-            boolean soundClick,
-            boolean soundRack,
-            @Nullable MagazineOps.MagCheckResult magCheck
-    ) {
-        return buildResult(weapon, state, fault, mag, opticState, attachments, ServicePartsData.EMPTY,
-                actionAccepted, shotFired, cookOffFired, firedAmmoId, ejectedAmmoId,
-                magazineStripped, magazineInserted, soundClick, soundRack, magCheck);
     }
 
     private static FsmStepResult buildResult(
@@ -1257,7 +1407,7 @@ public final class WeaponFsmEngine {
                         state.fsmState(), state.fireMode(), state.chamberedAmmoId(),
                         state.barrelTemp01K(), state.barrelWearBp(), state.foulingBp(),
                         state.boltLocked(), state.stateTimerTicks(), state.cookOffTicks(),
-                        FaultType.NONE, state.burstRemaining()
+                        FaultType.NONE, state.burstRemaining(), state.cycleDebtMticks()
                 ),
                 fault,
                 mag,

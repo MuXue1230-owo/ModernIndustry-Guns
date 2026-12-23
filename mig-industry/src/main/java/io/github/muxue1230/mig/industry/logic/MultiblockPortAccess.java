@@ -63,6 +63,13 @@ public interface MultiblockPortAccess {
         return host != null ? MigPlatform.ports().receiveFluid(host, fluid, simulate) : 0L;
     }
 
+    default void autoPushPort(StructureContext ctx, BlockPos pos) {
+        Object host = portHost(ctx, pos);
+        if (host != null) {
+            MigPlatform.ports().autoPush(host);
+        }
+    }
+
     default @Nullable ResourceLocation itemId(ItemStack stack) {
         return stack.isEmpty() ? null : MigPlatform.registries().itemId(stack.getItem());
     }
@@ -249,6 +256,12 @@ public interface MultiblockPortAccess {
             remaining -= accepted;
         }
         return fluid.amount() - remaining;
+    }
+
+    static void autoPushOutputs(StructureContext ctx, MultiblockPortAccess access, PortType type) {
+        for (PortInfo port : ctx.ports(type, PortRole.OUTPUT)) {
+            access.autoPushPort(ctx, port.pos());
+        }
     }
 
     static int countItem(List<Container> containers, MultiblockPortAccess access, ResourceLocation itemId) {

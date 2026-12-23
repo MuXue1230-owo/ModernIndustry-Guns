@@ -43,15 +43,15 @@
     "toughness": 35,
     "thermal_w_mk": 1.4,
     "items": [
+      "optic_ffp_5_25x56",
       "optic_lpvo_1_8x24",
       "optic_m68_cco",
+      "optic_mrds_mini",
       "optic_pk01_1x",
       "optic_prism_4x32",
       "optic_pso1_4x24",
-      "optic_rmr_mini",
       "optic_sniper_10x42",
-      "optic_su231",
-      "optic_vudu_5_25x56"
+      "optic_su231"
     ]
   }
 }

@@ -8,7 +8,7 @@
   "ref_velocity_mm_s": 890000,
   "chamber_pressure_pa": 380000000,
   "bc_milli": 350,
-  "rha_ref_um": 14200,
+  "rha_ref_um": 11200,
   "pellets": 1,
   "expansion_bp": 9000,
   "wear_bp": 14000,

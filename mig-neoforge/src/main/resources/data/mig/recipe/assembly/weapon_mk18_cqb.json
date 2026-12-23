@@ -22,13 +22,19 @@
     },
     {
       "ingredient": {
-        "item": "mig:part_rail_mil_std_1913"
+        "item": "mig:trigger_assembly"
       },
       "count": 1
     },
     {
       "ingredient": {
-        "item": "mig:polymer_furniture"
+        "item": "mig:recoil_spring_std"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mig:part_rail_mil_std_1913"
       },
       "count": 1
     },

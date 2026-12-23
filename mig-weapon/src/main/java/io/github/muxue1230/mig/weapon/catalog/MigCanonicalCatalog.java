@@ -36,7 +36,7 @@ import java.util.Set;
  * rail standards, optics, attachments, NIJ armor plates, and block ballistics.
  * <p>
  * Prefers entries loaded by {@link MigDatapackReloaders#get()} when active and seamlessly
- * falls back to built-in v1.2 canonical definitions for deterministic defaults and unit tests.
+ * falls back to built-in 60-weapon canonical definitions for deterministic defaults and unit tests.
  */
 public final class MigCanonicalCatalog {
     // --- Caliber IDs ---
@@ -81,7 +81,7 @@ public final class MigCanonicalCatalog {
     public static final ResourceLocation PLATE_NIJ_III = mig("plate_nij_iii");
     public static final ResourceLocation PLATE_NIJ_IV = mig("plate_nij_iv");
 
-    // --- Ammunition IDs (27) ---
+    // --- Ammunition IDs (43 total in generated catalog; canonical constants below) ---
     public static final ResourceLocation AMMO_357_BP = mig("ammo_357_bp");
     public static final ResourceLocation AMMO_357_FMJ = mig("ammo_357_fmj");
     public static final ResourceLocation AMMO_357_JHP = mig("ammo_357_jhp");
@@ -116,7 +116,7 @@ public final class MigCanonicalCatalog {
     public static final ResourceLocation AMMO_127_M8_API = mig("ammo_127_m8_api");
     public static final ResourceLocation AMMO_127_M903 = mig("ammo_127_m903");
 
-    // --- Canonical Attachment Part IDs (19 non-optic parts + 6 optics = 25) ---
+    // --- Canonical Attachment Part IDs (63 non-optic parts + 10 optics = 73 total in generated catalog) ---
     public static final ResourceLocation PART_MAG_M9_15 = mig("mag_m9_15");
     public static final ResourceLocation PART_MAG_K54_9_30 = mig("mag_k54_9_30");
     public static final ResourceLocation PART_MAG_AKM_30 = mig("mag_akm_30");
@@ -192,7 +192,9 @@ public final class MigCanonicalCatalog {
         Map<ResourceLocation, ServicePartSpec> sp = new LinkedHashMap<>();
         // Barrels
         putService(sp, "barrel_revolver_r1", ServicePartSlot.BARREL, TechTier.R1, 10_400, 9_850, 10_000, 10_000, 10_000, 10_500, 10_000, 10_000, 11_000);
+        putService(sp, "barrel_pistol_r1", ServicePartSlot.BARREL, TechTier.R1, 10_350, 9_850, 10_000, 10_000, 10_000, 10_400, 10_000, 10_000, 10_800);
         putService(sp, "barrel_shotgun_r1", ServicePartSlot.BARREL, TechTier.R1, 10_200, 9_900, 10_000, 10_000, 10_000, 10_400, 10_000, 10_000, 10_500);
+        putService(sp, "barrel_shotgun_std", ServicePartSlot.BARREL, TechTier.R2, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000);
         putService(sp, "barrel_rifle_r1", ServicePartSlot.BARREL, TechTier.R1, 10_500, 9_850, 10_000, 10_000, 10_000, 10_500, 10_000, 10_000, 11_000);
         putService(sp, "barrel_pistol_std", ServicePartSlot.BARREL, TechTier.R2, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000);
         putService(sp, "barrel_rifle_std", ServicePartSlot.BARREL, TechTier.R2, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000);
@@ -375,7 +377,7 @@ public final class MigCanonicalCatalog {
             boolean isBoltAction = action.contains("bolt") && !action.contains("open_bolt") && !action.contains("delayed");
             boolean isPumpOnly = action.equals("tube_pump");
             if (slot == ServicePartSlot.BOLT_CARRIER) {
-                return !isRevolver && !isBreakAction;
+                return !isRevolver && !isBreakAction && !isBoltAction && !isPumpOnly;
             }
             if (slot == ServicePartSlot.RECOIL_SPRING) {
                 return !isRevolver && !isBreakAction && !isBoltAction && !isPumpOnly;
@@ -393,22 +395,16 @@ public final class MigCanonicalCatalog {
             return p.equals("barrel_revolver_r1") || p.equals("barrel_pistol_std") || p.equals("barrel_pistol_match");
         }
         if (weapon.caliberId().equals(CALIBER_12GA)) {
-            return p.equals("barrel_shotgun_r1");
+            return p.equals("barrel_shotgun_r1") || p.equals("barrel_shotgun_std");
         }
         if (weapon.caliberId().equals(CALIBER_9X19) || weapon.caliberId().equals(CALIBER_45ACP) || weapon.caliberId().equals(CALIBER_57X28)) {
-            if (weapon.tier() == TechTier.R3) {
-                return p.equals("barrel_pistol_match");
-            }
             if (weapon.tier() == TechTier.R1) {
-                return p.equals("barrel_revolver_r1") || p.equals("barrel_shotgun_r1") || p.equals("barrel_pistol_std") || p.equals("barrel_pistol_match");
+                return p.equals("barrel_pistol_r1") || p.equals("barrel_pistol_std") || p.equals("barrel_pistol_match");
             }
             return p.equals("barrel_pistol_std") || p.equals("barrel_pistol_match");
         }
         if (weapon.tier() == TechTier.R1) {
             return p.equals("barrel_rifle_r1") || p.equals("barrel_rifle_std") || p.equals("barrel_rifle_match");
-        }
-        if (weapon.tier() == TechTier.R3) {
-            return p.equals("barrel_rifle_match");
         }
         return p.equals("barrel_rifle_std") || p.equals("barrel_rifle_match");
     }
@@ -469,6 +465,27 @@ public final class MigCanonicalCatalog {
         }
         if (!part.compatibleCalibers().isEmpty() && !part.compatibleCalibers().contains(weapon.caliberId())) {
             return new AttachmentValidationResult(false, AttachmentCompatibility.CALIBER_INCOMPATIBLE);
+        }
+        if (slot == AttachmentSlot.MAGAZINE) {
+            String pid = part.id().getPath();
+            String action = weapon.feedAction();
+            boolean isBeltMag = pid.contains("belt") || pid.equals("mag_m240b_100") || pid.equals("mag_762x54r_100");
+            if (isBeltMag && !action.contains("belt")) {
+                return new AttachmentValidationResult(false, AttachmentCompatibility.SLOT_MISMATCH);
+            }
+            if (!isBeltMag && action.contains("belt")) {
+                return new AttachmentValidationResult(false, AttachmentCompatibility.SLOT_MISMATCH);
+            }
+            boolean isManual = (action.contains("bolt") && !action.contains("open_bolt") && !action.contains("delayed"))
+                    || action.contains("cylinder")
+                    || action.contains("break_action")
+                    || action.equals("tube_pump");
+            boolean isHighCapNonBelt = part.capacity() >= 50 || pid.contains("drum");
+            boolean isCompactPistol = weapon.barrelMm() <= 165
+                    && !weapon.fireModes().contains(io.github.muxue1230.mig.api.spec.FireMode.AUTO);
+            if (isHighCapNonBelt && (isManual || isCompactPistol)) {
+                return new AttachmentValidationResult(false, AttachmentCompatibility.SLOT_MISMATCH);
+            }
         }
         return AttachmentValidationResult.OK;
     }

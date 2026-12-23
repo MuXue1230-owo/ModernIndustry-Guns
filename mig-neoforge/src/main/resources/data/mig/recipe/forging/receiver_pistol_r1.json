@@ -1,0 +1,32 @@
+{
+  "type": "mi:process",
+  "process": "mi:forging",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "mi:steel_plate"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "mi:bolt"
+      },
+      "count": 2
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mig:receiver_pistol_r1",
+        "count": 1
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 100,
+  "energy": {
+    "medium": "mi:mechanical",
+    "power": 6000
+  }
+}

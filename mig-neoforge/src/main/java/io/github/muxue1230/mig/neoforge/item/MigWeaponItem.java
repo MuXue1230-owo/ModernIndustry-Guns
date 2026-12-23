@@ -2,8 +2,12 @@ package io.github.muxue1230.mig.neoforge.item;
 
 import io.github.muxue1230.mig.api.MigConstants;
 import io.github.muxue1230.mig.api.component.AttachmentsData;
+import io.github.muxue1230.mig.api.component.InstalledServicePart;
+import io.github.muxue1230.mig.api.component.ServicePartsData;
 import io.github.muxue1230.mig.api.component.WeaponStateData;
+import io.github.muxue1230.mig.api.spec.AttachmentSlot;
 import io.github.muxue1230.mig.api.spec.CaliberSpec;
+import io.github.muxue1230.mig.api.spec.ServicePartSlot;
 import io.github.muxue1230.mig.api.spec.WeaponSpec;
 import io.github.muxue1230.mig.neoforge.registry.MigRegistriesNeo;
 import io.github.muxue1230.mig.weapon.catalog.MigCanonicalCatalog;
@@ -16,6 +20,7 @@ import net.minecraft.world.item.TooltipFlag;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Firearm item backed by {@code mig:weapon_state}, {@code mig:attachments}, {@code mig:optic_state},
@@ -64,23 +69,48 @@ public class MigWeaponItem extends Item {
             tooltip.add(Component.literal(spec.tier().name() + " | " + caliberName + " | " + spec.rpm() + " RPM")
                     .withStyle(ChatFormatting.GRAY));
             String massKg = String.format(Locale.ROOT, "%.2f kg", spec.handling().massMg() / 1_000_000.0);
-            String extra = spec.handling().isIntegrallySuppressed() ? " | Int.Sup" : "";
-            tooltip.add(Component.literal(massKg + " | " + spec.barrelMm() + " mm | "
-                    + spec.handling().temperamentTag() + extra).withStyle(ChatFormatting.AQUA));
+            Component tempLabel = Component.translatable("tooltip.mig.temperament." + spec.handling().temperamentTag());
+            tooltip.add(Component.literal(massKg + " | " + spec.barrelMm() + " mm | ").append(tempLabel)
+                    .withStyle(ChatFormatting.AQUA));
         }
         WeaponStateData state = stack.getOrDefault(MigRegistriesNeo.WEAPON_STATE.get(), WeaponStateData.DEFAULT);
         AttachmentsData attach = stack.getOrDefault(MigRegistriesNeo.ATTACHMENTS.get(), AttachmentsData.EMPTY);
+        ServicePartsData serviceParts = stack.getOrDefault(MigRegistriesNeo.SERVICE_PARTS.get(), ServicePartsData.EMPTY);
         int tempC = (state.barrelTemp01K() - MigConstants.ZERO_CELSIUS_01K) / 10;
         int wearPct = state.barrelWearBp() / 100;
         var mag = stack.get(MigRegistriesNeo.MAGAZINE_STATE.get());
-        int magRounds = mag != null ? mag.count() : 0;
-        int magCap = mag != null ? mag.capacity() : (spec != null ? spec.capacity() : 0);
-        tooltip.add(Component.literal(
-                state.fireMode().name() + " | Mag: " + magRounds + "/" + magCap
-                        + " | Ch: " + (state.hasChamberedRound() ? "1" : "0")
-                        + " | " + tempC + "°C"
-                        + " | Att: " + attach.attachedParts().size()
-                        + (wearPct > 0 ? " | Wear: " + wearPct + "%" : "")
-        ).withStyle(ChatFormatting.DARK_GRAY));
+        boolean detachableMag = spec != null && spec.slots().contains(AttachmentSlot.MAGAZINE);
+        if (detachableMag && attach.get(AttachmentSlot.MAGAZINE) == null) {
+            tooltip.add(Component.translatable("tooltip.mig.no_mag").withStyle(ChatFormatting.RED));
+        } else {
+            int magRounds = mag != null ? mag.count() : 0;
+            int magCap = mag != null ? mag.capacity() : (spec != null ? spec.capacity() : 0);
+            tooltip.add(Component.literal(
+                    state.fireMode().name() + " | Mag: " + magRounds + "/" + magCap
+                            + " | Ch: " + (state.hasChamberedRound() ? "1" : "0")
+                            + " | " + tempC + "°C"
+                            + (wearPct > 0 ? " | Wear: " + wearPct + "%" : "")
+            ).withStyle(ChatFormatting.DARK_GRAY));
+        }
+        if (!attach.attachedParts().isEmpty()) {
+            tooltip.add(Component.translatable("tooltip.mig.attachments").withStyle(ChatFormatting.DARK_AQUA));
+            for (Map.Entry<AttachmentSlot, ResourceLocation> e : attach.attachedParts().entrySet()) {
+                tooltip.add(Component.translatable("tooltip.mig.mounted_prefix",
+                        e.getKey().id(),
+                        Component.translatable("item." + e.getValue().getNamespace() + "." + e.getValue().getPath()))
+                        .withStyle(ChatFormatting.GRAY));
+            }
+        }
+        if (!serviceParts.parts().isEmpty()) {
+            tooltip.add(Component.translatable("tooltip.mig.service_parts").withStyle(ChatFormatting.DARK_GREEN));
+            for (Map.Entry<ServicePartSlot, InstalledServicePart> e : serviceParts.parts().entrySet()) {
+                int spWear = e.getValue().wearBp() / 100;
+                tooltip.add(Component.translatable("tooltip.mig.mounted_prefix",
+                        Component.translatable("tooltip.mig.service_part." + e.getKey().id()),
+                        Component.translatable("item." + e.getValue().partId().getNamespace() + "." + e.getValue().partId().getPath())
+                                .append(Component.literal(" (" + spWear + "%)")))
+                        .withStyle(ChatFormatting.DARK_GRAY));
+            }
+        }
     }
 }

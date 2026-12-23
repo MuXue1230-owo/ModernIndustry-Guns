@@ -153,6 +153,7 @@ public final class MigPlatformBootstrap {
         private final Map<Class<?>, MethodHandle> mhTankContent = new ConcurrentHashMap<>();
         private final Map<Class<?>, MethodHandle> mhTankDrain = new ConcurrentHashMap<>();
         private final Map<Class<?>, MethodHandle> mhTankFill = new ConcurrentHashMap<>();
+        private final Map<Class<?>, MethodHandle> mhAutoPush = new ConcurrentHashMap<>();
 
         @Override
         public long extractEnergy(Object portBlockEntity, long joules, boolean simulate) {
@@ -285,6 +286,21 @@ public final class MigPlatformBootstrap {
                 return fe.receive(fluid, simulate);
             }
             return 0L;
+        }
+
+        @Override
+        public void autoPush(Object portBlockEntity) {
+            if (portBlockEntity == null) {
+                return;
+            }
+            try {
+                MethodHandle mh = resolveNoArg(mhAutoPush, portBlockEntity.getClass(), "autoPush", void.class);
+                if (mh != null) {
+                    mh.invoke(portBlockEntity);
+                }
+            } catch (Throwable t) {
+                LOGGER.debug("Port autoPush reflection fallback failed on {}: {}", portBlockEntity.getClass().getName(), t.toString());
+            }
         }
 
         private @Nullable Object invokeBuffer(Object target) throws Throwable {

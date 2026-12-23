@@ -6,6 +6,7 @@ import io.github.muxue1230.mi.api.machine.MaintenanceTarget;
 import io.github.muxue1230.mi.api.machine.ReasonCode;
 import io.github.muxue1230.mi.api.machine.WearView;
 import io.github.muxue1230.mi.api.multiblock.PortRole;
+import io.github.muxue1230.mi.api.multiblock.PortType;
 import io.github.muxue1230.mi.api.multiblock.StructureContext;
 import io.github.muxue1230.mi.api.multiblock.StructureLogic;
 import io.github.muxue1230.mi.api.multiblock.SuspendReason;
@@ -72,7 +73,8 @@ public final class AmmoAssemblyLineLogic implements StructureLogic, MaintenanceT
     private static final ResourceLocation TRACER = mig("tracer_compound");
     private static final ResourceLocation INCENDIARY = mig("incendiary_compound");
     private static final ResourceLocation POLYETHYLENE = ResourceLocation.fromNamespaceAndPath("mi", "polyethylene");
-    private static final ResourceLocation ENDER_PEARL = ResourceLocation.fromNamespaceAndPath("minecraft", "ender_pearl");
+    private static final ResourceLocation ALLOY_STEEL_ROD = ResourceLocation.fromNamespaceAndPath("mi", "alloy_steel_rod");
+    private static final ResourceLocation COPPER_PLATE = ResourceLocation.fromNamespaceAndPath("mi", "copper_plate");
 
     public static final List<AmmoRecipe> RECIPES = List.of(
             // 12.7x99 R4 (most specific first)
@@ -83,8 +85,24 @@ public final class AmmoAssemblyLineLogic implements StructureLogic, MaintenanceT
                     req(mig("casing_127x99"), 2), req(PROJ_STEEL, 2), req(INCENDIARY, 1), req(PROGRESSIVE_PROP, 4), req(PRIMER_BOXER, 2)
             ), null, DURATION_TICKS),
             new AmmoRecipe(mig("ammo_127_m33"), 2, List.of(
-                    req(mig("casing_127x99"), 2), req(PROJ_STEEL, 2), req(PROGRESSIVE_PROP, 4), req(PRIMER_BOXER, 2), req(ENDER_PEARL, 1)
+                    req(mig("casing_127x99"), 2), req(PROJ_STEEL, 2), req(PROGRESSIVE_PROP, 4), req(PRIMER_BOXER, 2)
             ), null, DURATION_TICKS),
+
+            // .338 Lapua R4
+            new AmmoRecipe(mig("ammo_338lm_ap"), 3, List.of(
+                    req(mig("casing_338lm"), 3), req(PROJ_TUNGSTEN, 3), req(PROGRESSIVE_PROP, 3), req(PRIMER_BOXER, 3)
+            ), DOSSIER_TUNGSTEN_PENETRATOR, DURATION_TICKS),
+            new AmmoRecipe(mig("ammo_338lm_fmj"), 3, List.of(
+                    req(mig("casing_338lm"), 3), req(PROJ_FMJ, 3), req(PROGRESSIVE_PROP, 3), req(PRIMER_BOXER, 3)
+            ), DOSSIER_MATCH_RIFLING, DURATION_TICKS),
+
+            // 7.62x54R R3 (7N13 hardened steel core AP before 7N1 match)
+            new AmmoRecipe(mig("ammo_762x54r_7n13"), 4, List.of(
+                    req(mig("casing_762x54r"), 4), req(PROJ_STEEL, 4), req(PROGRESSIVE_PROP, 2), req(PRIMER_BOXER, 4), req(ALLOY_STEEL_ROD, 1)
+            ), null, DURATION_TICKS),
+            new AmmoRecipe(mig("ammo_762x54r_7n1"), 4, List.of(
+                    req(mig("casing_762x54r"), 4), req(PROJ_FMJ, 4), req(PROGRESSIVE_PROP, 2), req(PRIMER_BOXER, 4)
+            ), DOSSIER_MATCH_RIFLING, DURATION_TICKS),
 
             // 7.62x51 R3/R4
             new AmmoRecipe(mig("ammo_762x51_m993"), 4, List.of(
@@ -97,9 +115,9 @@ public final class AmmoAssemblyLineLogic implements StructureLogic, MaintenanceT
                     req(mig("casing_762x51"), 4), req(PROJ_FMJ, 4), req(PROGRESSIVE_PROP, 2), req(PRIMER_BOXER, 4)
             ), DOSSIER_MATCH_RIFLING, DURATION_TICKS),
 
-            // 5.56x45 R3
+            // 5.56x45 R3 (m855a1 superset before m855)
             new AmmoRecipe(mig("ammo_556_m855a1"), 6, List.of(
-                    req(mig("casing_556x45"), 6), req(PROJ_STEEL, 6), req(PROGRESSIVE_PROP, 2), req(PRIMER_BOXER, 6), req(CARBIDE_TOOL_ID, 1)
+                    req(mig("casing_556x45"), 6), req(PROJ_STEEL, 6), req(PROGRESSIVE_PROP, 2), req(PRIMER_BOXER, 6), req(COPPER_PLATE, 1)
             ), null, DURATION_TICKS),
             new AmmoRecipe(mig("ammo_556_m856"), 6, List.of(
                     req(mig("casing_556x45"), 6), req(PROJ_FMJ, 6), req(PROGRESSIVE_PROP, 2), req(TRACER, 1), req(PRIMER_BOXER, 6)
@@ -111,6 +129,30 @@ public final class AmmoAssemblyLineLogic implements StructureLogic, MaintenanceT
                     req(mig("casing_556x45"), 6), req(PROJ_STEEL, 6), req(PROGRESSIVE_PROP, 2), req(PRIMER_BOXER, 6)
             ), null, DURATION_TICKS),
 
+            // 5.45x39 R3 (bp superset before pp)
+            new AmmoRecipe(mig("ammo_545x39_bp"), 6, List.of(
+                    req(mig("casing_545x39"), 6), req(PROJ_STEEL, 6), req(PROGRESSIVE_PROP, 2), req(PRIMER_BOXER, 6), req(ALLOY_STEEL_ROD, 1)
+            ), null, DURATION_TICKS),
+            new AmmoRecipe(mig("ammo_545x39_pp"), 6, List.of(
+                    req(mig("casing_545x39"), 6), req(PROJ_STEEL, 6), req(PROGRESSIVE_PROP, 1), req(PRIMER_BOXER, 6)
+            ), null, DURATION_TICKS),
+
+            // 5.7x28 R3
+            new AmmoRecipe(mig("ammo_57x28_ss190"), 6, List.of(
+                    req(mig("casing_57x28"), 6), req(PROJ_STEEL, 6), req(PROGRESSIVE_PROP, 1), req(PRIMER_BOXER, 6)
+            ), null, DURATION_TICKS),
+            new AmmoRecipe(mig("ammo_57x28_ss197"), 6, List.of(
+                    req(mig("casing_57x28"), 6), req(PROJ_FMJ, 6), req(PROGRESSIVE_PROP, 1), req(PRIMER_BOXER, 6)
+            ), null, DURATION_TICKS),
+
+            // 9x39 R3
+            new AmmoRecipe(mig("ammo_9x39_sp5"), 4, List.of(
+                    req(mig("casing_9x39"), 4), req(PROJ_LEAD, 4), req(SMOKELESS_PROP, 1), req(PRIMER_BOXER, 4), req(POLYETHYLENE, 1)
+            ), null, DURATION_TICKS),
+            new AmmoRecipe(mig("ammo_9x39_sp6"), 4, List.of(
+                    req(mig("casing_9x39"), 4), req(PROJ_STEEL, 4), req(PROGRESSIVE_PROP, 1), req(PRIMER_BOXER, 4)
+            ), null, DURATION_TICKS),
+
             // 7.62x39 R3
             new AmmoRecipe(mig("ammo_762x39_ap"), 4, List.of(
                     req(mig("casing_762x39"), 4), req(PROJ_STEEL, 4), req(PROGRESSIVE_PROP, 1), req(PRIMER_BOXER, 4)
@@ -120,6 +162,11 @@ public final class AmmoAssemblyLineLogic implements StructureLogic, MaintenanceT
             ), null, DURATION_TICKS),
             new AmmoRecipe(mig("ammo_762x39_us"), 4, List.of(
                     req(mig("casing_762x39"), 4), req(PROJ_LEAD, 4), req(SMOKELESS_PROP, 1), req(PRIMER_BOXER, 4), req(POLYETHYLENE, 1)
+            ), null, DURATION_TICKS),
+
+            // .45 ACP R3
+            new AmmoRecipe(mig("ammo_45acp_jhp"), 4, List.of(
+                    req(mig("casing_45acp"), 4), req(PROJ_FMJ, 4), req(PROGRESSIVE_PROP, 1), req(PRIMER_BOXER, 4)
             ), null, DURATION_TICKS),
 
             // 9x19 R3
@@ -202,6 +249,7 @@ public final class AmmoAssemblyLineLogic implements StructureLogic, MaintenanceT
 
         List<Container> itemInputs = MultiblockPortAccess.itemContainers(ctx, portAccess, PortRole.INPUT);
         List<Container> itemOutputs = MultiblockPortAccess.itemContainers(ctx, portAccess, PortRole.OUTPUT);
+        MultiblockPortAccess.autoPushOutputs(ctx, portAccess, PortType.ITEM);
 
         if (activeRecipeIndex < 0) {
             int matchIdx = findNextRecipe(itemInputs);
@@ -293,6 +341,7 @@ public final class AmmoAssemblyLineLogic implements StructureLogic, MaintenanceT
             return;
         }
         MultiblockPortAccess.insertItem(itemOutputs, template, totalOutput);
+        MultiblockPortAccess.autoPushOutputs(ctx, portAccess, PortType.ITEM);
         dieDamage = Math.min(dieCapacity, dieDamage + activeBatches);
         activeRecipeIndex = -1;
         activeBatches = 0;

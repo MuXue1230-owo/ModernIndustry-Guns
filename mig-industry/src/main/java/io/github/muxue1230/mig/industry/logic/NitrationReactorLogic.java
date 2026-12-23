@@ -9,6 +9,7 @@ import io.github.muxue1230.mi.api.machine.ReasonCode;
 import io.github.muxue1230.mi.api.machine.WearView;
 import io.github.muxue1230.mi.api.material.PurityGrade;
 import io.github.muxue1230.mi.api.multiblock.PortRole;
+import io.github.muxue1230.mi.api.multiblock.PortType;
 import io.github.muxue1230.mi.api.multiblock.StructureContext;
 import io.github.muxue1230.mi.api.multiblock.StructureLogic;
 import io.github.muxue1230.mi.api.multiblock.SuspendReason;
@@ -197,6 +198,8 @@ public final class NitrationReactorLogic implements StructureLogic, MaintenanceT
 
         List<Container> itemInputs = MultiblockPortAccess.itemContainers(ctx, portAccess, PortRole.INPUT);
         List<Container> itemOutputs = MultiblockPortAccess.itemContainers(ctx, portAccess, PortRole.OUTPUT);
+        MultiblockPortAccess.autoPushOutputs(ctx, portAccess, PortType.ITEM);
+        MultiblockPortAccess.autoPushOutputs(ctx, portAccess, PortType.FLUID);
 
         if (activeRecipeIndex < 0) {
             int matchIdx = findNextRecipe(itemInputs);
@@ -361,6 +364,7 @@ public final class NitrationReactorLogic implements StructureLogic, MaintenanceT
             return;
         }
         MultiblockPortAccess.insertItem(itemOutputs, outStack, outputCount);
+        MultiblockPortAccess.autoPushOutputs(ctx, portAccess, PortType.ITEM);
 
         Optional<Fluid> steamFluid = portAccess.findFluid(STEAM_ID);
         if (steamFluid.isPresent() && recipe.steamOutputMb() > 0L) {
@@ -368,6 +372,7 @@ public final class NitrationReactorLogic implements StructureLogic, MaintenanceT
             TemperedFluid steam = new TemperedFluid(steamFluid.get(), recipe.steamOutputMb(), temp01K + 800)
                     .withPurity(outPurity);
             MultiblockPortAccess.outputFluid(ctx, portAccess, steam);
+            MultiblockPortAccess.autoPushOutputs(ctx, portAccess, PortType.FLUID);
         }
 
         activeRecipeIndex = -1;

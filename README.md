@@ -11,10 +11,15 @@ Strict unidirectional 8-module DAG:
 2. `mig-platform` — loader-agnostic SPIs (`MigPlatform`, `MigRegistries`, `MigNetwork`, `MigPortBridge`, `MigStorageBridge`, `MigPhysicsBridge`, `MigResourceScanner`) (MDG Vanilla)
 3. `mig-core` — integer fixed-point math (`MigFixedMath`, `MigTrigLut`), `MigMaterialSheet`, `MigDataComponents`, dual-track JSON loaders, `TrademarkGuard` (MDG Vanilla)
 4. `mig-ballistics` — internal, 19-point G1 external, and terminal ballistics, RHA/armor/block penetration, acoustic delay, segmented hitboxes (MDG Vanilla)
-5. `mig-weapon` — 11 firearms, 7 calibers, 27 ammo types, 3 rail standards, 6 optics, 4 NIJ plates, 12-state FSM, 3-level zero-text fault clearance, barrel thermodynamics, lean geometry (MDG Vanilla)
+5. `mig-weapon` — 60 firearms, 13 calibers, 43 ammo types, 3 rail standards (+ adapters), 10 optics, 63 non-optic attachments/magazines/drums/belts, 4 NIJ plates, replaceable service parts, 12-state FSM with fractional-tick Bresenham RPM control & hyper-burst support, 3-level zero-text fault clearance, barrel thermodynamics, lean geometry (MDG Vanilla)
 6. `mig-pose` — client kinematics (`PartHierarchy`, `PoseTimeline`, `SpringDamper6D`, `AdsSolver`) (MDG Vanilla)
 7. `mig-industry` — 6 industrial facilities (`mig:rifling_machine`, `mig:nitration_reactor`, `mig:gunsmith_bench`, `mig:ammo_assembly_line`, `mig:mag_loader`, `mig:ballistic_chronograph`), `mig:munitions_safety`, `mi-p-api` soft-bridge (MDG Vanilla)
 8. `mig-neoforge` — NeoForge shell, registries, networking, keybinds, renderers, GameTests, single-JAR packaging
+
+## Content Summary
+
+- **245 registered items**: `60` firearms, `43` ammo types (`13` calibers), `10` optics, `63` non-optic attachments/magazines/drums/belts, `4` NIJ plates, `7` block items, and `58` industrial materials, barrels, receivers, service parts, propellants, and casings.
+- **6 facilities**: `mig:rifling_machine` (`3x3x5`), `mig:nitration_reactor` (`3x3x4`), `mig:gunsmith_bench`, `mig:ammo_assembly_line` (`1..8` parallel segments), `mig:mag_loader`, `mig:ballistic_chronograph`.
 
 ## Building & Testing
 
@@ -22,8 +27,11 @@ Strict unidirectional 8-module DAG:
 $env:JAVA_HOME = 'D:\Program Files\Java\jdk-21.0.10'
 $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
 
-.\gradlew.bat checkModuleBoundaries unitTest
-.\gradlew.bat :mig-neoforge:build
+python tools/mig_reachability_check.py --strict
+python tools/mig_automation_check.py --require-java
+python tools/mig_balance_check.py
+.\gradlew.bat :mig-neoforge:build checkModuleBoundaries unitTest --no-parallel
+.\gradlew.bat :mig-neoforge:runGameTestServer --no-parallel
 ```
 
 ## License

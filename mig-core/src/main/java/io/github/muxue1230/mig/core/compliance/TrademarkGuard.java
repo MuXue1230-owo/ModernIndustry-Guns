@@ -26,13 +26,41 @@ public final class TrademarkGuard {
             join("co", "lt"),
             join("fn", " "),
             join("fabrique nation", "ale"),
+            join("fn her", "stal"),
             join("mag", "pul"),
             join("m-", "lok"),
             join("eo", "tech"),
             join("trij", "icon"),
             join("ac", "og"),
             join("aim", "point"),
-            join("kalashnikov con", "cern")
+            join("kalashnikov con", "cern"),
+            join("vu", "du"),
+            join("r", "mr"),
+            join("u", "sp"),
+            join("kr", "iss"),
+            join("smg_vec", "tor"),
+            join("vector_f", "lat"),
+            join("kr", "ink"),
+            join("sig sau", "er"),
+            join("moss", "berg"),
+            join("ben", "elli"),
+            join("st", "eyr"),
+            join("izhm", "ash"),
+            join("cz-u", "sa"),
+            join("mau", "ser"),
+            join("wal", "ther"),
+            join("brown", "ing"),
+            join("sau", "er"),
+            join("desert te", "ch"),
+            join("accuracy internat", "ional")
+    );
+    private static final List<String> WHOLE_WORD_TOKENS = List.of(
+            join("k", "ac"),
+            join("co", "lt"),
+            join("ac", "og"),
+            join("mp", "5"),
+            join("r", "mr"),
+            join("u", "sp")
     );
 
     private TrademarkGuard() {}
@@ -55,7 +83,7 @@ public final class TrademarkGuard {
                 if (containsWholeToken(lower, "fn")) {
                     hits.add("fn");
                 }
-            } else if (token.equals("kac") || token.equals("colt") || token.equals("acog") || token.equals("mp5")) {
+            } else if (WHOLE_WORD_TOKENS.contains(token)) {
                 if (containsWholeToken(lower, token)) {
                     hits.add(token);
                 }

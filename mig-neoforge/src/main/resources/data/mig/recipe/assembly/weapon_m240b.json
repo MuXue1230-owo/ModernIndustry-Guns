@@ -12,11 +12,23 @@
       "ingredient": {
         "item": "mig:receiver_precision"
       },
-      "count": 2
+      "count": 1
     },
     {
       "ingredient": {
         "item": "mig:bolt_carrier_group"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mig:trigger_assembly"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mig:recoil_spring_heavy"
       },
       "count": 1
     },

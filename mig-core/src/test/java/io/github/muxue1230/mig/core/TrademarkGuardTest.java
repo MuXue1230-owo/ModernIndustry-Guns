@@ -23,5 +23,13 @@ class TrademarkGuardTest {
         assertFalse(TrademarkGuard.findViolations("FN " + "M240B").isEmpty());
         assertThrows(IllegalArgumentException.class,
                 () -> TrademarkGuard.assertCompliant("weapon", "Bar" + "rett M107"));
+        assertFalse(TrademarkGuard.findViolations("optic_vu" + "du_5_25x56").isEmpty());
+        assertFalse(TrademarkGuard.findViolations("R" + "MR mini").isEmpty());
+        assertFalse(TrademarkGuard.findViolations("U" + "SP-45").isEmpty());
+        assertFalse(TrademarkGuard.findViolations("smg_vec" + "tor").isEmpty());
+        assertFalse(TrademarkGuard.findViolations("kr" + "ink_bouncy").isEmpty());
+        assertFalse(TrademarkGuard.findViolations("Sig Sau" + "er P").isEmpty());
+        assertTrue(TrademarkGuard.findViolations("Forward unit vector in micro-units").isEmpty());
+        assertTrue(TrademarkGuard.findViolations("MI-ARSENAL MRDS-1 Mini Reflex").isEmpty());
     }
 }

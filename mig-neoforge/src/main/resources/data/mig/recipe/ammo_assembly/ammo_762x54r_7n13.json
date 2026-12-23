@@ -10,7 +10,7 @@
     },
     {
       "ingredient": {
-        "item": "mig:proj_tungsten_core"
+        "item": "mig:proj_steel_penetrator"
       },
       "count": 4
     },
@@ -28,14 +28,9 @@
     },
     {
       "ingredient": {
-        "type": "neoforge:components",
-        "items": "mi:technical_dossier",
-        "components": {
-          "mi:research_topic": "mig:tungsten_penetrator"
-        }
+        "item": "mi:alloy_steel_rod"
       },
-      "count": 1,
-      "consumed": false
+      "count": 1
     }
   ],
   "item_outputs": [

@@ -219,7 +219,8 @@ class WeaponFsmAndFaultTest {
         assertEquals(WeaponFsmState.CLEARING_STAGE_1, state.fsmState());
 
         r = WeaponFsmEngine.handleMagOp(
-                m4a1, state, fault, mag, null, optic, attachments,
+                m4a1, state, fault, mag, null, optic,
+                attachments.withSlot(AttachmentSlot.MAGAZINE, MigCanonicalCatalog.PART_MAG_M4A1_30),
                 new C2SMagOpPacket(10, C2SMagOpPacket.MagOp.STRIP_OR_INSERT)
         );
         state = r.state();
@@ -277,15 +278,17 @@ class WeaponFsmAndFaultTest {
         assertEquals(WeaponFsmState.CLEARING_STAGE_1, step1.state().fsmState());
         assertTrue(step1.state().boltLocked());
 
-        // Step 2: G (STRIP_OR_INSERT) -> CLEARING_STAGE_2
+        // Step 2: G (STRIP_OR_INSERT) -> CLEARING_STAGE_2 (mount real mag first; anti-dupe!)
+        AttachmentsData withMag = AttachmentsData.EMPTY.withSlot(AttachmentSlot.MAGAZINE, MigCanonicalCatalog.PART_MAG_M4A1_30);
         WeaponFsmEngine.FsmStepResult step2 = WeaponFsmEngine.handleMagOp(
                 m4a1, step1.state(), step1.hiddenFault(), step1.magazine(), null,
-                OpticStateData.DEFAULT, AttachmentsData.EMPTY,
+                OpticStateData.DEFAULT, withMag,
                 new C2SMagOpPacket(5, C2SMagOpPacket.MagOp.STRIP_OR_INSERT)
         );
         assertTrue(step2.actionAccepted());
         assertTrue(step2.magazineStripped());
         assertEquals(WeaponFsmState.CLEARING_STAGE_2, step2.state().fsmState());
+        assertNull(step2.attachments().get(AttachmentSlot.MAGAZINE));
 
         // Premature G before RACK_OR_CLEAR MUST FAIL
         WeaponFsmEngine.FsmStepResult prematureG = WeaponFsmEngine.handleMagOp(
@@ -722,7 +725,7 @@ class WeaponFsmAndFaultTest {
         assertEquals(3, shots, "M16A4 BURST must fire exactly 3 rounds per trigger pull");
         assertEquals(0, st.burstRemaining());
 
-        // 3. AN-94 2-round 1800 RPM hyper-burst fires follow-up round on tick+1
+        // 3. AN-94 2-round 1800 RPM hyper-burst discharges both rounds on tick 0
         WeaponSpec an94 = MigCanonicalCatalog.requireWeapon(ResourceLocation.fromNamespaceAndPath("mig", "weapon_an94_hb"));
         ResourceLocation ammo545 = ResourceLocation.fromNamespaceAndPath("mig", "ammo_545x39_ps");
         WeaponStateData anReady = new WeaponStateData(
@@ -735,14 +738,9 @@ class WeaponFsmAndFaultTest {
                 AttachmentsData.EMPTY, ServicePartsData.EMPTY, new C2SFirePacket(1, 0, 0, 0, false),
                 0, 1_620_000L, 0, 2_000_000L, MigConstants.AMBIENT_TEMP_01K, 8, 10L, 9_999, 1L, false
         );
-        assertEquals(1, a1.fsmResult().state().burstRemaining());
-        WeaponFireCoordinator.TickResolution a2 = WeaponFireCoordinator.tickWeapon(
-                1, 0, an94, a1.fsmResult().state(), HiddenFaultData.NONE, a1.fsmResult().magazine(),
-                OpticStateData.DEFAULT, AttachmentsData.EMPTY, ServicePartsData.EMPTY,
-                0, 1_620_000L, 0, 0, 0, MigConstants.AMBIENT_TEMP_01K, 8, 11L, 9_999, false, false
-        );
-        assertTrue(a2.burstShotFired(), "AN-94 hyper-burst must fire round 2 on tick+1");
-        assertEquals(0, a2.fsmResult().state().burstRemaining());
+        assertEquals(2, a1.spawnedProjectiles().size(), "AN-94 1800 RPM hyper-burst must fire 2 rounds in tick 0");
+        assertEquals(0, a1.fsmResult().state().burstRemaining());
+        assertEquals(4, a1.fsmResult().magazine().count());
         assertTrue(an94.handling().firstShotRecoilBp() < MigConstants.BP_ONE, "AN-94 must have delayed flat first-shot recoil");
 
         // 4. Integral suppression on VSS-9x39 & AS-9x39
@@ -878,5 +876,167 @@ class WeaponFsmAndFaultTest {
         );
         assertEquals(WeaponFsmState.READY, v2.fsmResult().state().fsmState(),
                 "V45-CRB 1200 RPM AUTO must cycle back to READY on tick+1");
+    }
+
+    @Test
+    void bresenhamRpmAccumulatorMatchesAuthenticCyclicRatesAcross360To1200() {
+        for (var spec : List.of(
+                new Object[]{"weapon_m3_grease", "ammo_45acp_fmj", 450},
+                new Object[]{"weapon_akm", "ammo_762x39_ps", 600},
+                new Object[]{"weapon_ak74m", "ammo_545x39_ps", 650},
+                new Object[]{"weapon_m240b", "ammo_762x51_m80", 650},
+                new Object[]{"weapon_m4a1", "ammo_556_m855", 800},
+                new Object[]{"weapon_v45_crb", "ammo_45acp_fmj", 1_200}
+        )) {
+            WeaponSpec w = MigCanonicalCatalog.requireWeapon(ResourceLocation.fromNamespaceAndPath("mig", (String) spec[0]));
+            ResourceLocation ammoId = ResourceLocation.fromNamespaceAndPath("mig", (String) spec[1]);
+            int expectedRpm = (int) spec[2];
+            int totalTicks = 120; // 6 seconds -> expected shots = expectedRpm / 10
+            WeaponStateData st = new WeaponStateData(
+                    WeaponFsmState.READY, FireMode.AUTO, w.openBolt() ? null : ammoId,
+                    MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE
+            );
+            MagazineStateData mag = MagazineOps.createFilled(w.caliberId(), 200, ammoId, 200);
+            int fired = 0;
+            for (int t = 0; t < totalTicks; t++) {
+                if (st.fsmState() == WeaponFsmState.READY) {
+                    var res = WeaponFsmEngine.handleFire(w, st, HiddenFaultData.NONE, mag,
+                            OpticStateData.DEFAULT, AttachmentsData.EMPTY, ServicePartsData.EMPTY,
+                            new C2SFirePacket(t, 0, 0, 0, false), t, 9_999);
+                    if (res.shotFired()) {
+                        fired++;
+                    }
+                    st = res.state();
+                    mag = res.magazine();
+                }
+                var tr = WeaponFsmEngine.tick(w, st, HiddenFaultData.NONE, mag,
+                        OpticStateData.DEFAULT, AttachmentsData.EMPTY, ServicePartsData.EMPTY, t);
+                st = tr.state();
+                mag = tr.magazine();
+            }
+            int expectedShots = expectedRpm / 10;
+            assertTrue(Math.abs(fired - expectedShots) <= 2,
+                    w.id() + " expected ~" + expectedShots + " shots in 120 ticks (" + expectedRpm + " RPM), got " + fired);
+        }
+
+        // S12-D PUMP mode cycles significantly slower than SEMI mode
+        WeaponSpec s12d = MigCanonicalCatalog.requireWeapon(ResourceLocation.fromNamespaceAndPath("mig", "weapon_s12_d"));
+        WeaponStateData pumpState = new WeaponStateData(WeaponFsmState.READY, FireMode.PUMP, null, MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE);
+        WeaponStateData semiState = new WeaponStateData(WeaponFsmState.READY, FireMode.SEMI, null, MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE);
+        assertTrue(WeaponFsmEngine.activeRpmFor(s12d, pumpState) < WeaponFsmEngine.activeRpmFor(s12d, semiState));
+    }
+
+    @Test
+    void servicePartsPreservedAcrossAllNonFireTransitionsAndNoPhantomMagDupe() {
+        WeaponSpec m4 = MigCanonicalCatalog.requireWeapon(MigCanonicalCatalog.WEAPON_M4A1);
+        ServicePartsData customParts = ServicePartsData.EMPTY
+                .withPart(io.github.muxue1230.mig.api.spec.ServicePartSlot.BARREL,
+                        new InstalledServicePart(ResourceLocation.fromNamespaceAndPath("mig", "barrel_rifle_match"), 1_234, 8, 2, 3_400))
+                .withPart(io.github.muxue1230.mig.api.spec.ServicePartSlot.TRIGGER_GROUP,
+                        new InstalledServicePart(ResourceLocation.fromNamespaceAndPath("mig", "trigger_match"), 567, 7, 1, 2_950));
+        WeaponStateData ready = new WeaponStateData(WeaponFsmState.READY, FireMode.SEMI, MigCanonicalCatalog.AMMO_556_M855,
+                MigConstants.AMBIENT_TEMP_01K, 1_234, 0, false, 0, 0, FaultType.NONE);
+        MagazineStateData mag = MagazineOps.createFilled(m4.caliberId(), 30, MigCanonicalCatalog.AMMO_556_M855, 20);
+        AttachmentsData withMag = AttachmentsData.EMPTY.withSlot(AttachmentSlot.MAGAZINE, MigCanonicalCatalog.PART_MAG_M4A1_30);
+
+        // Non-fire transitions preserve ServicePartsData
+        var modeRes = WeaponFsmEngine.handleFireMode(m4, ready, HiddenFaultData.NONE, mag, OpticStateData.DEFAULT, withMag, customParts, new C2SFireModePacket(1));
+        assertEquals(customParts, modeRes.serviceParts());
+        var magChk = WeaponFsmEngine.handleMagOp(m4, ready, HiddenFaultData.NONE, mag, null, OpticStateData.DEFAULT, withMag, customParts, new C2SMagOpPacket(2, C2SMagOpPacket.MagOp.MAG_CHECK));
+        assertEquals(customParts, magChk.serviceParts());
+        var clrRes = WeaponFsmEngine.handleClearStep(m4, ready, HiddenFaultData.NONE, mag, OpticStateData.DEFAULT, withMag, customParts, new C2SClearStepPacket(3, C2SClearStepPacket.ClearOp.INSPECT_BEGIN));
+        assertEquals(customParts, clrRes.serviceParts());
+        var optRes = WeaponFsmEngine.handleOpticAdjust(m4, ready, HiddenFaultData.NONE, mag, OpticStateData.DEFAULT, withMag, customParts, new C2SOpticAdjustPacket(4, C2SOpticAdjustPacket.OpticOp.ATTACHMENT_TOGGLE, 1));
+        assertEquals(customParts, optRes.serviceParts());
+
+        // Reload with no spare mag rejected; SPEED_RELOAD ~35% faster than TAC_RELOAD
+        var fakeReload = WeaponFsmEngine.handleReload(m4, ready, HiddenFaultData.NONE, mag, null, OpticStateData.DEFAULT, withMag, customParts, new C2SReloadPacket(5, C2SReloadPacket.ReloadOp.TAC_RELOAD), 10L);
+        assertFalse(fakeReload.actionAccepted());
+        assertEquals(customParts, fakeReload.serviceParts());
+
+        var tacReload = WeaponFsmEngine.handleReload(m4, ready, HiddenFaultData.NONE, mag, mag, OpticStateData.DEFAULT, withMag, customParts, new C2SReloadPacket(6, C2SReloadPacket.ReloadOp.TAC_RELOAD), 10L);
+        var spdReload = WeaponFsmEngine.handleReload(m4, ready, HiddenFaultData.NONE, mag, mag, OpticStateData.DEFAULT, withMag, customParts, new C2SReloadPacket(7, C2SReloadPacket.ReloadOp.SPEED_RELOAD), 10L);
+        assertTrue(tacReload.actionAccepted() && spdReload.actionAccepted());
+        assertEquals(customParts, tacReload.serviceParts());
+        assertTrue(spdReload.state().stateTimerTicks() < tacReload.state().stateTimerTicks(), "SPEED_RELOAD must be faster than TAC_RELOAD");
+
+        // Anti-dupe: unmounted EJECT_MAG & STRIP_OR_INSERT fail; inserting over mounted empty drum fails
+        var unmountedEject = WeaponFsmEngine.handleMagOp(m4, ready, HiddenFaultData.NONE, mag, null, OpticStateData.DEFAULT, AttachmentsData.EMPTY, customParts, new C2SMagOpPacket(8, C2SMagOpPacket.MagOp.EJECT_MAG));
+        assertFalse(unmountedEject.actionAccepted());
+        assertFalse(unmountedEject.magazineStripped());
+        var overwriteMounted = WeaponFsmEngine.handleMagOp(m4, ready, HiddenFaultData.NONE, MagazineOps.createEmpty(m4.caliberId(), 60), mag, OpticStateData.DEFAULT,
+                AttachmentsData.EMPTY.withSlot(AttachmentSlot.MAGAZINE, ResourceLocation.fromNamespaceAndPath("mig", "mag_556_60_drum")), customParts,
+                new C2SMagOpPacket(9, C2SMagOpPacket.MagOp.STRIP_OR_INSERT));
+        assertFalse(overwriteMounted.actionAccepted(), "STRIP_OR_INSERT must never overwrite/destroy a mounted empty drum");
+
+        // First reload with unmounted mag sets magazineStripped == false, magazineInserted == true
+        var firstReload = WeaponFsmEngine.handleReload(m4, ready, HiddenFaultData.NONE, MagazineOps.createEmpty(m4.caliberId(), 30), mag, OpticStateData.DEFAULT, AttachmentsData.EMPTY, customParts, new C2SReloadPacket(10, C2SReloadPacket.ReloadOp.TAC_RELOAD), 10L);
+        assertTrue(firstReload.actionAccepted());
+        assertFalse(firstReload.magazineStripped());
+        assertTrue(firstReload.magazineInserted());
+
+        // LRBHO flags
+        assertFalse(WeaponFsmEngine.hasLastRoundBoltHoldOpen(MigCanonicalCatalog.requireWeapon(ResourceLocation.fromNamespaceAndPath("mig", "weapon_s686_db"))));
+        assertFalse(WeaponFsmEngine.hasLastRoundBoltHoldOpen(MigCanonicalCatalog.requireWeapon(ResourceLocation.fromNamespaceAndPath("mig", "weapon_sv98_bolt"))));
+        assertFalse(WeaponFsmEngine.hasLastRoundBoltHoldOpen(MigCanonicalCatalog.requireWeapon(ResourceLocation.fromNamespaceAndPath("mig", "weapon_m249_saw"))));
+        assertTrue(WeaponFsmEngine.hasLastRoundBoltHoldOpen(MigCanonicalCatalog.requireWeapon(ResourceLocation.fromNamespaceAndPath("mig", "weapon_m14_wood"))));
+        assertTrue(WeaponFsmEngine.hasLastRoundBoltHoldOpen(MigCanonicalCatalog.requireWeapon(ResourceLocation.fromNamespaceAndPath("mig", "weapon_m14_ebr"))));
+
+        // Magazine class compatibility (no belt box on bolt gun, no 50-rd drum on compact pistol)
+        WeaponSpec sv98 = MigCanonicalCatalog.requireWeapon(ResourceLocation.fromNamespaceAndPath("mig", "weapon_sv98_bolt"));
+        PartSpec belt762r = MigCanonicalCatalog.findPart(ResourceLocation.fromNamespaceAndPath("mig", "mag_762x54r_100")).orElseThrow();
+        assertFalse(MigCanonicalCatalog.validateAttachment(sv98, AttachmentSlot.MAGAZINE, belt762r).valid());
+        WeaponSpec m9 = MigCanonicalCatalog.requireWeapon(MigCanonicalCatalog.WEAPON_M9);
+        PartSpec drum9 = MigCanonicalCatalog.findPart(ResourceLocation.fromNamespaceAndPath("mig", "mag_9x19_50_drum")).orElseThrow();
+        assertFalse(MigCanonicalCatalog.validateAttachment(m9, AttachmentSlot.MAGAZINE, drum9).valid());
+        WeaponSpec f57 = MigCanonicalCatalog.requireWeapon(ResourceLocation.fromNamespaceAndPath("mig", "weapon_f57_pistol"));
+        PartSpec mag57_50 = MigCanonicalCatalog.findPart(ResourceLocation.fromNamespaceAndPath("mig", "mag_57_50")).orElseThrow();
+        assertFalse(MigCanonicalCatalog.validateAttachment(f57, AttachmentSlot.MAGAZINE, mag57_50).valid());
+    }
+
+    @Test
+    void burstFollowUpPreservesLeanAndBreathHoldAndPow142ScalesAboveVRef() {
+        WeaponSpec m16 = MigCanonicalCatalog.requireWeapon(ResourceLocation.fromNamespaceAndPath("mig", "weapon_m16a4"));
+        WeaponStateData st = new WeaponStateData(WeaponFsmState.READY, FireMode.BURST, MigCanonicalCatalog.AMMO_556_M855,
+                MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE);
+        MagazineStateData mag = MagazineOps.createFilled(m16.caliberId(), 30, MigCanonicalCatalog.AMMO_556_M855, 10);
+        var f1 = WeaponFireCoordinator.resolveFire(
+                1, 0, m16, st, HiddenFaultData.NONE, mag, OpticStateData.DEFAULT, AttachmentsData.EMPTY, ServicePartsData.EMPTY,
+                new C2SFirePacket(1, 0, 0, MigConstants.BP_ONE, true),
+                0L, 1_620_000L, 0L, 2_000_000L, MigConstants.AMBIENT_TEMP_01K, 8, 10L, 9_999, 1L, false
+        );
+        long firstX = f1.spawnedProjectiles().get(0).xUm();
+        assertTrue(firstX != 0L, "Initial lean shot must offset muzzle X");
+
+        st = f1.fsmResult().state();
+        mag = f1.fsmResult().magazine();
+        long followX = 0L;
+        for (int t = 11; t <= 16; t++) {
+            var tr = WeaponFireCoordinator.tickWeapon(
+                    1, 0, m16, st, HiddenFaultData.NONE, mag, OpticStateData.DEFAULT, AttachmentsData.EMPTY, ServicePartsData.EMPTY,
+                    0L, 1_620_000L, 0L, 0, 0, MigConstants.BP_ONE, 2_000_000L,
+                    MigConstants.AMBIENT_TEMP_01K, 8, t, 9_999, true, false
+            );
+            st = tr.fsmResult().state();
+            mag = tr.fsmResult().magazine();
+            if (tr.burstShotFired()) {
+                followX = tr.cookOffProjectiles().get(0).xUm();
+                break;
+            }
+        }
+        assertEquals(firstX, followX, "Burst follow-up shot must preserve active lean offset");
+
+        // ExternalBallistics.pow142Bp scales strictly above 10_000 bp when v > vRef
+        assertTrue(io.github.muxue1230.mig.ballistics.ExternalBallistics.pow142Bp(1_100, 1_000) > 10_000);
+        assertEquals(14_513, io.github.muxue1230.mig.ballistics.ExternalBallistics.pow142Bp(1_300, 1_000));
+        assertEquals(14_513, io.github.muxue1230.mig.ballistics.ExternalBallistics.pow142Bp(1_600, 1_000));
+
+        // MigDatapackReloaders.parseAll does NOT mutate global snapshot
+        var before = io.github.muxue1230.mig.core.data.MigDatapackReloaders.get();
+        var parsed = io.github.muxue1230.mig.core.data.MigDatapackReloaders.parseAll(
+                java.util.Map.of(ResourceLocation.fromNamespaceAndPath("mig", "caliber_test"), "{\"display_name\":\"Test\",\"bore_um\":9000}"),
+                java.util.Map.of(), java.util.Map.of(), java.util.Map.of(), java.util.Map.of(), java.util.Map.of());
+        assertTrue(parsed.calibers().containsKey(ResourceLocation.fromNamespaceAndPath("mig", "caliber_test")));
+        assertSame(before, io.github.muxue1230.mig.core.data.MigDatapackReloaders.get());
     }
 }

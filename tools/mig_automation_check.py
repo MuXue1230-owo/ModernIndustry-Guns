@@ -30,12 +30,30 @@ BANNED_SUBSTRINGS = [
     "".join(["bar", "rett"]),
     "".join(["knight's arma", "ment"]),
     "".join(["fabrique nation", "ale"]),
+    "".join(["f", "n", " her", "stal"]),
     "".join(["mag", "pul"]),
     "".join(["m-", "lok"]),
     "".join(["eo", "tech"]),
     "".join(["trij", "icon"]),
     "".join(["aim", "point"]),
     "".join(["kalashnikov con", "cern"]),
+    "".join(["vu", "du"]),
+    "".join(["kr", "iss"]),
+    "".join(["smg_vec", "tor"]),
+    "".join(["vector_f", "lat"]),
+    "".join(["kr", "ink"]),
+    "".join(["sig sau", "er"]),
+    "".join(["moss", "berg"]),
+    "".join(["ben", "elli"]),
+    "".join(["st", "eyr"]),
+    "".join(["izhm", "ash"]),
+    "".join(["cz-u", "sa"]),
+    "".join(["mau", "ser"]),
+    "".join(["wal", "ther"]),
+    "".join(["brown", "ing"]),
+    "".join(["sau", "er"]),
+    "".join(["desert te", "ch"]),
+    "".join(["accuracy internat", "ional"]),
 ]
 BANNED_WHOLE_WORDS = [
     "".join(["mp", "5"]),
@@ -43,6 +61,8 @@ BANNED_WHOLE_WORDS = [
     "".join(["co", "lt"]),
     "".join(["f", "n"]),
     "".join(["ac", "og"]),
+    "".join(["r", "mr"]),
+    "".join(["u", "sp"]),
 ]
 
 ELECTRIC_FOR_MECHANICAL = {"oil_pump", "mining_rig"}
@@ -236,6 +256,222 @@ def check_facilities(mig_data_dir: Path, auto: AutoWorld, mig_structures: dict[s
     return errors
 
 
+def _parse_java_const_map(java_src: str) -> dict[str, str]:
+    consts: dict[str, str] = {}
+    for m in re.finditer(r'private\s+static\s+final\s+ResourceLocation\s+(\w+)\s*=\s*mig\("([^"]+)"\);', java_src):
+        consts[m.group(1)] = f"mig:{m.group(2)}"
+    for m in re.finditer(r'(?:public|private)\s+static\s+final\s+ResourceLocation\s+(\w+)\s*=\s*ResourceLocation\.fromNamespaceAndPath\((?:MigConstants\.MOD_ID|"([^"]+)"),\s*"([^"]+)"\);', java_src):
+        ns = m.group(2) or "mig"
+        consts[m.group(1)] = f"{ns}:{m.group(3)}"
+    return consts
+
+
+def _extract_block(src: str, marker: str) -> str:
+    idx = src.find(marker)
+    if idx < 0:
+        return ""
+    start = src.find("(", idx)
+    depth = 0
+    for i in range(start, len(src)):
+        if src[i] == "(":
+            depth += 1
+        elif src[i] == ")":
+            depth -= 1
+            if depth == 0:
+                return src[start + 1 : i]
+    return ""
+
+
+def _resolve_rl_expr(expr: str, consts: dict[str, str]) -> str:
+    expr = expr.strip()
+    m = re.fullmatch(r'mig\("([^"]+)"\)', expr)
+    if m:
+        return f"mig:{m.group(1)}"
+    m = re.fullmatch(r'ResourceLocation\.fromNamespaceAndPath\((?:MigConstants\.MOD_ID|"([^"]+)"),\s*"([^"]+)"\)', expr)
+    if m:
+        ns = m.group(1) or "mig"
+        return f"{ns}:{m.group(2)}"
+    if expr in consts:
+        return consts[expr]
+    return expr
+
+
+def _parse_json_recipe_spec(path: Path) -> tuple[str, int, dict[str, int], set[str], int, int]:
+    d = json.loads(path.read_text(encoding="utf-8"))
+    out = d["item_outputs"][0]["result"]
+    out_id = out["id"]
+    out_cnt = int(out.get("count", 1))
+    inputs: dict[str, int] = {}
+    dossiers: set[str] = set()
+    for ii in d.get("item_inputs", []):
+        ing = ii["ingredient"]
+        if ing.get("type") == "neoforge:components" and "mi:research_topic" in ing.get("components", {}):
+            dossiers.add(ing["components"]["mi:research_topic"])
+        elif "item" in ing:
+            inputs[ing["item"]] = inputs.get(ing["item"], 0) + int(ii.get("count", 1))
+    milling = int(d.get("conditions", {}).get("capabilities", {}).get("mi:operation/milling", 0))
+    duration = int(d.get("duration", 0))
+    return out_id, out_cnt, inputs, dossiers, milling, duration
+
+
+def check_java_recipe_parity(repo_root: Path, mig_data_dir: Path) -> list[str]:
+    errors: list[str] = []
+    logic_dir = repo_root / "mig-industry" / "src" / "main" / "java" / "io" / "github" / "muxue1230" / "mig" / "industry" / "logic"
+    if not logic_dir.exists():
+        return []
+
+    # 1. RiflingMachineLogic parity & superset ordering
+    rm_path = logic_dir / "RiflingMachineLogic.java"
+    if rm_path.is_file():
+        rm_src = rm_path.read_text(encoding="utf-8")
+        consts = _parse_java_const_map(rm_src)
+        block = _extract_block(rm_src, "public static final List<RiflingRecipe> RECIPES = List.of")
+        java_rifling: list[tuple[str, dict[str, int], set[str], int, int]] = []
+        pos = 0
+        while True:
+            idx = block.find("new RiflingRecipe(", pos)
+            if idx < 0:
+                break
+            entry = _extract_block(block, block[idx : idx + 20]) if False else ""
+            # Proper paren match starting at idx
+            pstart = block.find("(", idx)
+            depth = 0
+            pend = pstart
+            for i in range(pstart, len(block)):
+                if block[i] == "(":
+                    depth += 1
+                elif block[i] == ")":
+                    depth -= 1
+                    if depth == 0:
+                        pend = i
+                        break
+            body = block[pstart + 1 : pend]
+            pos = pend + 1
+            out_m = re.search(r'ResourceLocation\.fromNamespaceAndPath\(MigConstants\.MOD_ID,\s*"([^"]+)"\)', body)
+            if not out_m:
+                errors.append(f"Could not parse RiflingRecipe output in: {body[:80]}")
+                continue
+            out_id = f"mig:{out_m.group(1)}"
+            inputs: dict[str, int] = {}
+            for im in re.finditer(r'new\s+ItemReq\(((?:[^)(]+|\([^)(]*\))*),\s*(\d+)\)', body):
+                inputs[_resolve_rl_expr(im.group(1), consts)] = int(im.group(2))
+            dossiers: set[str] = set()
+            dos_idx = body.find("List.of(", body.find("List.of(") + 8)
+            if dos_idx >= 0:
+                dp_start = body.find("(", dos_idx)
+                dp_end = body.find(")", dp_start)
+                dos_body = body[dp_start + 1 : dp_end].strip()
+                if dos_body:
+                    for tok in dos_body.split(","):
+                        dossiers.add(_resolve_rl_expr(tok, consts))
+            tail = re.findall(r',\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*$', body.strip())
+            milling, duration = (int(tail[0][0]), int(tail[0][1])) if tail else (0, 0)
+            java_rifling.append((out_id, inputs, dossiers, milling, duration))
+
+        json_rifling = {}
+        for jp in sorted((mig_data_dir / "mig" / "recipe" / "rifling").glob("*.json")):
+            oid, _ocnt, jins, jdos, jmill, jdur = _parse_json_recipe_spec(jp)
+            json_rifling[oid] = (jins, jdos, jmill, jdur)
+        java_map = {oid: (ins, dos, mill, dur) for oid, ins, dos, mill, dur in java_rifling}
+        for oid in sorted(set(json_rifling) | set(java_map)):
+            if oid not in java_map:
+                errors.append(f"RiflingMachineLogic missing Java recipe for JSON {oid}")
+            elif oid not in json_rifling:
+                errors.append(f"RiflingMachineLogic has extra Java recipe with no JSON: {oid}")
+            elif java_map[oid] != json_rifling[oid]:
+                errors.append(f"RiflingMachineLogic parity mismatch for {oid}: java={java_map[oid]} vs json={json_rifling[oid]}")
+        # Superset shadowing check: if earlier recipe's inputs+dossiers are a subset of later recipe's, earlier shadows later
+        for i in range(len(java_rifling)):
+            oi, ii, di, _mi, _ti = java_rifling[i]
+            for j in range(i + 1, len(java_rifling)):
+                oj, ij, dj, _mj, _tj = java_rifling[j]
+                if all(ij.get(k, 0) >= v for k, v in ii.items()) and di <= dj:
+                    errors.append(f"RiflingMachineLogic superset shadowing: {oi} (idx {i}) shadows {oj} (idx {j})")
+
+    # 2. AmmoAssemblyLineLogic parity & superset ordering
+    al_path = logic_dir / "AmmoAssemblyLineLogic.java"
+    if al_path.is_file():
+        al_src = al_path.read_text(encoding="utf-8")
+        consts = _parse_java_const_map(al_src)
+        block = _extract_block(al_src, "public static final List<AmmoRecipe> RECIPES = List.of")
+        java_ammo: list[tuple[str, int, dict[str, int], set[str], int]] = []
+        pos = 0
+        while True:
+            idx = block.find("new AmmoRecipe(", pos)
+            if idx < 0:
+                break
+            pstart = block.find("(", idx)
+            depth = 0
+            pend = pstart
+            for i in range(pstart, len(block)):
+                if block[i] == "(":
+                    depth += 1
+                elif block[i] == ")":
+                    depth -= 1
+                    if depth == 0:
+                        pend = i
+                        break
+            body = block[pstart + 1 : pend]
+            pos = pend + 1
+            head_m = re.match(r'\s*mig\("([^"]+)"\)\s*,\s*(\d+)\s*,', body)
+            if not head_m:
+                errors.append(f"Could not parse AmmoRecipe header in: {body[:80]}")
+                continue
+            out_id = f"mig:{head_m.group(1)}"
+            out_cnt = int(head_m.group(2))
+            inputs: dict[str, int] = {}
+            for im in re.finditer(r'req\(((?:[^)(]+|\([^)(]*\))*),\s*(\d+)\)', body):
+                inputs[_resolve_rl_expr(im.group(1), consts)] = int(im.group(2))
+            list_start = body.find("List.of(")
+            list_open = body.find("(", list_start)
+            ldepth = 0
+            list_close = list_open
+            for i in range(list_open, len(body)):
+                if body[i] == "(":
+                    ldepth += 1
+                elif body[i] == ")":
+                    ldepth -= 1
+                    if ldepth == 0:
+                        list_close = i
+                        break
+            after_list = body[list_close + 1 :].lstrip()
+            if after_list.startswith(","):
+                after_list = after_list[1:].strip()
+            parts = [p.strip() for p in after_list.split(",")]
+            dos_expr = parts[0] if parts else "null"
+            dossiers = set() if dos_expr == "null" else {_resolve_rl_expr(dos_expr, consts)}
+            duration = 80
+            if len(parts) >= 2:
+                dur_tok = parts[1].strip()
+                if dur_tok == "DURATION_TICKS":
+                    dm = re.search(r'public\s+static\s+final\s+int\s+DURATION_TICKS\s*=\s*(\d+);', al_src)
+                    duration = int(dm.group(1)) if dm else 80
+                elif dur_tok.isdigit():
+                    duration = int(dur_tok)
+            java_ammo.append((out_id, out_cnt, inputs, dossiers, duration))
+
+        json_ammo = {}
+        for jp in sorted((mig_data_dir / "mig" / "recipe" / "ammo_assembly").glob("*.json")):
+            oid, ocnt, jins, jdos, _jmill, jdur = _parse_json_recipe_spec(jp)
+            json_ammo[oid] = (ocnt, jins, jdos, jdur)
+        java_map_a = {oid: (ocnt, ins, dos, dur) for oid, ocnt, ins, dos, dur in java_ammo}
+        for oid in sorted(set(json_ammo) | set(java_map_a)):
+            if oid not in java_map_a:
+                errors.append(f"AmmoAssemblyLineLogic missing Java recipe for JSON {oid}")
+            elif oid not in json_ammo:
+                errors.append(f"AmmoAssemblyLineLogic has extra Java recipe with no JSON: {oid}")
+            elif java_map_a[oid] != json_ammo[oid]:
+                errors.append(f"AmmoAssemblyLineLogic parity mismatch for {oid}: java={java_map_a[oid]} vs json={json_ammo[oid]}")
+        for i in range(len(java_ammo)):
+            oi, _ci, ii, di, _ti = java_ammo[i]
+            for j in range(i + 1, len(java_ammo)):
+                oj, _cj, ij, dj, _tj = java_ammo[j]
+                if all(ij.get(k, 0) >= v for k, v in ii.items()) and di <= dj:
+                    errors.append(f"AmmoAssemblyLineLogic superset shadowing: {oi} (idx {i}) shadows {oj} (idx {j})")
+
+    return errors
+
+
 def check_java_facilities(repo_root: Path, require_java: bool) -> list[str]:
     ind_dir = repo_root / "mig-industry" / "src" / "main" / "java"
     if not ind_dir.exists():
@@ -299,6 +535,10 @@ def scan_trademarks(repo_root: Path, extra_dirs: list[Path]) -> list[str]:
                 continue
             if resolved.name in {"TrademarkGuard.java", "TrademarkGuardTest.java"}:
                 continue
+            # Scan ALL filenames (including binary .png/.ogg assets) for banned trademarks
+            name_hits = find_trademark_violations(resolved.name)
+            if name_hits:
+                violations.append(f"Trademark violation in filename {resolved}: {sorted(set(name_hits))}")
             if resolved.suffix.lower() not in text_exts:
                 continue
             txt = resolved.read_text(encoding="utf-8", errors="ignore")
@@ -325,6 +565,7 @@ def main() -> int:
     errors: list[str] = []
     errors.extend(check_facilities(mig_data_dir, auto, mig_structures))
     errors.extend(check_java_facilities(repo_root, args.require_java))
+    errors.extend(check_java_recipe_parity(repo_root, mig_data_dir))
     errors.extend(scan_trademarks(repo_root, [args.data.resolve(), args.assets.resolve()]))
 
     if errors:

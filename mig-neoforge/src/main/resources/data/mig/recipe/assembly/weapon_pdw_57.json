@@ -28,9 +28,32 @@
     },
     {
       "ingredient": {
+        "item": "mig:trigger_assembly"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mig:recoil_spring_std"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
         "item": "mig:mag_57_50"
       },
       "count": 1
+    },
+    {
+      "ingredient": {
+        "type": "neoforge:components",
+        "items": "mi:technical_dossier",
+        "components": {
+          "mi:research_topic": "mig:match_rifling"
+        }
+      },
+      "count": 1,
+      "consumed": false
     }
   ],
   "item_outputs": [

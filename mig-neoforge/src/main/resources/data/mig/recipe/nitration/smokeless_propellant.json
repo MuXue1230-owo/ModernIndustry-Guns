@@ -10,12 +10,6 @@
     },
     {
       "ingredient": {
-        "item": "minecraft:comparator"
-      },
-      "count": 1
-    },
-    {
-      "ingredient": {
         "type": "neoforge:components",
         "items": "mi:technical_dossier",
         "components": {

@@ -28,6 +28,12 @@
     },
     {
       "ingredient": {
+        "item": "mig:recoil_spring_std"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
         "item": "mi:steel_plate"
       },
       "count": 1

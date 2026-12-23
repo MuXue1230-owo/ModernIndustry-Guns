@@ -49,6 +49,6 @@
     "burst_count": 2,
     "burst_rpm": 1200,
     "ergonomic_sway_bp": 7200,
-    "temperament_tag": "vector_flat"
+    "temperament_tag": "delayed_v_flat"
   }
 }

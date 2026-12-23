@@ -4,13 +4,13 @@
   "item_inputs": [
     {
       "ingredient": {
-        "item": "mig:barrel_shotgun_r1"
+        "item": "mig:barrel_shotgun_std"
       },
       "count": 1
     },
     {
       "ingredient": {
-        "item": "mig:receiver_stamped"
+        "item": "mig:receiver_shotgun"
       },
       "count": 1
     },
@@ -22,7 +22,7 @@
     },
     {
       "ingredient": {
-        "item": "mig:recoil_spring_heavy"
+        "item": "mi:steel_plate"
       },
       "count": 1
     }

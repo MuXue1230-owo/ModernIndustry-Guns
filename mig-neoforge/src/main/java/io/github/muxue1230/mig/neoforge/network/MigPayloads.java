@@ -216,8 +216,9 @@ public final class MigPayloads {
                 int vel = ByteBufCodecs.VAR_INT.decode(buf);
                 int delay = ByteBufCodecs.VAR_INT.decode(buf);
                 boolean tracer = ByteBufCodecs.BOOL.decode(buf);
+                int shooterId = ByteBufCodecs.VAR_INT.decode(buf);
                 return new BallisticEventPayload(new S2CBallisticEventPacket(
-                        ev, ammoId, sx, sy, sz, ex, ey, ez, vel, delay, tracer
+                        ev, ammoId, sx, sy, sz, ex, ey, ez, vel, delay, tracer, shooterId
                 ));
             }
 
@@ -235,6 +236,7 @@ public final class MigPayloads {
                 ByteBufCodecs.VAR_INT.encode(buf, p.velocityMmS());
                 ByteBufCodecs.VAR_INT.encode(buf, p.acousticDelayTicks());
                 ByteBufCodecs.BOOL.encode(buf, p.tracer());
+                ByteBufCodecs.VAR_INT.encode(buf, p.shooterEntityId());
             }
         };
 

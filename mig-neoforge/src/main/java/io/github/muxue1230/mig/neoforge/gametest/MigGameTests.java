@@ -66,7 +66,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Live NeoForge GameTests verifying all 241 items, engineering bindings,
+ * Live NeoForge GameTests verifying all 245 items, engineering bindings,
  * modular attachments/adapters/service parts, weapon temperament/burst/suppression,
  * live server handler persistence (hyper-burst, cook-off, mag sync),
  * and end-to-end {@code mig:ammo_assembly_line} + {@code mig:mag_loader} automation
@@ -75,7 +75,7 @@ import java.util.Set;
 @GameTestHolder(MigConstants.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class MigGameTests {
-    private static final int EXPECTED_MIG_ITEMS = 241;
+    private static final int EXPECTED_MIG_ITEMS = 245;
 
     @GameTest(template = "empty_9x9")
     public static void everyMigItemHasARecipe(GameTestHelper helper) {
@@ -115,6 +115,7 @@ public final class MigGameTests {
     public static void everyMigItemHasEngineeringBinding(GameTestHelper helper) {
         MigEngineeringCatalogue.Snapshot engSnap = MigEngineeringCatalogue.get();
         Method miLookup = resolveMiMaterialLookup();
+        helper.assertTrue(miLookup != null, "MI MaterialCatalogue.lookup(ResourceLocation) must be resolvable at runtime");
 
         List<ResourceLocation> migItems = new ArrayList<>();
         List<ResourceLocation> missingLocal = new ArrayList<>();
@@ -127,16 +128,14 @@ public final class MigGameTests {
                 if (!engSnap.hasItemBinding(id)) {
                     missingLocal.add(id);
                 }
-                if (miLookup != null) {
-                    try {
-                        Object sheet = miLookup.invoke(null, id);
-                        if (sheet == null) {
-                            missingMi.add(id);
-                        }
-                    } catch (ReflectiveOperationException e) {
-                        helper.fail("Failed invoking MaterialCatalogue.lookup for " + id + ": " + e);
-                        return;
+                try {
+                    Object sheet = miLookup.invoke(null, id);
+                    if (sheet == null) {
+                        missingMi.add(id);
                     }
+                } catch (ReflectiveOperationException e) {
+                    helper.fail("Failed invoking MaterialCatalogue.lookup for " + id + ": " + e);
+                    return;
                 }
             }
         }
@@ -240,19 +239,10 @@ public final class MigGameTests {
 
         Item expectedAmmo = requireItem("mig:ammo_556_m855");
 
-        // Tick until ammo_assembly_line produces 30 rounds and mag_loader fills mig:mag_m4a1_30 in SLOT_MAG_OUT
+        // Tick until ammo_assembly_line produces 30 rounds and real port auto-push feeds mag_loader into SLOT_MAG_OUT
         helper.succeedWhen(() -> {
             // Keep MV energy port supplied each tick
             MigPlatform.ports().insertEnergy(energyBe, 50_000L, false);
-
-            // If MI output port holds finished rounds and hasn't auto-pushed yet, assist or trigger autoPush
-            for (int s = 0; s < outputPort.getContainerSize(); s++) {
-                ItemStack st = outputPort.getItem(s);
-                if (!st.isEmpty() && st.getItem() == expectedAmmo && magLoader.getItem(MagLoaderCore.SLOT_AMMO_IN).isEmpty()) {
-                    magLoader.setItem(MagLoaderCore.SLOT_AMMO_IN, outputPort.removeItem(s, st.getCount()));
-                    break;
-                }
-            }
 
             ItemStack outMag = magLoader.getItem(MagLoaderCore.SLOT_MAG_OUT);
             helper.assertTrue(!outMag.isEmpty() && outMag.getItem() == magItem,
@@ -458,7 +448,7 @@ public final class MigGameTests {
         helper.assertTrue(MigCanonicalCatalog.OPTIC_LPVO_1_8X24.equals(m4.get(MigRegistriesNeo.ATTACHMENTS.get()).get(AttachmentSlot.OPTIC)),
                 "Barrel swap must preserve mounted optic");
 
-        // 4. AN-94 2-round hyper-burst & VSS-9x39 integral suppression
+        // 4. AN-94 2-round 1800 RPM hyper-burst discharges both rounds in the same tick & VSS-9x39 integral suppression
         WeaponSpec an94 = MigCanonicalCatalog.requireWeapon(ResourceLocation.fromNamespaceAndPath("mig", "weapon_an94_hb"));
         ResourceLocation ammo545 = ResourceLocation.fromNamespaceAndPath("mig", "ammo_545x39_ps");
         WeaponStateData anReady = new WeaponStateData(
@@ -472,15 +462,11 @@ public final class MigGameTests {
                 new C2SFirePacket(1, 0, 0, 0, false), 0, 1_620_000L, 0, 2_000_000L,
                 MigConstants.AMBIENT_TEMP_01K, 8, 100L, 9_999, 1L, false
         );
-        helper.assertTrue(b1.shotFired() && b1.fsmResult().state().burstRemaining() == 1,
-                "AN-94 BURST shot 1 must queue 1 follow-up round");
-        WeaponFireCoordinator.TickResolution b2 = WeaponFireCoordinator.tickWeapon(
-                1, 0, an94, b1.fsmResult().state(), b1.fsmResult().hiddenFault(), b1.fsmResult().magazine(),
-                OpticStateData.DEFAULT, AttachmentsData.EMPTY, ServicePartsData.EMPTY,
-                0, 1_620_000L, 0, 0, 0, MigConstants.AMBIENT_TEMP_01K, 8, 101L, 9_999, false, false
-        );
-        helper.assertTrue(b2.burstShotFired() && b2.fsmResult().state().burstRemaining() == 0,
-                "AN-94 1800 RPM hyper-burst must fire follow-up round on tick+1");
+        helper.assertTrue(b1.shotFired() && b1.spawnedProjectiles().size() == 2 && b1.fsmResult().state().burstRemaining() == 0,
+                "AN-94 1800 RPM hyper-burst must discharge both rounds on tick 0, got projectiles="
+                        + b1.spawnedProjectiles().size() + " burstRem=" + b1.fsmResult().state().burstRemaining());
+        helper.assertTrue(b1.fsmResult().magazine().count() == 4,
+                "AN-94 hyper-burst must consume 1 mag round (plus chambered round), got count=" + b1.fsmResult().magazine().count());
 
         WeaponSpec vss = MigCanonicalCatalog.requireWeapon(ResourceLocation.fromNamespaceAndPath("mig", "weapon_vss_9x39"));
         int vssSoundBp = WeaponFireCoordinator.computeEffectiveSoundModBp(vss, MigCanonicalCatalog.AttachmentModifiers.IDENTITY);
@@ -499,7 +485,7 @@ public final class MigGameTests {
         shooter.getInventory().clearContent();
         shooter.setPos(helper.absolutePos(new BlockPos(4, 2, 4)).getCenter());
 
-        // 1. Live AN-94 hyper-burst persisted through MigServerWeaponHandler.handleFire -> tickPlayer
+        // 1. Live AN-94 1800 RPM hyper-burst persisted deterministically through MigServerWeaponHandler.handleFireWithRoll
         ResourceLocation anId = ResourceLocation.fromNamespaceAndPath("mig", "weapon_an94_hb");
         ResourceLocation ammo545 = ResourceLocation.fromNamespaceAndPath("mig", "ammo_545x39_ps");
         ItemStack an94 = new ItemStack(requireItem(anId.toString()), 1);
@@ -507,20 +493,17 @@ public final class MigGameTests {
                 WeaponFsmState.READY, FireMode.BURST, ammo545,
                 MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE
         ));
+        an94.set(MigRegistriesNeo.ATTACHMENTS.get(), AttachmentsData.EMPTY.withSlot(
+                AttachmentSlot.MAGAZINE, ResourceLocation.fromNamespaceAndPath("mig", "mag_545_30")));
         an94.set(MigRegistriesNeo.MAGAZINE_STATE.get(),
                 MagazineOps.createFilled(MigCanonicalCatalog.CALIBER_545X39, 30, ammo545, 5));
         shooter.setItemInHand(InteractionHand.MAIN_HAND, an94);
 
-        MigServerWeaponHandler.handleFire(shooter, new C2SFirePacket(1, 0, 0, 0, false));
-        WeaponStateData afterShot1 = an94.get(MigRegistriesNeo.WEAPON_STATE.get());
-        helper.assertTrue(afterShot1 != null && afterShot1.burstRemaining() == 1,
-                "Live handleFire on AN-94 BURST must persist burstRemaining=1 on server ItemStack, got: " + afterShot1);
-
-        MigServerWeaponHandler.tickPlayer(shooter);
-        WeaponStateData afterShot2 = an94.get(MigRegistriesNeo.WEAPON_STATE.get());
+        MigServerWeaponHandler.handleFireWithRoll(shooter, new C2SFirePacket(1, 0, 0, 0, false), 9_999);
+        WeaponStateData afterBurst = an94.get(MigRegistriesNeo.WEAPON_STATE.get());
         MagazineStateData anMagAfter = an94.get(MigRegistriesNeo.MAGAZINE_STATE.get());
-        helper.assertTrue(afterShot2 != null && afterShot2.burstRemaining() == 0,
-                "Live tickPlayer must consume burstRemaining to 0 after AN-94 shot 2, got: " + afterShot2);
+        helper.assertTrue(afterBurst != null && afterBurst.burstRemaining() == 0,
+                "Live handleFireWithRoll on AN-94 1800 RPM BURST must finish both rounds in tick 0, got: " + afterBurst);
         helper.assertTrue(anMagAfter != null && anMagAfter.count() == 4,
                 "Live AN-94 hyper-burst must pop & fire round 2 (4 remaining in mag), got: " + anMagAfter);
 
@@ -550,16 +533,29 @@ public final class MigGameTests {
         helper.assertTrue(containsItem(shooter.getInventory(), requireItem(drumId.toString())),
                 "Ejected 60-round drum must be returned to player inventory");
 
-        // 3. Live M40A5 magazine eject returns mig:mag_762x51_5 with all rounds intact
+        // 3a. Negative anti-dupe test: ejecting unmounted M40A5 magazine must return NOTHING
         shooter.getInventory().clearContent();
-        ItemStack m40 = new ItemStack(requireItem("mig:weapon_m40a5_bolt"), 1);
+        ItemStack m40Unmounted = new ItemStack(requireItem("mig:weapon_m40a5_bolt"), 1);
         MagazineStateData mag5 = MagazineOps.createFilled(MigCanonicalCatalog.CALIBER_762X51, 5, MigCanonicalCatalog.AMMO_762X51_M118, 4);
+        m40Unmounted.set(MigRegistriesNeo.MAGAZINE_STATE.get(), mag5);
+        m40Unmounted.set(MigRegistriesNeo.ATTACHMENTS.get(), AttachmentsData.EMPTY);
+        m40Unmounted.set(MigRegistriesNeo.WEAPON_STATE.get(), WeaponStateData.DEFAULT);
+        shooter.setItemInHand(InteractionHand.MAIN_HAND, m40Unmounted);
+
+        MigServerWeaponHandler.handleMagOp(shooter, new C2SMagOpPacket(3, C2SMagOpPacket.MagOp.EJECT_MAG));
+        Item expectedMag5 = requireItem("mig:mag_762x51_5");
+        helper.assertTrue(!containsItem(shooter.getInventory(), expectedMag5),
+                "Unmounted M40A5 eject MUST NOT conjure a free mig:mag_762x51_5");
+
+        // 3b. Positive test: live M40A5 with real mounted mig:mag_762x51_5 ejects it with all 4 rounds intact
+        ItemStack m40 = new ItemStack(requireItem("mig:weapon_m40a5_bolt"), 1);
+        m40.set(MigRegistriesNeo.ATTACHMENTS.get(), AttachmentsData.EMPTY.withSlot(
+                AttachmentSlot.MAGAZINE, ResourceLocation.fromNamespaceAndPath("mig", "mag_762x51_5")));
         m40.set(MigRegistriesNeo.MAGAZINE_STATE.get(), mag5);
         m40.set(MigRegistriesNeo.WEAPON_STATE.get(), WeaponStateData.DEFAULT);
         shooter.setItemInHand(InteractionHand.MAIN_HAND, m40);
 
-        MigServerWeaponHandler.handleMagOp(shooter, new C2SMagOpPacket(3, C2SMagOpPacket.MagOp.EJECT_MAG));
-        Item expectedMag5 = requireItem("mig:mag_762x51_5");
+        MigServerWeaponHandler.handleMagOp(shooter, new C2SMagOpPacket(4, C2SMagOpPacket.MagOp.EJECT_MAG));
         ItemStack returnedMag5 = ItemStack.EMPTY;
         for (int i = 0; i < shooter.getInventory().getContainerSize(); i++) {
             ItemStack st = shooter.getInventory().getItem(i);
@@ -570,6 +566,9 @@ public final class MigGameTests {
         }
         helper.assertTrue(!returnedMag5.isEmpty() && mag5.equals(returnedMag5.get(MigRegistriesNeo.MAGAZINE_STATE.get())),
                 "Ejecting M40A5 mag must return mig:mag_762x51_5 with all 4 rounds intact, got: " + returnedMag5);
+        AttachmentsData m40After = m40.get(MigRegistriesNeo.ATTACHMENTS.get());
+        helper.assertTrue(m40After == null || m40After.get(AttachmentSlot.MAGAZINE) == null,
+                "Ejecting M40A5 mag must clear ATTACHMENTS.MAGAZINE");
 
         // 4. Live closed-bolt cook-off persists cookOffTicks on server ItemStack and discharges
         ItemStack hotM4 = new ItemStack(requireItem("mig:weapon_m4a1"), 1);
@@ -580,13 +579,13 @@ public final class MigGameTests {
         hotM4.set(MigRegistriesNeo.MAGAZINE_STATE.get(), MagazineOps.createEmpty(MigCanonicalCatalog.CALIBER_556X45, 30));
         shooter.setItemInHand(InteractionHand.MAIN_HAND, hotM4);
 
-        MigServerWeaponHandler.tickPlayer(shooter);
+        MigServerWeaponHandler.tickPlayerWithRoll(shooter, 9_999);
         WeaponStateData armed = hotM4.get(MigRegistriesNeo.WEAPON_STATE.get());
         helper.assertTrue(armed != null && armed.cookOffTicks() > 0,
                 "Hot closed-bolt M4A1 must persist cookOffTicks > 0 on server ItemStack, got: " + armed);
         boolean cookedOff = false;
         for (int t = 0; t < 65; t++) {
-            MigServerWeaponHandler.tickPlayer(shooter);
+            MigServerWeaponHandler.tickPlayerWithRoll(shooter, 9_999);
             WeaponStateData cur = hotM4.get(MigRegistriesNeo.WEAPON_STATE.get());
             if (cur != null && !cur.hasChamberedRound()) {
                 cookedOff = true;

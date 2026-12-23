@@ -37,17 +37,18 @@ public final class ExternalBallistics {
     };
 
     /**
-     * 11-point velocity ratio breakpoints in basis points ({@code 10_000 = 1.0}).
+     * 14-point velocity ratio breakpoints in basis points ({@code 10_000 = 1.0}, extended to {@code 13_000 = 1.3}
+     * so longer barrels above reference length gain realistic penetration scaling).
      */
     public static final int[] VEL_RATIO_BP = {
-            0, 1_000, 2_000, 3_000, 4_000, 5_000, 6_000, 7_000, 8_000, 9_000, 10_000
+            0, 1_000, 2_000, 3_000, 4_000, 5_000, 6_000, 7_000, 8_000, 9_000, 10_000, 11_000, 12_000, 13_000
     };
 
     /**
-     * 11-point piecewise-linear LUT approximating {@code (v / vRef)^1.42} in basis points.
+     * 14-point piecewise-linear LUT approximating {@code (v / vRef)^1.42} in basis points.
      */
     public static final int[] POW142_BP = {
-            0, 380, 1_017, 1_809, 2_722, 3_737, 4_841, 6_026, 7_284, 8_610, 10_000
+            0, 380, 1_017, 1_809, 2_722, 3_737, 4_841, 6_026, 7_284, 8_610, 10_000, 11_450, 12_955, 14_513
     };
 
     private ExternalBallistics() {}
@@ -159,15 +160,13 @@ public final class ExternalBallistics {
     }
 
     /**
-     * Evaluates {@code (v / vRef)^1.42} in basis points using the 11-point integer LUT.
-     * Values above {@code vRef} clamp at {@code 10_000 bp} unless extrapolated? Wait: clamped to {@code [0, 10_000]}
-     * per {@code VEL_RATIO_BP} table bounds, or linear above if v > vRef; wait: LUT clamps at [0, 10_000] per
-     * {@link MigFixedMath#interpolatePiecewise(int[], int[], int)}.
+     * Evaluates {@code (v / vRef)^1.42} in basis points using the 14-point integer LUT over {@code [0, 1.3]}.
+     * Ratios above {@code 1.3} clamp cleanly to {@code 13_000 bp} ({@code 14_513 bp} output).
      */
     public static int pow142Bp(int vMmS, int vRefMmS) {
         if (vRefMmS <= 0) throw new IllegalArgumentException("vRefMmS must be > 0");
         if (vMmS <= 0) return 0;
-        int ratioBp = MigFixedMath.clamp((int) FixedMath.mulDiv(vMmS, MigConstants.BP_ONE, vRefMmS), 0, MigConstants.BP_ONE);
+        int ratioBp = MigFixedMath.clamp((int) FixedMath.mulDiv(vMmS, MigConstants.BP_ONE, vRefMmS), 0, 13_000);
         return MigFixedMath.interpolatePiecewise(VEL_RATIO_BP, POW142_BP, ratioBp);
     }
 

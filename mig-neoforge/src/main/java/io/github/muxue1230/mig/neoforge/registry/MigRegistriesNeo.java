@@ -58,7 +58,7 @@ import java.util.function.Supplier;
 
 /**
  * Canonical NeoForge registry definitions for all 8 DataComponents, 7 Blocks, 4 BlockEntities,
- * 241 Items, 20 SoundEvents, 2 MenuTypes, and the {@code mig} CreativeModeTab.
+ * 245 Items, 20 SoundEvents, 2 MenuTypes, and the {@code mig} CreativeModeTab.
  */
 public final class MigRegistriesNeo {
     private MigRegistriesNeo() {}
@@ -194,7 +194,7 @@ public final class MigRegistriesNeo {
     public static final DeferredHolder<SoundEvent, SoundEvent> SOUND_MAG_LOADER = registerSound("machine.mag_loader");
     public static final DeferredHolder<SoundEvent, SoundEvent> SOUND_CHRONOGRAPH_BEEP = registerSound("machine.chronograph_beep");
 
-    // ---- 116 Items ----
+    // ---- 245 Items ----
     // 7 BlockItems
     public static final DeferredItem<BlockItem> ITEM_RIFLING_MACHINE_CONTROLLER = regBlockItem("rifling_machine_controller", RIFLING_MACHINE_CONTROLLER);
     public static final DeferredItem<BlockItem> ITEM_NITRATION_REACTOR_CONTROLLER = regBlockItem("nitration_reactor_controller", NITRATION_REACTOR_CONTROLLER);
@@ -204,7 +204,7 @@ public final class MigRegistriesNeo {
     public static final DeferredItem<BlockItem> ITEM_BALLISTIC_CHRONOGRAPH = regBlockItem("ballistic_chronograph", BALLISTIC_CHRONOGRAPH);
     public static final DeferredItem<BlockItem> ITEM_NITRATION_CONTROL_VALVE = regBlockItem("nitration_control_valve", NITRATION_CONTROL_VALVE);
 
-    // 11 Weapons
+    // 11 Named Weapon Constants (60 total weapons registered in static block below)
     public static final DeferredItem<MigWeaponItem> WEAPON_M357_SERVICE = regWeapon("weapon_m357_service");
     public static final DeferredItem<MigWeaponItem> WEAPON_M870 = regWeapon("weapon_m870");
     public static final DeferredItem<MigWeaponItem> WEAPON_M24 = regWeapon("weapon_m24");
@@ -264,10 +264,12 @@ public final class MigRegistriesNeo {
             regPlate(plateId.getPath());
         }
 
-        // 54 Industrial Tooling, Barrels, Service Parts, Receivers, Propellants & Munitions Intermediates
+        // 58 Industrial Tooling, Barrels, Service Parts, Receivers, Propellants & Munitions Intermediates
         regMat("rifling_broach", "r2", false);
         regMat("barrel_revolver_r1", "r1", false);
+        regMat("barrel_pistol_r1", "r1", false);
         regMat("barrel_shotgun_r1", "r1", false);
+        regMat("barrel_shotgun_std", "r2", false);
         regMat("barrel_rifle_r1", "r1", false);
         regMat("barrel_blank_pistol", "r2", false);
         regMat("barrel_blank_rifle", "r2", false);
@@ -280,6 +282,8 @@ public final class MigRegistriesNeo {
         regMat("barrel_magnum_match", "r4", false);
 
         regMat("receiver_revolver", "r1", false);
+        regMat("receiver_pistol_r1", "r1", false);
+        regMat("receiver_smg_r1", "r1", false);
         regMat("receiver_shotgun", "r1", false);
         regMat("receiver_bolt_action", "r1", false);
         regMat("receiver_pistol", "r2", false);

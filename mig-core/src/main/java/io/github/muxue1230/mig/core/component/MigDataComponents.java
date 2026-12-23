@@ -76,9 +76,10 @@ public final class MigDataComponents {
             Codec.INT.optionalFieldOf("state_timer", 0).forGetter(WeaponStateData::stateTimerTicks),
             Codec.INT.optionalFieldOf("cook_off_ticks", 0).forGetter(WeaponStateData::cookOffTicks),
             FAULT_TYPE_CODEC.optionalFieldOf("fault_tag", FaultType.NONE).forGetter(WeaponStateData::diagnosticFaultTag),
-            Codec.INT.optionalFieldOf("burst_remaining", 0).forGetter(WeaponStateData::burstRemaining)
-    ).apply(i, (fsm, mode, chambered, temp, wear, fouling, bolt, timer, cookOff, fault, burst) ->
-            new WeaponStateData(fsm, mode, chambered.orElse(null), temp, wear, fouling, bolt, timer, cookOff, fault, burst)));
+            Codec.INT.optionalFieldOf("burst_remaining", 0).forGetter(WeaponStateData::burstRemaining),
+            Codec.INT.optionalFieldOf("cycle_debt_mticks", 0).forGetter(WeaponStateData::cycleDebtMticks)
+    ).apply(i, (fsm, mode, chambered, temp, wear, fouling, bolt, timer, cookOff, fault, burst, debt) ->
+            new WeaponStateData(fsm, mode, chambered.orElse(null), temp, wear, fouling, bolt, timer, cookOff, fault, burst, debt)));
 
     /**
      * Network StreamCodec for {@code mig:weapon_state}: strictly strips {@code diagnosticFaultTag} to {@link FaultType#NONE}
@@ -181,7 +182,8 @@ public final class MigDataComponents {
             ResourceLocation.CODEC.fieldOf("part_id").forGetter(InstalledServicePart::partId),
             Codec.INT.optionalFieldOf("wear_bp", 0).forGetter(InstalledServicePart::wearBp),
             Codec.INT.optionalFieldOf("workmanship", MigConstants.DEFAULT_WORKMANSHIP).forGetter(InstalledServicePart::workmanship),
-            Codec.INT.optionalFieldOf("heat_treatment", MigConstants.DEFAULT_HEAT_TREATMENT).forGetter(InstalledServicePart::heatTreatment)
+            Codec.INT.optionalFieldOf("heat_treatment", MigConstants.DEFAULT_HEAT_TREATMENT).forGetter(InstalledServicePart::heatTreatment),
+            Codec.INT.optionalFieldOf("temperature_01k", MigConstants.AMBIENT_TEMP_01K).forGetter(InstalledServicePart::temperature01K)
     ).apply(i, InstalledServicePart::new));
 
     public static final StreamCodec<ByteBuf, InstalledServicePart> INSTALLED_SERVICE_PART_STREAM_CODEC = StreamCodec.composite(
@@ -189,6 +191,7 @@ public final class MigDataComponents {
             ByteBufCodecs.VAR_INT, InstalledServicePart::wearBp,
             ByteBufCodecs.VAR_INT, InstalledServicePart::workmanship,
             ByteBufCodecs.VAR_INT, InstalledServicePart::heatTreatment,
+            ByteBufCodecs.VAR_INT, InstalledServicePart::temperature01K,
             InstalledServicePart::new
     );
 

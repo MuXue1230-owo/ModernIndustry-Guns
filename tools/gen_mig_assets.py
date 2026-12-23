@@ -184,16 +184,16 @@ def gen_weapon_textures(tex_dir: Path) -> None:
             if arch == "pistol_comp":
                 fill_rect(brl, 32, 32, 23, 12, 26, 15, (*rec_col, 255))  # compensator
                 fill_rect(rec, 32, 32, x0 + 2, 22, x0 + 5, 27, (*mag_col, 255))  # extended mag
-        elif arch in ("smg", "smg_vector", "bullpup_pdw"):
+        elif arch in ("smg", "smg_cb_45", "bullpup_pdw"):
             if arch == "bullpup_pdw":
                 fill_rect(rec, 32, 32, 5, 12, 22, 18, (*trim_col, 255))
                 fill_rect(rec, 32, 32, 9, 10, 22, 12, (*mag_col, 255))  # top horizontal mag
                 fill_rect(rec, 32, 32, 12, 18, 15, 22, (*brl_col, 255))  # grip hole
                 fill_rect(brl, 32, 32, 22, 13, 25, 15, (*brl_col, 255))
-            elif arch == "smg_vector":
+            elif arch == "smg_cb_45":
                 fill_rect(rec, 32, 32, 3, 13, 8, 16, (*trim_col, 255))  # folding stock
                 fill_rect(rec, 32, 32, 8, 12, 21, 17, (*rec_col, 255))
-                fill_rect(rec, 32, 32, 15, 17, 20, 22, (*trim_col, 255))  # vector housing
+                fill_rect(rec, 32, 32, 15, 17, 20, 22, (*trim_col, 255))  # delayed-blowback housing
                 fill_rect(rec, 32, 32, 16, 22, 19, 27, (*mag_col, 255))  # angled mag
                 fill_rect(rec, 32, 32, 9, 17, 12, 23, (*trim_col, 255))  # grip
                 fill_rect(brl, 32, 32, 21, 13, 25, 15, (*brl_col, 255))
@@ -420,15 +420,39 @@ def gen_item_textures(tex_dir: Path) -> None:
         write_png(tex_dir / "item" / f"{mid}.png", 16, 16, px)
 
     # HUD Scope Reticles (64x64)
-    for reticle in ("reflex", "holo", "prism", "lpvo", "mil_dot", "thermal"):
+    for reticle in ("reflex", "holo", "prism", "lpvo", "mil_dot", "bdc", "thermal"):
         px = make_canvas(64, 64)
-        col = (255, 55, 45, 235) if reticle in ("reflex", "holo", "lpvo") else (40, 240, 95, 235) if reticle == "thermal" else (25, 25, 25, 230)
+        col = (
+            (255, 55, 45, 235) if reticle in ("reflex", "holo", "lpvo")
+            else (40, 240, 95, 235) if reticle == "thermal"
+            else (235, 190, 45, 235) if reticle == "bdc"
+            else (25, 25, 25, 235)
+        )
         for i in range(64):
             if abs(i - 32) > 4:
-                if reticle in ("prism", "lpvo", "mil_dot", "thermal"):
+                if reticle in ("prism", "lpvo", "mil_dot", "bdc", "thermal"):
                     put_px(px, 64, 64, i, 32, col)
-                    put_px(px, 64, 64, 32, i, col)
-        fill_rect(px, 64, 64, 31, 31, 32, 32, (255, 65, 55, 255))
+                    if reticle != "bdc" or i > 32:
+                        put_px(px, 64, 64, 32, i, col)
+        if reticle == "mil_dot":
+            for off in (8, 14, 20, 26, 38, 44, 50, 56):
+                put_px(px, 64, 64, off, 31, col)
+                put_px(px, 64, 64, off, 33, col)
+                put_px(px, 64, 64, 31, off, col)
+                put_px(px, 64, 64, 33, off, col)
+        elif reticle == "bdc":
+            # Central chevron + lower BDC chevrons
+            for cy in (32, 38, 45):
+                for dx in range(1, 4):
+                    put_px(px, 64, 64, 32 - dx, cy + dx, col)
+                    put_px(px, 64, 64, 32 + dx, cy + dx, col)
+                put_px(px, 64, 64, 32, cy, (255, 85, 50, 255) if cy == 32 else col)
+            # Bottom-left stadia rangefinder curve hint
+            for dx in range(12):
+                put_px(px, 64, 64, 10 + dx, 54, col)
+                put_px(px, 64, 64, 10 + dx, 52 - (dx * dx) // 22, col)
+        else:
+            fill_rect(px, 64, 64, 31, 31, 32, 32, (255, 65, 55, 255))
         if reticle in ("holo", "prism"):
             for deg in range(0, 360, 6):
                 rx = int(round(32 + 12 * math.cos(math.radians(deg))))
@@ -592,11 +616,13 @@ SOUND_DEFS: list[tuple[str, str, str]] = [
 ]
 
 
-def gen_sounds(assets_dir: Path) -> None:
+def gen_sounds(assets_dir: Path, force_audio: bool = False) -> None:
     sounds_json: dict[str, Any] = {}
     for sname, _, _ in SOUND_DEFS:
         event_id = sname.replace("/", ".")
-        _write_ogg_vorbis(assets_dir / "sounds" / f"{sname}.ogg", _synth_sfx(sname))
+        ogg_path = assets_dir / "sounds" / f"{sname}.ogg"
+        if force_audio or not ogg_path.exists():
+            _write_ogg_vorbis(ogg_path, _synth_sfx(sname))
         sounds_json[event_id] = {
             "subtitle": f"subtitles.mig.{event_id}",
             "sounds": [f"mig:{sname}"],
@@ -622,6 +648,44 @@ def gen_lang(assets_dir: Path) -> None:
         "key.mig.zero_down": "Zero Elevation Down",
         "key.mig.breath_hold": "Hold Breath",
         "tooltip.mig.manufacturer": "Manufactured by MI-ARSENAL",
+        "tooltip.mig.no_mag": "Magazine: None mounted",
+        "tooltip.mig.attachments": "Attachments",
+        "tooltip.mig.service_parts": "Service Parts",
+        "tooltip.mig.service_part.barrel": "Barrel",
+        "tooltip.mig.service_part.bolt_carrier": "Bolt Carrier",
+        "tooltip.mig.service_part.trigger": "Trigger",
+        "tooltip.mig.service_part.recoil_spring": "Recoil Spring",
+        "tooltip.mig.optic_zero": "Optic Zero: %sm",
+        "tooltip.mig.mag_capacity": "Capacity: %s",
+        "tooltip.mig.mounted_prefix": " - %s: %s",
+        "msg.mig.mag_check.no_mag": "Magwell empty",
+        "msg.mig.mag_check.empty": "Feels empty",
+        "msg.mig.mag_check.nearly_empty": "Nearly empty",
+        "msg.mig.mag_check.quarter": "About a quarter left",
+        "msg.mig.mag_check.half": "Roughly half full",
+        "msg.mig.mag_check.three_quarter": "Mostly full",
+        "msg.mig.mag_check.almost_full": "Nearly full",
+        "msg.mig.mag_check.full": "Feels full",
+        "gui.mig.bench.title": "Gunsmith Bench",
+        "gui.mig.bench.btn.assemble": "Assemble",
+        "gui.mig.bench.btn.repair": "Repair",
+        "gui.mig.bench.btn.swap_barrel": "Barrel",
+        "gui.mig.bench.btn.swap_part": "Svc Part",
+        "gui.mig.bench.btn.mount": "Mount",
+        "gui.mig.bench.btn.unmount": "Unmount",
+        "gui.mig.bench.btn.diagnose": "Diagnose",
+        "gui.mig.bench.btn.clear_fault": "Clear",
+        "gui.mig.bench.btn.author_dossier": "Dossier",
+        "gui.mig.bench.status.ready": "Bench Ready",
+        "gui.mig.bench.status.ok": "Done",
+        "gui.mig.bench.status.fail": "Failed: %s",
+        "gui.mig.bench.slot.weapon": "Weapon",
+        "gui.mig.bench.slot.part": "Part",
+        "gui.mig.bench.slot.output": "Output",
+        "gui.mig.mag_loader.title": "Magazine Loader",
+        "gui.mig.mag_loader.magazine": "Mag",
+        "gui.mig.mag_loader.ammo": "Ammo",
+        "gui.mig.mag_loader.progress": "Loading: %s%%",
         "condition.mig.munitions_safety": "Requires Sealed Storage <= 35°C",
     }
     zh: dict[str, str] = {
@@ -641,8 +705,112 @@ def gen_lang(assets_dir: Path) -> None:
         "key.mig.zero_down": "归零距离下调",
         "key.mig.breath_hold": "屏息稳枪",
         "tooltip.mig.manufacturer": "MI-ARSENAL 兵工厂制造",
+        "tooltip.mig.no_mag": "弹匣：未安装",
+        "tooltip.mig.attachments": "已装配件",
+        "tooltip.mig.service_parts": "可替换内件",
+        "tooltip.mig.service_part.barrel": "枪管",
+        "tooltip.mig.service_part.bolt_carrier": "枪机框",
+        "tooltip.mig.service_part.trigger": "扳机",
+        "tooltip.mig.service_part.recoil_spring": "复进簧",
+        "tooltip.mig.optic_zero": "瞄具归零：%s 米",
+        "tooltip.mig.mag_capacity": "弹容：%s",
+        "tooltip.mig.mounted_prefix": " - %s：%s",
+        "msg.mig.mag_check.no_mag": "弹匣井空着",
+        "msg.mig.mag_check.empty": "摸着已经空了",
+        "msg.mig.mag_check.nearly_empty": "快空了",
+        "msg.mig.mag_check.quarter": "大约剩四分之一",
+        "msg.mig.mag_check.half": "大约一半",
+        "msg.mig.mag_check.three_quarter": "大部分还有",
+        "msg.mig.mag_check.almost_full": "接近满匣",
+        "msg.mig.mag_check.full": "感觉是满的",
+        "gui.mig.bench.title": "枪械工台",
+        "gui.mig.bench.btn.assemble": "组装",
+        "gui.mig.bench.btn.repair": "维修",
+        "gui.mig.bench.btn.swap_barrel": "换枪管",
+        "gui.mig.bench.btn.swap_part": "换内件",
+        "gui.mig.bench.btn.mount": "安装",
+        "gui.mig.bench.btn.unmount": "拆卸",
+        "gui.mig.bench.btn.diagnose": "诊断",
+        "gui.mig.bench.btn.clear_fault": "排障",
+        "gui.mig.bench.btn.author_dossier": "编纂卷宗",
+        "gui.mig.bench.status.ready": "工台就绪",
+        "gui.mig.bench.status.ok": "操作完成",
+        "gui.mig.bench.status.fail": "操作失败：%s",
+        "gui.mig.bench.slot.weapon": "武器",
+        "gui.mig.bench.slot.part": "配件",
+        "gui.mig.bench.slot.output": "成品",
+        "gui.mig.mag_loader.title": "装弹机",
+        "gui.mig.mag_loader.magazine": "弹匣",
+        "gui.mig.mag_loader.ammo": "弹药",
+        "gui.mig.mag_loader.progress": "装弹进度：%s%%",
         "condition.mig.munitions_safety": "需要密封仓储且温度 <= 35°C",
     }
+
+    temperament_labels: dict[str, tuple[str, str]] = {
+        "ak74_flat": ("Low-recoil flat impulse", "低后坐平直脉冲"),
+        "ak_smg_steady": ("Steady stamped SMG", "稳健冲压冲锋枪"),
+        "amr_bolt_compact": ("Compact heavy bolt kick", "紧凑重型栓动后坐"),
+        "amr_bullpup_bolt": ("Bullpup anti-materiel surge", "无托反器材强后坐"),
+        "amr_short_recoil": ("Heavy reciprocating barrel surge", "重型枪管短后坐"),
+        "battle_climb": ("Sharp full-power muzzle climb", "全威力明显上跳"),
+        "blowback_snappy": ("Snappy direct blowback", "脆爽自由枪机"),
+        "bolt_precision": ("Crisp match bolt cycle", "清脆比赛级拉栓"),
+        "bolt_surgical": ("Surgical long-range stillness", "精准远距沉稳"),
+        "bolt_target_heavy": ("Heavy target-rifle settle", "重型靶枪回正"),
+        "break_action_choked": ("Brisk choked break-action", "利落收束双管"),
+        "buffered_heavy": ("Soft hydraulic-buffered pulse", "缓冲柔顺长点"),
+        "bullpup_balanced": ("Balanced rear-heavy pivot", "平衡后重心无托"),
+        "bullpup_buzz": ("Rapid high-tempo bullpup", "高速紧凑无托"),
+        "chassis_heavy_dmr": ("Anchored chassis DMR", "重型底盘精确射手"),
+        "chug_open_bolt": ("Slow rhythmic open-bolt", "慢节拍开膛连射"),
+        "claw_bolt_classic": ("Controlled classic bolt throw", "经典受控拉栓"),
+        "closed_lmg_steady": ("Steady closed-bolt support", "稳健闭膛支援"),
+        "delayed_v_flat": ("Super-flat downward-delayed impulse", "下导延迟超平弹道"),
+        "di_crisp": ("Crisp direct-impingement snap", "利落导气直吹"),
+        "di_dmr_flat": ("Flat precision gas rifle", "平直精度导气"),
+        "dmr_light_snap": ("Light-frame quick snap", "轻框快回弹射手"),
+        "dual_mode_brute": ("Switchable pump/semi powerhouse", "泵动半自动双模重火力"),
+        "duty_balanced": ("Balanced duty handling", "均衡勤务手感"),
+        "gas_shotgun_fast": ("Fast auto-regulating gas shotgun", "高速气导半自动霰弹"),
+        "gpmg_agile_open": ("Agile open-bolt belt gun", "机动开膛弹链机枪"),
+        "gpmg_anchor_open": ("Heavy anchored belt gun", "重稳锚定弹链机枪"),
+        "hv_feather": ("Featherweight hyper-velocity", "轻羽超高速弹道"),
+        "hyper_burst": ("Shifted-pulse hyper-burst", "延迟后坐超高速点射"),
+        "long_stroke_kick": ("Pronounced long-stroke thump", "明显长行程活塞冲击"),
+        "long_tilting_br": ("Long-receiver tilting impulse", "长机匣偏转后坐"),
+        "low_bore_flat": ("Low bore-axis flat recoil", "低枪轴线平直后坐"),
+        "machine_pistol_burst": ("Fierce rapid-burst sidearm", "猛烈连射冲锋手枪"),
+        "mag_shotgun_kick": ("Punchy mag-fed scattergun", "强劲弹匣霰弹冲击"),
+        "magnum_bolt_titan": ("Massive magnum recoil impulse", "巨量马格南后坐"),
+        "magnum_bullpup": ("Compact magnum surge", "紧凑马格南强冲"),
+        "modern_br_thud": ("Solid modern battle-rifle thud", "扎实战斗步枪顿挫"),
+        "open_slide_smooth": ("Smooth open-top cycling", "顺滑开顶套筒"),
+        "piston_ar_clean": ("Clean short-stroke piston", "干脆短行程活塞"),
+        "polymer_agile": ("Agile polymer maneuverability", "灵动聚合物操控"),
+        "pump_heavy": ("Heavy tactical pump rack", "沉稳战术泵动"),
+        "pump_mil": ("Robust combat pump cycle", "硬朗军用泵动"),
+        "revolver_heavy_da": ("Heavy double-action roll", "沉重双动滚转"),
+        "revolver_precision": ("Smooth target-grade wheelgun", "顺滑精度转轮"),
+        "rifle_di_flat": ("Full-length flat gas impulse", "全长平直导气脉冲"),
+        "roller_br_heavy": ("Heavy roller-delayed thump", "重型滚柱延迟顿挫"),
+        "roller_smooth": ("Silky roller-delayed chatter", "丝滑滚柱延迟连射"),
+        "sa_crisp_heavy": ("Crisp heavy single-action", "清脆沉稳单动"),
+        "saw_buzz_open": ("Sustained high-rate belt buzz", "高射速持续弹链"),
+        "sbr_snappy": ("Snappy short-barrel bark", "脆猛短管卡宾"),
+        "short_ak_bouncy": ("Bouncy short-barrel punch", "跳动短管冲击"),
+        "slow_thump": ("Heavy slow rhythmic thump", "沉重慢节奏顿挫"),
+        "stamped_buzz": ("Brisk stamped-steel buzz", "轻快冲压钢高速"),
+        "steel_classic_9mm": ("Solid all-steel composure", "沉稳全钢经典"),
+        "striker_duty": ("Consistent striker-fired draw", "一致击针勤务"),
+        "subsonic_shredder": ("Muted rapid subsonic stream", "微声高速亚音速连射"),
+        "subsonic_whisper": ("Whisper-quiet precision pulse", "耳语级精密微声"),
+        "telescoping_steady": ("Linear telescoping steadiness", "线性伸缩稳健"),
+        "tilting_smooth": ("Smooth tilting-bolt cadence", "顺滑偏转枪机节奏"),
+        "vintage_heavy_bolt": ("Stiff vintage iron-bolt throw", "紧实经典铁栓"),
+    }
+    for key, (ten, tzh) in temperament_labels.items():
+        en[f"tooltip.mig.temperament.{key}"] = ten
+        zh[f"tooltip.mig.temperament.{key}"] = tzh
 
     for b in cat.BLOCKS:
         en[f"block.mig.{b['id']}"] = b["en"]
@@ -779,50 +947,207 @@ def gen_poses(assets_dir: Path) -> None:
         ads_ms = max(100, h["ads_time_ticks"] * 50)
         tac_ms = max(400, h["tac_reload_ticks"] * 50)
         dry_ms = max(600, h["dry_reload_ticks"] * 50)
-        fire_dur = max(80, min(280, int(round(60000.0 / max(120, w["rpm"])))))
+        fire_dur = max(80, min(320, int(round(60000.0 / max(90, w["rpm"])))))
+        arch = w["archetype"]
+        feed = w["feed_action"]
         custom_tracks = dict(base_tracks)
+        if feed == "cylinder_da_sa":
+            ads_start, ads_end = [0.12, -0.07, -0.20], [0.0, 0.0, -0.14]
+            bolt_throw = 0.0
+            fire_frames = [
+                {"t_ms": 0, "receiver": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0]}},
+                {"t_ms": max(25, fire_dur // 4), "receiver": {"pos": [0.0, 0.020, kick_z], "rot": [round(pitch_deg * 1.25, 3), 0.0, 1.8]}},
+                {"t_ms": fire_dur, "receiver": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0]}},
+            ]
+            tac_frames = [
+                {"t_ms": 0, "receiver": {"rot": [0.0, 0.0, 0.0]}, "magazine": {"pos": [0.0, 0.0, 0.0]}},
+                {"t_ms": int(tac_ms * 0.28), "receiver": {"rot": [6.0, 0.0, 22.0]}, "magazine": {"pos": [-0.12, -0.04, 0.0]}, "cue": "sound:mig:weapon.mag_out"},
+                {"t_ms": int(tac_ms * 0.72), "receiver": {"rot": [8.0, 0.0, 24.0]}, "magazine": {"pos": [-0.14, -0.08, 0.04]}},
+                {"t_ms": int(tac_ms * 0.94), "receiver": {"rot": [0.0, 0.0, 0.0]}, "magazine": {"pos": [0.0, 0.0, 0.0]}, "cue": "sound:mig:weapon.mag_in"},
+                {"t_ms": tac_ms, "receiver": {"rot": [0.0, 0.0, 0.0]}, "magazine": {"pos": [0.0, 0.0, 0.0]}},
+            ]
+            dry_frames = tac_frames
+        elif feed == "break_action":
+            ads_start, ads_end = [0.16, -0.09, -0.24], [0.0, 0.0, -0.18]
+            bolt_throw = 0.0
+            fire_frames = [
+                {"t_ms": 0, "receiver": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0]}},
+                {"t_ms": max(30, fire_dur // 3), "receiver": {"pos": [0.0, 0.018, kick_z], "rot": [round(pitch_deg * 1.15, 3), 0.0, 0.0]}},
+                {"t_ms": fire_dur, "receiver": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0]}},
+            ]
+            tac_frames = [
+                {"t_ms": 0, "barrel": {"rot": [0.0, 0.0, 0.0]}, "receiver": {"rot": [0.0, 0.0, 0.0]}},
+                {"t_ms": int(tac_ms * 0.28), "barrel": {"rot": [-28.0, 0.0, 0.0]}, "receiver": {"rot": [-10.0, 0.0, 0.0]}, "cue": "sound:mig:weapon.mag_out"},
+                {"t_ms": int(tac_ms * 0.72), "barrel": {"rot": [-26.0, 0.0, 0.0]}, "receiver": {"rot": [-8.0, 0.0, 0.0]}, "magazine": {"pos": [0.0, 0.08, 0.08]}},
+                {"t_ms": int(tac_ms * 0.94), "barrel": {"rot": [0.0, 0.0, 0.0]}, "receiver": {"rot": [0.0, 0.0, 0.0]}, "cue": "sound:mig:weapon.mag_in"},
+                {"t_ms": tac_ms, "barrel": {"rot": [0.0, 0.0, 0.0]}, "receiver": {"rot": [0.0, 0.0, 0.0]}},
+            ]
+            dry_frames = tac_frames
+        elif feed == "tube_pump":
+            ads_start, ads_end = [0.16, -0.09, -0.25], [0.0, 0.0, -0.18]
+            bolt_throw = 0.085
+            fire_frames = [
+                {"t_ms": 0, "receiver": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0]}, "hand_l": {"pos": [0.0, 0.0, 0.0]}, "charging_handle": {"pos": [0.0, 0.0, 0.0]}},
+                {"t_ms": max(25, fire_dur // 4), "receiver": {"pos": [0.0, 0.016, kick_z], "rot": [pitch_deg, 0.0, 0.0]}, "hand_l": {"pos": [0.0, 0.0, 0.0]}, "charging_handle": {"pos": [0.0, 0.0, 0.0]}},
+                {"t_ms": max(60, int(fire_dur * 0.65)), "receiver": {"pos": [0.0, 0.008, kick_z * 0.4], "rot": [round(pitch_deg * 0.45, 3), 0.0, -2.5]}, "hand_l": {"pos": [0.0, 0.0, 0.11]}, "charging_handle": {"pos": [0.0, 0.0, 0.11]}, "bolt": {"pos": [0.0, 0.0, bolt_throw]}, "cue": "eject_brass"},
+                {"t_ms": fire_dur, "receiver": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0]}, "hand_l": {"pos": [0.0, 0.0, 0.0]}, "charging_handle": {"pos": [0.0, 0.0, 0.0]}, "bolt": {"pos": [0.0, 0.0, 0.0]}},
+            ]
+            tac_frames = [
+                {"t_ms": 0, "receiver": {"rot": [0.0, 0.0, 0.0]}, "magazine": {"pos": [0.0, 0.0, 0.0]}},
+                {"t_ms": int(tac_ms * 0.30), "receiver": {"rot": [8.0, 0.0, -14.0]}, "magazine": {"pos": [0.0, 0.06, -0.05]}, "cue": "sound:mig:weapon.mag_in"},
+                {"t_ms": int(tac_ms * 0.72), "receiver": {"rot": [6.0, 0.0, -12.0]}, "magazine": {"pos": [0.0, 0.02, -0.02]}},
+                {"t_ms": tac_ms, "receiver": {"rot": [0.0, 0.0, 0.0]}, "magazine": {"pos": [0.0, 0.0, 0.0]}},
+            ]
+            dry_frames = [
+                {"t_ms": 0, "hand_l": {"pos": [0.0, 0.0, 0.0]}, "bolt": {"pos": [0.0, 0.0, bolt_throw]}},
+                {"t_ms": int(dry_ms * 0.25), "receiver": {"rot": [8.0, 0.0, -14.0]}, "magazine": {"pos": [0.0, 0.06, -0.05]}, "cue": "sound:mig:weapon.mag_in"},
+                {"t_ms": int(dry_ms * 0.75), "hand_l": {"pos": [0.0, 0.0, 0.11]}, "charging_handle": {"pos": [0.0, 0.0, 0.11]}, "bolt": {"pos": [0.0, 0.0, bolt_throw]}},
+                {"t_ms": dry_ms, "hand_l": {"pos": [0.0, 0.0, 0.0]}, "charging_handle": {"pos": [0.0, 0.0, 0.0]}, "bolt": {"pos": [0.0, 0.0, 0.0]}, "cue": "sound:mig:weapon.bolt_rack"},
+            ]
+        elif feed in ("internal_box_bolt", "box_mag_bolt"):
+            ads_start, ads_end = [0.17, -0.10, -0.26], [0.0, 0.0, -0.19]
+            bolt_throw = 0.095 if arch in ("amr", "amr_bullpup", "sniper_magnum") else 0.082
+            fire_frames = [
+                {"t_ms": 0, "receiver": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0]}, "bolt": {"pos": [0.0, 0.0, 0.0]}, "charging_handle": {"rot": [0.0, 0.0, 0.0]}},
+                {"t_ms": max(25, fire_dur // 4), "receiver": {"pos": [0.0, 0.015, kick_z], "rot": [pitch_deg, 0.0, 0.0]}, "bolt": {"pos": [0.0, 0.0, 0.0]}},
+                {"t_ms": int(fire_dur * 0.55), "receiver": {"pos": [0.0, 0.006, kick_z * 0.3], "rot": [round(pitch_deg * 0.35, 3), 0.0, -5.0]}, "charging_handle": {"rot": [0.0, 0.0, -45.0]}, "bolt": {"pos": [0.0, 0.0, bolt_throw]}, "cue": "eject_brass"},
+                {"t_ms": fire_dur, "receiver": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0]}, "charging_handle": {"rot": [0.0, 0.0, 0.0]}, "bolt": {"pos": [0.0, 0.0, 0.0]}},
+            ]
+            mag_drop = [0.0, 0.14, 0.0] if feed == "internal_box_bolt" else ([0.0, -0.26, 0.18] if "bullpup" in arch else [0.0, -0.26, 0.03])
+            tac_frames = [
+                {"t_ms": 0, "magazine": {"pos": [0.0, 0.0, 0.0]}, "charging_handle": {"rot": [0.0, 0.0, 0.0]}},
+                {"t_ms": int(tac_ms * 0.28), "magazine": {"pos": mag_drop}, "charging_handle": {"rot": [0.0, 0.0, -45.0]}, "cue": "sound:mig:weapon.mag_out"},
+                {"t_ms": int(tac_ms * 0.72), "magazine": {"pos": mag_drop}},
+                {"t_ms": int(tac_ms * 0.94), "magazine": {"pos": [0.0, 0.0, 0.0]}, "charging_handle": {"rot": [0.0, 0.0, 0.0]}, "cue": "sound:mig:weapon.mag_in"},
+                {"t_ms": tac_ms, "magazine": {"pos": [0.0, 0.0, 0.0]}},
+            ]
+            dry_frames = [
+                {"t_ms": 0, "magazine": {"pos": [0.0, 0.0, 0.0]}, "bolt": {"pos": [0.0, 0.0, 0.0]}},
+                {"t_ms": int(dry_ms * 0.20), "magazine": {"pos": mag_drop}, "cue": "sound:mig:weapon.mag_out"},
+                {"t_ms": int(dry_ms * 0.56), "magazine": {"pos": [0.0, 0.0, 0.0]}, "cue": "sound:mig:weapon.mag_in"},
+                {"t_ms": int(dry_ms * 0.78), "charging_handle": {"rot": [0.0, 0.0, -45.0]}, "bolt": {"pos": [0.0, 0.0, bolt_throw]}},
+                {"t_ms": dry_ms, "charging_handle": {"rot": [0.0, 0.0, 0.0]}, "bolt": {"pos": [0.0, 0.0, 0.0]}, "cue": "sound:mig:weapon.bolt_rack"},
+            ]
+        elif feed == "belt_box_gas_piston":
+            ads_start, ads_end = [0.18, -0.11, -0.26], [0.0, 0.0, -0.18]
+            bolt_throw = 0.088
+            fire_frames = [
+                {"t_ms": 0, "receiver": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0]}, "bolt": {"pos": [0.0, 0.0, bolt_throw * 0.6]}},
+                {"t_ms": max(20, fire_dur // 3), "receiver": {"pos": [0.0, 0.011, kick_z], "rot": [pitch_deg, 0.0, 0.0]}, "bolt": {"pos": [0.0, 0.0, 0.0]}, "cue": "eject_brass"},
+                {"t_ms": fire_dur, "receiver": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0]}, "bolt": {"pos": [0.0, 0.0, bolt_throw * 0.6]}},
+            ]
+            tac_frames = [
+                {"t_ms": 0, "magazine": {"pos": [0.0, 0.0, 0.0]}, "optic": {"rot": [0.0, 0.0, 0.0]}},
+                {"t_ms": int(tac_ms * 0.25), "optic": {"rot": [-42.0, 0.0, 0.0]}, "magazine": {"pos": [-0.06, -0.38, 0.04]}, "cue": "sound:mig:weapon.mag_out"},
+                {"t_ms": int(tac_ms * 0.72), "optic": {"rot": [-42.0, 0.0, 0.0]}, "magazine": {"pos": [-0.06, -0.38, 0.04]}},
+                {"t_ms": int(tac_ms * 0.94), "optic": {"rot": [0.0, 0.0, 0.0]}, "magazine": {"pos": [0.0, 0.0, 0.0]}, "cue": "sound:mig:weapon.mag_in"},
+                {"t_ms": tac_ms, "optic": {"rot": [0.0, 0.0, 0.0]}, "magazine": {"pos": [0.0, 0.0, 0.0]}},
+            ]
+            dry_frames = [
+                {"t_ms": 0, "magazine": {"pos": [0.0, 0.0, 0.0]}, "bolt": {"pos": [0.0, 0.0, bolt_throw * 0.6]}},
+                {"t_ms": int(dry_ms * 0.22), "optic": {"rot": [-42.0, 0.0, 0.0]}, "magazine": {"pos": [-0.06, -0.38, 0.04]}, "cue": "sound:mig:weapon.mag_out"},
+                {"t_ms": int(dry_ms * 0.62), "optic": {"rot": [0.0, 0.0, 0.0]}, "magazine": {"pos": [0.0, 0.0, 0.0]}, "cue": "sound:mig:weapon.mag_in"},
+                {"t_ms": int(dry_ms * 0.84), "charging_handle": {"pos": [0.0, 0.0, bolt_throw]}, "bolt": {"pos": [0.0, 0.0, bolt_throw]}},
+                {"t_ms": dry_ms, "charging_handle": {"pos": [0.0, 0.0, 0.0]}, "bolt": {"pos": [0.0, 0.0, bolt_throw * 0.6]}, "cue": "sound:mig:weapon.bolt_rack"},
+            ]
+        elif arch in ("pistol", "compact_pistol", "pistol_comp"):
+            ads_start, ads_end = [0.12, -0.07, -0.19], [0.0, 0.0, -0.13]
+            bolt_throw = 0.042
+            fire_frames = [
+                {"t_ms": 0, "receiver": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0]}, "bolt": {"pos": [0.0, 0.0, 0.0]}},
+                {"t_ms": max(18, fire_dur // 3), "receiver": {"pos": [0.0, 0.015, kick_z], "rot": [round(pitch_deg * 1.15, 3), 0.0, 0.0]}, "bolt": {"pos": [0.0, 0.0, bolt_throw]}, "cue": "eject_brass"},
+                {"t_ms": fire_dur, "receiver": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0]}, "bolt": {"pos": [0.0, 0.0, 0.0]}},
+            ]
+            tac_frames = [
+                {"t_ms": 0, "receiver": {"rot": [0.0, 0.0, 0.0]}, "magazine": {"pos": [0.0, 0.0, 0.0]}},
+                {"t_ms": int(tac_ms * 0.28), "receiver": {"rot": [4.0, 0.0, -14.0]}, "magazine": {"pos": [0.0, -0.22, 0.06]}, "cue": "sound:mig:weapon.mag_out"},
+                {"t_ms": int(tac_ms * 0.72), "receiver": {"rot": [4.0, 0.0, -14.0]}, "magazine": {"pos": [0.0, -0.22, 0.06]}},
+                {"t_ms": int(tac_ms * 0.94), "receiver": {"rot": [0.0, 0.0, 0.0]}, "magazine": {"pos": [0.0, 0.0, 0.0]}, "cue": "sound:mig:weapon.mag_in"},
+                {"t_ms": tac_ms, "receiver": {"rot": [0.0, 0.0, 0.0]}, "magazine": {"pos": [0.0, 0.0, 0.0]}},
+            ]
+            dry_frames = [
+                {"t_ms": 0, "magazine": {"pos": [0.0, 0.0, 0.0]}, "bolt": {"pos": [0.0, 0.0, bolt_throw]}},
+                {"t_ms": int(dry_ms * 0.22), "receiver": {"rot": [4.0, 0.0, -14.0]}, "magazine": {"pos": [0.0, -0.24, 0.08]}, "cue": "sound:mig:weapon.mag_out"},
+                {"t_ms": int(dry_ms * 0.65), "receiver": {"rot": [0.0, 0.0, 0.0]}, "magazine": {"pos": [0.0, 0.0, 0.0]}, "cue": "sound:mig:weapon.mag_in"},
+                {"t_ms": int(dry_ms * 0.85), "bolt": {"pos": [0.0, 0.0, bolt_throw]}},
+                {"t_ms": dry_ms, "bolt": {"pos": [0.0, 0.0, 0.0]}, "cue": "sound:mig:weapon.bolt_rack"},
+            ]
+        elif arch == "bullpup_pdw":
+            ads_start, ads_end = [0.15, -0.09, -0.22], [0.0, 0.0, -0.16]
+            bolt_throw = 0.048
+            fire_frames = [
+                {"t_ms": 0, "receiver": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0]}, "bolt": {"pos": [0.0, 0.0, 0.0]}},
+                {"t_ms": max(18, fire_dur // 3), "receiver": {"pos": [0.0, 0.008, kick_z], "rot": [pitch_deg, 0.0, 0.0]}, "bolt": {"pos": [0.0, 0.0, bolt_throw]}, "cue": "eject_brass"},
+                {"t_ms": fire_dur, "receiver": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0]}, "bolt": {"pos": [0.0, 0.0, 0.0]}},
+            ]
+            tac_frames = [
+                {"t_ms": 0, "magazine": {"pos": [0.0, 0.0, 0.0]}},
+                {"t_ms": int(tac_ms * 0.28), "magazine": {"pos": [0.0, 0.18, -0.06]}, "cue": "sound:mig:weapon.mag_out"},
+                {"t_ms": int(tac_ms * 0.72), "magazine": {"pos": [0.0, 0.18, -0.06]}},
+                {"t_ms": int(tac_ms * 0.94), "magazine": {"pos": [0.0, 0.0, 0.0]}, "cue": "sound:mig:weapon.mag_in"},
+                {"t_ms": tac_ms, "magazine": {"pos": [0.0, 0.0, 0.0]}},
+            ]
+            dry_frames = [
+                {"t_ms": 0, "magazine": {"pos": [0.0, 0.0, 0.0]}, "bolt": {"pos": [0.0, 0.0, bolt_throw]}},
+                {"t_ms": int(dry_ms * 0.22), "magazine": {"pos": [0.0, 0.18, -0.06]}, "cue": "sound:mig:weapon.mag_out"},
+                {"t_ms": int(dry_ms * 0.64), "magazine": {"pos": [0.0, 0.0, 0.0]}, "cue": "sound:mig:weapon.mag_in"},
+                {"t_ms": int(dry_ms * 0.84), "bolt": {"pos": [0.0, 0.0, bolt_throw]}, "charging_handle": {"pos": [0.0, 0.0, bolt_throw]}},
+                {"t_ms": dry_ms, "bolt": {"pos": [0.0, 0.0, 0.0]}, "charging_handle": {"pos": [0.0, 0.0, 0.0]}, "cue": "sound:mig:weapon.bolt_rack"},
+            ]
+        else:
+            is_bullpup = "bullpup" in arch
+            is_ak = arch in ("ak_rifle", "ak_short", "suppressed_dmr", "suppressed_rifle", "dmr_svd")
+            is_smg = arch in ("smg", "smg_cb_45")
+            is_amr = arch == "amr"
+            ads_start, ads_end = ([0.14, -0.08, -0.22], [0.0, 0.0, -0.16]) if is_smg else ([0.16, -0.10, -0.25], [0.0, 0.0, -0.18])
+            bolt_throw = 0.098 if is_amr else 0.048 if arch == "smg_cb_45" else 0.058 if is_smg else 0.072 if is_ak else 0.065
+            mag_out_pos = [0.0, -0.24, 0.20] if is_bullpup else [0.0, -0.28, 0.04]
+            mag_out_rot = [-14.0, 0.0, 0.0] if is_ak else [0.0, 0.0, 0.0]
+            fire_frames = [
+                {"t_ms": 0, "receiver": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0]}, "bolt": {"pos": [0.0, 0.0, 0.0]}},
+                {"t_ms": max(18, fire_dur // 3), "receiver": {"pos": [0.0, 0.012, kick_z], "rot": [pitch_deg, 0.0, 0.0]}, "bolt": {"pos": [0.0, 0.0, bolt_throw]}, "cue": "eject_brass"},
+                {"t_ms": fire_dur, "receiver": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0]}, "bolt": {"pos": [0.0, 0.0, 0.0]}},
+            ]
+            tac_frames = [
+                {"t_ms": 0, "magazine": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0]}},
+                {"t_ms": int(tac_ms * 0.28), "magazine": {"pos": mag_out_pos, "rot": mag_out_rot}, "cue": "sound:mig:weapon.mag_out"},
+                {"t_ms": int(tac_ms * 0.72), "magazine": {"pos": mag_out_pos, "rot": mag_out_rot}},
+                {"t_ms": int(tac_ms * 0.94), "magazine": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0]}, "cue": "sound:mig:weapon.mag_in"},
+                {"t_ms": tac_ms, "magazine": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0]}},
+            ]
+            dry_frames = [
+                {"t_ms": 0, "magazine": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0]}, "bolt": {"pos": [0.0, 0.0, bolt_throw]}},
+                {"t_ms": int(dry_ms * 0.20), "magazine": {"pos": [mag_out_pos[0], mag_out_pos[1] - 0.04, mag_out_pos[2] + 0.02], "rot": mag_out_rot}, "cue": "sound:mig:weapon.mag_out"},
+                {"t_ms": int(dry_ms * 0.64), "magazine": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0]}, "cue": "sound:mig:weapon.mag_in"},
+                {"t_ms": int(dry_ms * 0.84), "bolt": {"pos": [0.0, 0.0, bolt_throw]}, "charging_handle": {"pos": [0.0, 0.0, bolt_throw]}},
+                {"t_ms": dry_ms, "bolt": {"pos": [0.0, 0.0, 0.0]}, "charging_handle": {"pos": [0.0, 0.0, 0.0]}, "cue": "sound:mig:weapon.bolt_rack"},
+            ]
         custom_tracks["ads"] = {
             "duration_ms": ads_ms,
             "loop": False,
             "interpolation": "cubic",
             "keyframes": [
-                {"t_ms": 0, "receiver": {"pos": [0.16, -0.10, -0.25], "rot": [0.0, 0.0, 0.0]}},
-                {"t_ms": ads_ms, "receiver": {"pos": [0.0, 0.0, -0.18], "rot": [0.0, 0.0, 0.0]}},
+                {"t_ms": 0, "receiver": {"pos": ads_start, "rot": [0.0, 0.0, 0.0]}},
+                {"t_ms": ads_ms, "receiver": {"pos": ads_end, "rot": [0.0, 0.0, 0.0]}},
             ],
         }
         custom_tracks["fire"] = {
             "duration_ms": fire_dur,
             "loop": False,
             "interpolation": "linear",
-            "keyframes": [
-                {"t_ms": 0, "receiver": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0]}, "bolt": {"pos": [0.0, 0.0, 0.0]}},
-                {"t_ms": max(20, fire_dur // 3), "receiver": {"pos": [0.0, 0.012, kick_z], "rot": [pitch_deg, 0.0, 0.0]}, "bolt": {"pos": [0.0, 0.0, 0.065]}, "cue": "eject_brass"},
-                {"t_ms": fire_dur, "receiver": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0]}, "bolt": {"pos": [0.0, 0.0, 0.0]}},
-            ],
+            "keyframes": fire_frames,
         }
         custom_tracks["reload_tac"] = {
             "duration_ms": tac_ms,
             "loop": False,
             "interpolation": "cubic",
-            "keyframes": [
-                {"t_ms": 0, "magazine": {"pos": [0.0, 0.0, 0.0]}},
-                {"t_ms": int(tac_ms * 0.28), "magazine": {"pos": [0.0, -0.28, 0.04]}, "cue": "sound:mig:weapon.mag_out"},
-                {"t_ms": int(tac_ms * 0.72), "magazine": {"pos": [0.0, -0.28, 0.04]}},
-                {"t_ms": int(tac_ms * 0.94), "magazine": {"pos": [0.0, 0.0, 0.0]}, "cue": "sound:mig:weapon.mag_in"},
-                {"t_ms": tac_ms, "magazine": {"pos": [0.0, 0.0, 0.0]}},
-            ],
+            "keyframes": tac_frames,
         }
         custom_tracks["reload_dry"] = {
             "duration_ms": dry_ms,
             "loop": False,
             "interpolation": "cubic",
-            "keyframes": [
-                {"t_ms": 0, "magazine": {"pos": [0.0, 0.0, 0.0]}, "bolt": {"pos": [0.0, 0.0, 0.06]}},
-                {"t_ms": int(dry_ms * 0.20), "magazine": {"pos": [0.0, -0.32, 0.06]}, "cue": "sound:mig:weapon.mag_out"},
-                {"t_ms": int(dry_ms * 0.64), "magazine": {"pos": [0.0, 0.0, 0.0]}, "cue": "sound:mig:weapon.mag_in"},
-                {"t_ms": int(dry_ms * 0.84), "bolt": {"pos": [0.0, 0.0, 0.06]}, "charging_handle": {"pos": [0.0, 0.0, 0.06]}},
-                {"t_ms": dry_ms, "bolt": {"pos": [0.0, 0.0, 0.0]}, "charging_handle": {"pos": [0.0, 0.0, 0.0]}, "cue": "sound:mig:weapon.bolt_rack"},
-            ],
+            "keyframes": dry_frames,
         }
         write_json(
             pose_dir / f"{wid}.json",
@@ -836,14 +1161,14 @@ def gen_poses(assets_dir: Path) -> None:
         )
 
 
-def generate_all(out_resources: Path) -> dict[str, int]:
+def generate_all(out_resources: Path, force_audio: bool = False) -> dict[str, int]:
     assets_dir = out_resources / "assets" / "mig"
     tex_dir = assets_dir / "textures"
     gen_block_textures(tex_dir)
     gen_weapon_textures(tex_dir)
     gen_item_textures(tex_dir)
     gen_models_and_blockstates(assets_dir)
-    gen_sounds(assets_dir)
+    gen_sounds(assets_dir, force_audio=force_audio)
     gen_lang(assets_dir)
     gen_poses(assets_dir)
     return {
@@ -863,8 +1188,13 @@ def main() -> int:
         default=repo_root / "mig-neoforge" / "src" / "main" / "resources",
         help="Target resources root directory (containing assets/)",
     )
+    parser.add_argument(
+        "--force-audio",
+        action="store_true",
+        help="Regenerate existing OGG Vorbis audio assets even when already present",
+    )
     args = parser.parse_args()
-    summary = generate_all(args.out.resolve())
+    summary = generate_all(args.out.resolve(), force_audio=args.force_audio)
     print(f"[gen_mig_assets] Generated assets into {args.out.resolve()}: {summary}")
     return 0
 

@@ -201,69 +201,140 @@ public final class WeaponFireCoordinator {
         boolean suppressed = soundModBp < SUPPRESSED_SOUND_THRESHOLD_BP;
 
         InternalBallistics.InternalSolution internal = null;
-        List<ExternalBallistics.ProjectileState> projectiles = List.of();
-        List<S2CBallisticEventPacket> events = List.of();
+        List<ExternalBallistics.ProjectileState> projectiles = new ArrayList<>();
+        List<S2CBallisticEventPacket> events = new ArrayList<>();
 
         if (fsm.shotFired() && fsm.firedAmmoId() != null) {
-            AmmoSpec ammo = MigCanonicalCatalog.findAmmo(fsm.firedAmmoId()).orElse(null);
-            if (ammo != null) {
-                int propellantTemp = Math.max(ambientTemp01K, state.barrelTemp01K());
-                internal = InternalBallistics.solve(ammo, weapon.barrelMm(), propellantTemp, workmanship);
-                int effectiveV0 = (int) FixedMath.mulDiv(
-                        FixedMath.mulDiv(internal.muzzleVelocityMmS(), mods.velocityModBp(), MigConstants.BP_ONE),
-                        spEffects.velocityModBp(),
-                        MigConstants.BP_ONE
-                );
-                int totalDispersion = computeTotalDispersion001Mrad(weapon, internal, mods, spEffects, pkt.breathHold(), proneOrBrace);
+            internal = appendShotBallistics(
+                    entityId, weapon, state.barrelTemp01K(), fsm.firedAmmoId(),
+                    leanPose.eyeXUm(), leanPose.eyeYUm(), leanPose.eyeZUm(),
+                    pkt.yaw001Mrad(), pkt.pitch001Mrad(),
+                    opticState, attachments, mods, spEffects,
+                    ambientTemp01K, workmanship, pkt.breathHold(), proneOrBrace,
+                    dispersionSeed, projectiles, events
+            );
 
-                ResourceLocation opticId = attachments.get(AttachmentSlot.OPTIC);
-                OpticSpec optic = opticId != null ? MigCanonicalCatalog.findOptic(opticId).orElse(null) : null;
-                int zeroOffset001Mrad = computeZeroElevation001Mrad(ammo, effectiveV0, optic, opticState);
-                int effectivePitch001Mrad = MigFixedMath.clamp(
-                        pkt.pitch001Mrad() + zeroOffset001Mrad,
+            // Multi-shot-per-tick hyper-burst support (e.g. AN-94 1800 RPM 2-round burst)
+            int maxExtra = Math.max(0, weapon.handling().burstCount() - 1);
+            int extra = 0;
+            while (extra < maxExtra
+                    && fsm.state().fireMode() == io.github.muxue1230.mig.api.spec.FireMode.BURST
+                    && fsm.state().burstRemaining() > 0
+                    && fsm.state().fsmState() == WeaponFsmState.READY
+                    && !fsm.hiddenFault().isFaulted()) {
+                int burstTempBefore = fsm.state().barrelTemp01K();
+                WeaponFsmEngine.FsmStepResult followFsm = WeaponFsmEngine.handleFire(
+                        weapon, fsm.state(), fsm.hiddenFault(), fsm.magazine(),
+                        fsm.opticState(), fsm.attachments(), fsm.serviceParts(), pkt, gameTick, faultRoll10k
+                );
+                fsm = followFsm;
+                if (!followFsm.shotFired() || followFsm.firedAmmoId() == null) {
+                    break;
+                }
+                extra++;
+                MigCanonicalCatalog.ServicePartEffects followSp = MigCanonicalCatalog.aggregateServiceParts(followFsm.serviceParts());
+                int followPitch = MigFixedMath.clamp(
+                        pkt.pitch001Mrad() + weapon.handling().recoilPitch001Mrad() / 3,
                         -MigTrigLut.QUARTER_TURN + 100,
                         MigTrigLut.QUARTER_TURN - 100
                 );
-
-                projectiles = spawnProjectiles(
-                        ammo, effectiveV0,
+                InternalBallistics.InternalSolution followSol = appendShotBallistics(
+                        entityId, weapon, burstTempBefore, followFsm.firedAmmoId(),
                         leanPose.eyeXUm(), leanPose.eyeYUm(), leanPose.eyeZUm(),
-                        pkt.yaw001Mrad(), effectivePitch001Mrad,
-                        totalDispersion, dispersionSeed
+                        pkt.yaw001Mrad(), followPitch,
+                        opticState, attachments, mods, followSp,
+                        ambientTemp01K, workmanship, pkt.breathHold(), proneOrBrace,
+                        dispersionSeed ^ (0x9E3779B97F4A7C15L * (extra + 1)), projectiles, events
                 );
-
-                List<S2CBallisticEventPacket> eventList = new ArrayList<>(2);
-                eventList.add(new S2CBallisticEventPacket(
-                        S2CBallisticEventPacket.EventType.MUZZLE_REPORT,
-                        ammo.id(),
-                        leanPose.eyeXUm(), leanPose.eyeYUm(), leanPose.eyeZUm(),
-                        leanPose.eyeXUm(), leanPose.eyeYUm(), leanPose.eyeZUm(),
-                        effectiveV0,
-                        0,
-                        ammo.tracer()
-                ));
-                if (ammo.tracer() && !projectiles.isEmpty()) {
-                    ExternalBallistics.ProjectileState p0 = projectiles.get(0);
-                    eventList.add(new S2CBallisticEventPacket(
-                            S2CBallisticEventPacket.EventType.TRACER,
-                            ammo.id(),
-                            p0.xUm(), p0.yUm(), p0.zUm(),
-                            p0.xUm() + (long) p0.vxMmS() * 50L,
-                            p0.yUm() + (long) p0.vyMmS() * 50L,
-                            p0.zUm() + (long) p0.vzMmS() * 50L,
-                            effectiveV0,
-                            0,
-                            true
-                    ));
+                if (followSol != null) {
+                    internal = followSol;
                 }
-                events = List.copyOf(eventList);
             }
         }
 
         S2CWeaponSyncPacket sync = S2CWeaponSyncPacket.fromServerState(
                 entityId, handSlot, fsm.state(), fsm.magazine().count(), fsm.boltOffsetBp()
         );
-        return new FireResolution(fsm, leanPose, internal, projectiles, events, sync, soundModBp, suppressed);
+        return new FireResolution(fsm, leanPose, internal, List.copyOf(projectiles), List.copyOf(events), sync, soundModBp, suppressed);
+    }
+
+    private static @Nullable InternalBallistics.InternalSolution appendShotBallistics(
+            int entityId,
+            WeaponSpec weapon,
+            int preShotBarrelTemp01K,
+            ResourceLocation ammoId,
+            long eyeXUm,
+            long eyeYUm,
+            long eyeZUm,
+            int yaw001Mrad,
+            int pitch001Mrad,
+            OpticStateData opticState,
+            AttachmentsData attachments,
+            MigCanonicalCatalog.AttachmentModifiers mods,
+            MigCanonicalCatalog.ServicePartEffects spEffects,
+            int ambientTemp01K,
+            int workmanship,
+            boolean breathHold,
+            boolean proneOrBrace,
+            long dispersionSeed,
+            List<ExternalBallistics.ProjectileState> outProjectiles,
+            List<S2CBallisticEventPacket> outEvents
+    ) {
+        AmmoSpec ammo = MigCanonicalCatalog.findAmmo(ammoId).orElse(null);
+        if (ammo == null) {
+            return null;
+        }
+        int propellantTemp = Math.max(ambientTemp01K, preShotBarrelTemp01K);
+        InternalBallistics.InternalSolution internal = InternalBallistics.solve(ammo, weapon.barrelMm(), propellantTemp, workmanship);
+        int effectiveV0 = (int) FixedMath.mulDiv(
+                FixedMath.mulDiv(internal.muzzleVelocityMmS(), mods.velocityModBp(), MigConstants.BP_ONE),
+                spEffects.velocityModBp(),
+                MigConstants.BP_ONE
+        );
+        int totalDispersion = computeTotalDispersion001Mrad(weapon, internal, mods, spEffects, breathHold, proneOrBrace);
+
+        ResourceLocation opticId = attachments.get(AttachmentSlot.OPTIC);
+        OpticSpec optic = opticId != null ? MigCanonicalCatalog.findOptic(opticId).orElse(null) : null;
+        int zeroOffset001Mrad = computeZeroElevation001Mrad(ammo, effectiveV0, optic, opticState);
+        int effectivePitch001Mrad = MigFixedMath.clamp(
+                pitch001Mrad + zeroOffset001Mrad,
+                -MigTrigLut.QUARTER_TURN + 100,
+                MigTrigLut.QUARTER_TURN - 100
+        );
+
+        List<ExternalBallistics.ProjectileState> spawned = spawnProjectiles(
+                ammo, effectiveV0,
+                eyeXUm, eyeYUm, eyeZUm,
+                yaw001Mrad, effectivePitch001Mrad,
+                totalDispersion, dispersionSeed
+        );
+        outProjectiles.addAll(spawned);
+        outEvents.add(new S2CBallisticEventPacket(
+                S2CBallisticEventPacket.EventType.MUZZLE_REPORT,
+                ammo.id(),
+                eyeXUm, eyeYUm, eyeZUm,
+                eyeXUm, eyeYUm, eyeZUm,
+                effectiveV0,
+                0,
+                ammo.tracer(),
+                entityId
+        ));
+        if (ammo.tracer() && !spawned.isEmpty()) {
+            ExternalBallistics.ProjectileState p0 = spawned.get(0);
+            outEvents.add(new S2CBallisticEventPacket(
+                    S2CBallisticEventPacket.EventType.TRACER,
+                    ammo.id(),
+                    p0.xUm(), p0.yUm(), p0.zUm(),
+                    p0.xUm() + (long) p0.vxMmS() * 50L,
+                    p0.yUm() + (long) p0.vyMmS() * 50L,
+                    p0.zUm() + (long) p0.vzMmS() * 50L,
+                    effectiveV0,
+                    0,
+                    true,
+                    entityId
+            ));
+        }
+        return internal;
     }
 
     /**
@@ -319,6 +390,42 @@ public final class WeaponFireCoordinator {
             boolean breathHold,
             boolean proneOrBrace
     ) {
+        return tickWeapon(
+                entityId, handSlot, weapon, state, fault, mag, opticState, attachments, serviceParts,
+                muzzleXUm, muzzleYUm, muzzleZUm, yaw001Mrad, pitch001Mrad,
+                0, LeanKinematics.MAX_LEAN_OFFSET_UM,
+                ambientTemp01K, workmanship, gameTick, faultRoll10k, breathHold, proneOrBrace
+        );
+    }
+
+    /**
+     * Advances weapon FSM, replaceable service parts, burst follow-up shots (preserving active lean,
+     * wall-clearance, and breath-hold), and barrel cooling by one server tick.
+     */
+    public static TickResolution tickWeapon(
+            int entityId,
+            int handSlot,
+            WeaponSpec weapon,
+            WeaponStateData state,
+            HiddenFaultData fault,
+            MagazineStateData mag,
+            OpticStateData opticState,
+            AttachmentsData attachments,
+            @Nullable ServicePartsData serviceParts,
+            long baseEyeXUm,
+            long baseEyeYUm,
+            long baseEyeZUm,
+            int yaw001Mrad,
+            int pitch001Mrad,
+            int leanBp,
+            long wallDistanceFromCenterUm,
+            int ambientTemp01K,
+            int workmanship,
+            long gameTick,
+            int faultRoll10k,
+            boolean breathHold,
+            boolean proneOrBrace
+    ) {
         Objects.requireNonNull(weapon, "weapon");
         ServicePartsData safeParts = serviceParts != null ? serviceParts : ServicePartsData.EMPTY;
         MigCanonicalCatalog.AttachmentModifiers mods = MigCanonicalCatalog.aggregateModifiers(attachments);
@@ -331,90 +438,67 @@ public final class WeaponFireCoordinator {
         );
 
         InternalBallistics.InternalSolution solution = null;
-        List<ExternalBallistics.ProjectileState> projectiles = List.of();
-        List<S2CBallisticEventPacket> events = List.of();
+        List<ExternalBallistics.ProjectileState> projectiles = new ArrayList<>();
+        List<S2CBallisticEventPacket> events = new ArrayList<>();
         boolean burstShotFired = false;
 
         if (fsm.cookOffFired() && fsm.firedAmmoId() != null) {
             AmmoSpec ammo = MigCanonicalCatalog.findAmmo(fsm.firedAmmoId()).orElse(null);
             if (ammo != null) {
                 solution = InternalBallistics.solve(ammo, weapon.barrelMm(), state.barrelTemp01K(), workmanship);
-                projectiles = spawnProjectiles(
+                projectiles.addAll(spawnProjectiles(
                         ammo, solution.muzzleVelocityMmS(),
-                        muzzleXUm, muzzleYUm, muzzleZUm,
+                        baseEyeXUm, baseEyeYUm, baseEyeZUm,
                         yaw001Mrad, pitch001Mrad,
                         weapon.baseDispersion001Mrad() * 2, gameTick
-                );
-                events = List.of(new S2CBallisticEventPacket(
+                ));
+                events.add(new S2CBallisticEventPacket(
                         S2CBallisticEventPacket.EventType.MUZZLE_REPORT,
                         ammo.id(),
-                        muzzleXUm, muzzleYUm, muzzleZUm,
-                        muzzleXUm, muzzleYUm, muzzleZUm,
+                        baseEyeXUm, baseEyeYUm, baseEyeZUm,
+                        baseEyeXUm, baseEyeYUm, baseEyeZUm,
                         solution.muzzleVelocityMmS(),
                         0,
-                        ammo.tracer()
+                        ammo.tracer(),
+                        entityId
                 ));
             }
         } else if (fsm.state().burstRemaining() > 0
                 && fsm.state().fsmState() == WeaponFsmState.READY
                 && !fsm.hiddenFault().isFaulted()) {
-            C2SFirePacket followPkt = new C2SFirePacket(0, yaw001Mrad, pitch001Mrad, 0, breathHold);
-            WeaponFsmEngine.FsmStepResult burstFsm = WeaponFsmEngine.handleFire(
-                    weapon, fsm.state(), fsm.hiddenFault(), fsm.magazine(),
-                    fsm.opticState(), fsm.attachments(), fsm.serviceParts(), followPkt, gameTick, faultRoll10k
+            LeanKinematics.LeanPose leanPose = LeanKinematics.solveFromCenterWallDistance(
+                    baseEyeXUm, baseEyeYUm, baseEyeZUm, yaw001Mrad, leanBp, wallDistanceFromCenterUm
             );
-            fsm = burstFsm;
-            if (burstFsm.shotFired() && burstFsm.firedAmmoId() != null) {
+            C2SFirePacket followPkt = new C2SFirePacket(leanBp, yaw001Mrad, pitch001Mrad, 0, breathHold);
+            int maxBurst = Math.max(1, weapon.handling().burstCount());
+            int firedInTick = 0;
+            while (firedInTick < maxBurst
+                    && fsm.state().burstRemaining() > 0
+                    && fsm.state().fsmState() == WeaponFsmState.READY
+                    && !fsm.hiddenFault().isFaulted()) {
+                int preShotTemp = fsm.state().barrelTemp01K();
+                WeaponFsmEngine.FsmStepResult burstFsm = WeaponFsmEngine.handleFire(
+                        weapon, fsm.state(), fsm.hiddenFault(), fsm.magazine(),
+                        fsm.opticState(), fsm.attachments(), fsm.serviceParts(), followPkt, gameTick, faultRoll10k
+                );
+                fsm = burstFsm;
+                if (!burstFsm.shotFired() || burstFsm.firedAmmoId() == null) {
+                    break;
+                }
                 burstShotFired = true;
-                AmmoSpec ammo = MigCanonicalCatalog.findAmmo(burstFsm.firedAmmoId()).orElse(null);
-                if (ammo != null) {
-                    int propellantTemp = Math.max(ambientTemp01K, burstFsm.state().barrelTemp01K());
-                    solution = InternalBallistics.solve(ammo, weapon.barrelMm(), propellantTemp, workmanship);
-                    int effectiveV0 = (int) FixedMath.mulDiv(
-                            FixedMath.mulDiv(solution.muzzleVelocityMmS(), mods.velocityModBp(), MigConstants.BP_ONE),
-                            spEffects.velocityModBp(),
-                            MigConstants.BP_ONE
-                    );
-                    int totalDispersion = computeTotalDispersion001Mrad(weapon, solution, mods, spEffects, breathHold, proneOrBrace);
-                    ResourceLocation opticId = attachments.get(AttachmentSlot.OPTIC);
-                    OpticSpec optic = opticId != null ? MigCanonicalCatalog.findOptic(opticId).orElse(null) : null;
-                    int zeroOffset001Mrad = computeZeroElevation001Mrad(ammo, effectiveV0, optic, opticState);
-                    int effectivePitch001Mrad = MigFixedMath.clamp(
-                            pitch001Mrad + zeroOffset001Mrad,
-                            -MigTrigLut.QUARTER_TURN + 100,
-                            MigTrigLut.QUARTER_TURN - 100
-                    );
-                    projectiles = spawnProjectiles(
-                            ammo, effectiveV0,
-                            muzzleXUm, muzzleYUm, muzzleZUm,
-                            yaw001Mrad, effectivePitch001Mrad,
-                            totalDispersion, gameTick ^ ((long) entityId << 16)
-                    );
-                    List<S2CBallisticEventPacket> eventList = new ArrayList<>(2);
-                    eventList.add(new S2CBallisticEventPacket(
-                            S2CBallisticEventPacket.EventType.MUZZLE_REPORT,
-                            ammo.id(),
-                            muzzleXUm, muzzleYUm, muzzleZUm,
-                            muzzleXUm, muzzleYUm, muzzleZUm,
-                            effectiveV0,
-                            0,
-                            ammo.tracer()
-                    ));
-                    if (ammo.tracer() && !projectiles.isEmpty()) {
-                        ExternalBallistics.ProjectileState p0 = projectiles.get(0);
-                        eventList.add(new S2CBallisticEventPacket(
-                                S2CBallisticEventPacket.EventType.TRACER,
-                                ammo.id(),
-                                p0.xUm(), p0.yUm(), p0.zUm(),
-                                p0.xUm() + (long) p0.vxMmS() * 50L,
-                                p0.yUm() + (long) p0.vyMmS() * 50L,
-                                p0.zUm() + (long) p0.vzMmS() * 50L,
-                                effectiveV0,
-                                0,
-                                true
-                        ));
-                    }
-                    events = List.copyOf(eventList);
+                firedInTick++;
+                MigCanonicalCatalog.ServicePartEffects burstSp = MigCanonicalCatalog.aggregateServiceParts(burstFsm.serviceParts());
+                InternalBallistics.InternalSolution sol = appendShotBallistics(
+                        entityId, weapon, preShotTemp, burstFsm.firedAmmoId(),
+                        leanPose.eyeXUm(), leanPose.eyeYUm(), leanPose.eyeZUm(),
+                        yaw001Mrad, pitch001Mrad,
+                        opticState, attachments, mods, burstSp,
+                        ambientTemp01K, workmanship, breathHold, proneOrBrace,
+                        gameTick ^ ((long) entityId << 16) ^ (firedInTick * 0x9E3779B97F4A7C15L),
+                        projectiles, events
+                );
+                if (sol != null) {
+                    solution = sol;
                 }
             }
         }
@@ -422,7 +506,7 @@ public final class WeaponFireCoordinator {
         S2CWeaponSyncPacket sync = S2CWeaponSyncPacket.fromServerState(
                 entityId, handSlot, fsm.state(), fsm.magazine().count(), fsm.boltOffsetBp()
         );
-        return new TickResolution(fsm, solution, projectiles, events, sync, burstShotFired, soundModBp, suppressed);
+        return new TickResolution(fsm, solution, List.copyOf(projectiles), List.copyOf(events), sync, burstShotFired, soundModBp, suppressed);
     }
 
     /**

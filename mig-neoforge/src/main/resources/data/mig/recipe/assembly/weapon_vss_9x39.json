@@ -16,13 +16,25 @@
     },
     {
       "ingredient": {
-        "item": "mig:part_suppressor_rifle"
+        "item": "mig:bolt_carrier_group"
       },
       "count": 1
     },
     {
       "ingredient": {
-        "item": "minecraft:oak_planks"
+        "item": "mig:trigger_assembly"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mig:recoil_spring_std"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mig:part_suppressor_rifle"
       },
       "count": 1
     },
@@ -31,6 +43,17 @@
         "item": "mig:mag_9x39_10"
       },
       "count": 1
+    },
+    {
+      "ingredient": {
+        "type": "neoforge:components",
+        "items": "mi:technical_dossier",
+        "components": {
+          "mi:research_topic": "mig:match_rifling"
+        }
+      },
+      "count": 1,
+      "consumed": false
     }
   ],
   "item_outputs": [

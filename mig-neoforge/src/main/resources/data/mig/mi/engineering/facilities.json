@@ -65,8 +65,10 @@
     "items": [
       "gunsmith_bench",
       "mag_loader",
+      "receiver_pistol_r1",
       "receiver_revolver",
       "receiver_shotgun",
+      "receiver_smg_r1",
       "recoil_spring_std",
       "trigger_assembly"
     ]

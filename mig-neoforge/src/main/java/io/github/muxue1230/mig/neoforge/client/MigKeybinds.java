@@ -55,11 +55,32 @@ public final class MigKeybinds {
     private static long gPressedAtMs = -1L;
     private static boolean gHoldTriggered;
     private static boolean inspectActive;
+    private static int lastHeldSlot = -1;
+    private static net.minecraft.world.item.Item lastHeldItem;
+    private static boolean prevAltLeanLeft;
+    private static boolean prevAltLeanRight;
     private static int lastSentLeanBp;
     private static boolean lastSentAds;
     private static boolean lastSentBrace;
 
     private MigKeybinds() {}
+
+    public static void resetClientInputState() {
+        lmbHeld = false;
+        rDownPrev = false;
+        pendingSingleRMs = -1L;
+        gDownPrev = false;
+        gPressedAtMs = -1L;
+        gHoldTriggered = false;
+        inspectActive = false;
+        lastHeldSlot = -1;
+        lastHeldItem = null;
+        prevAltLeanLeft = false;
+        prevAltLeanRight = false;
+        lastSentLeanBp = 0;
+        lastSentAds = false;
+        lastSentBrace = false;
+    }
 
     public static void onRegisterKeyMappings(RegisterKeyMappingsEvent event) {
         event.register(KEY_FIRE_MODE);
@@ -125,16 +146,47 @@ public final class MigKeybinds {
         Player player = mc.player;
         if (player == null || mc.screen != null) {
             lmbHeld = false;
+            rDownPrev = false;
+            pendingSingleRMs = -1L;
+            gDownPrev = false;
+            gPressedAtMs = -1L;
+            gHoldTriggered = false;
             MigClientState.setAdsHeld(false);
             MigClientState.setBreathHoldActive(false);
+            if (prevAltLeanLeft || prevAltLeanRight) {
+                prevAltLeanLeft = false;
+                prevAltLeanRight = false;
+                mc.options.keyLeft.setDown(false);
+                mc.options.keyRight.setDown(false);
+            }
             return;
         }
         ItemStack held = player.getMainHandItem();
+        int curSlot = player.getInventory().selected;
+        if (curSlot != lastHeldSlot || held.getItem() != lastHeldItem) {
+            lastHeldSlot = curSlot;
+            lastHeldItem = held.getItem();
+            pendingSingleRMs = -1L;
+            gPressedAtMs = -1L;
+            gHoldTriggered = false;
+            rDownPrev = false;
+            gDownPrev = false;
+            inspectActive = false;
+            lmbHeld = false;
+        }
         if (!(held.getItem() instanceof MigWeaponItem)) {
             lmbHeld = false;
             MigClientState.setAdsHeld(false);
             MigClientState.setBreathHoldActive(false);
+            MigClientState.setBraceActive(false);
             MigClientState.setLeanTargetBp(0);
+            if (prevAltLeanLeft || prevAltLeanRight) {
+                long win = mc.getWindow().getWindow();
+                if (prevAltLeanLeft) mc.options.keyLeft.setDown(InputConstants.isKeyDown(win, GLFW.GLFW_KEY_A));
+                if (prevAltLeanRight) mc.options.keyRight.setDown(InputConstants.isKeyDown(win, GLFW.GLFW_KEY_D));
+                prevAltLeanLeft = false;
+                prevAltLeanRight = false;
+            }
             inspectActive = false;
             return;
         }
@@ -147,10 +199,14 @@ public final class MigKeybinds {
         // Breath-hold (Left Alt)
         MigClientState.setBreathHoldActive(KEY_BREATH_HOLD.isDown() || InputConstants.isKeyDown(win, GLFW.GLFW_KEY_LEFT_ALT));
 
-        // Continuous automatic fire while LMB held in AUTO
+        // Continuous automatic fire while LMB held in AUTO (do not block on RTT waiting for READY; server enforces cyclic rate)
         WeaponSpec spec = MigClientState.heldWeaponSpec(player);
         WeaponStateData state = MigClientState.effectiveState(player, held);
-        if (lmbHeld && spec != null && state.fireMode() == FireMode.AUTO && state.fsmState() == WeaponFsmState.READY) {
+        boolean autoEligible = state.fsmState() == WeaponFsmState.READY
+                || state.fsmState() == WeaponFsmState.FIRING
+                || state.fsmState() == WeaponFsmState.CYCLING
+                || state.fsmState() == WeaponFsmState.CHAMBERING;
+        if (lmbHeld && spec != null && state.fireMode() == FireMode.AUTO && autoEligible) {
             sendFire(player);
         }
 
@@ -199,9 +255,16 @@ public final class MigKeybinds {
             MigPlatform.network().sendToServer(new C2SClearStepPacket(++seqCounter, C2SClearStepPacket.ClearOp.UNLOAD_CHAMBER));
         }
 
-        // Z: Prone / Brace
+        // Z: Prone / Brace (must be grounded and not sprinting)
         while (KEY_BRACE.consumeClick()) {
-            MigClientState.toggleBrace();
+            if (MigClientState.isBraceActive()) {
+                MigClientState.setBraceActive(false);
+            } else if (player.onGround() && !player.isSprinting() && player.getDeltaMovement().horizontalDistanceSqr() < 0.04) {
+                MigClientState.setBraceActive(true);
+            }
+        }
+        if (MigClientState.isBraceActive() && (!player.onGround() || player.isSprinting() || player.getDeltaMovement().horizontalDistanceSqr() >= 0.09)) {
+            MigClientState.setBraceActive(false);
         }
 
         // Registered KEY_RELOAD / 220ms double-tap / Alt+KEY_RELOAD
@@ -260,17 +323,23 @@ public final class MigKeybinds {
         }
         gDownPrev = gDown;
 
-        // Alt+A / Alt+D (or explicit lean bindings): Lean ±10000 bp (±0.42m), suppressing vanilla strafe during Alt+A/D
+        // Alt+A / Alt+D (or explicit lean bindings): Lean ±10000 bp (±0.42m), suppressing vanilla strafe only while active
         boolean altLeanLeft = altDown && InputConstants.isKeyDown(win, GLFW.GLFW_KEY_A);
         boolean altLeanRight = altDown && InputConstants.isKeyDown(win, GLFW.GLFW_KEY_D);
         if (altLeanLeft) {
             mc.options.keyLeft.setDown(false);
             while (mc.options.keyLeft.consumeClick()) {}
+        } else if (prevAltLeanLeft) {
+            mc.options.keyLeft.setDown(InputConstants.isKeyDown(win, GLFW.GLFW_KEY_A));
         }
         if (altLeanRight) {
             mc.options.keyRight.setDown(false);
             while (mc.options.keyRight.consumeClick()) {}
+        } else if (prevAltLeanRight) {
+            mc.options.keyRight.setDown(InputConstants.isKeyDown(win, GLFW.GLFW_KEY_D));
         }
+        prevAltLeanLeft = altLeanLeft;
+        prevAltLeanRight = altLeanRight;
         boolean leanLeft = altLeanLeft || KEY_LEAN_LEFT.isDown();
         boolean leanRight = altLeanRight || KEY_LEAN_RIGHT.isDown();
         int targetLean = (leanRight ? MigConstants.BP_ONE : 0) - (leanLeft ? MigConstants.BP_ONE : 0);

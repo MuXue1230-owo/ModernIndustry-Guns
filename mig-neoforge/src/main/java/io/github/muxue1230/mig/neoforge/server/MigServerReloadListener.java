@@ -30,7 +30,7 @@ public final class MigServerReloadListener extends SimplePreparableReloadListene
         Map<ResourceLocation, String> weapons = readFolder(manager, "mig/weapon");
         Map<ResourceLocation, String> plates = readFolder(manager, "mig/armor_plate");
         Map<ResourceLocation, String> blocks = readFolder(manager, "mig/block_ballistics");
-        return MigDatapackReloaders.loadAll(calibers, ammos, parts, weapons, plates, blocks);
+        return MigDatapackReloaders.parseAll(calibers, ammos, parts, weapons, plates, blocks);
     }
 
     @Override

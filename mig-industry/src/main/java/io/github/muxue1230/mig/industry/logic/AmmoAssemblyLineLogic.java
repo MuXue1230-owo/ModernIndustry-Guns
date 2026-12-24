@@ -332,6 +332,10 @@ public final class AmmoAssemblyLineLogic implements StructureLogic, MaintenanceT
         if (progressTicks >= active.durationTicks()) {
             // Finished batch waiting for output space: retry delivery without drawing power.
             completeActiveBatches(ctx, itemOutputs, active);
+            if (activeRecipeIndex < 0 && !isWornOut()) {
+                ctx.setActive(false);
+                ctx.idle();
+            }
             ctx.markDirty();
             return;
         }

@@ -339,11 +339,7 @@ public final class MigClientRenderer {
         int outerAlpha = 0xCC050709;
         gg.flush();
 
-        // Request a stencil attachment once (NeoForge API); vanilla's main target has none by default.
-        RenderTarget mainRt = Minecraft.getInstance().getMainRenderTarget();
-        if (!mainRt.isStencilEnabled()) {
-            mainRt.enableStencil();
-        }
+        // Stencil is enabled during FMLClientSetupEvent; fall back gracefully if unavailable (e.g. shader FBOs).
         boolean stencilReady = GL11.glGetInteger(GL11.GL_STENCIL_BITS) > 0;
         if (stencilReady) {
             GL11.glEnable(GL11.GL_STENCIL_TEST);

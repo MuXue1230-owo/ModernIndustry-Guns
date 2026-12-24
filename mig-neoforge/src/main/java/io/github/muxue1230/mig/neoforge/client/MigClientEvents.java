@@ -1,11 +1,13 @@
 package io.github.muxue1230.mig.neoforge.client;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import io.github.muxue1230.mig.api.MigConstants;
 import io.github.muxue1230.mig.api.spec.ServicePartSlot;
 import io.github.muxue1230.mig.api.weapon.FaultType;
 import io.github.muxue1230.mig.neoforge.menu.GunsmithBenchMenu;
 import io.github.muxue1230.mig.neoforge.menu.MagLoaderMenu;
 import io.github.muxue1230.mig.neoforge.registry.MigRegistriesNeo;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
@@ -15,6 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
@@ -27,6 +30,7 @@ public final class MigClientEvents {
     private MigClientEvents() {}
 
     public static void init(IEventBus modBus) {
+        modBus.addListener(MigClientEvents::onClientSetup);
         modBus.addListener(MigClientEvents::onRegisterClientReloadListeners);
         modBus.addListener(MigClientEvents::onRegisterMenuScreens);
         modBus.addListener(MigKeybinds::onRegisterKeyMappings);
@@ -42,6 +46,16 @@ public final class MigClientEvents {
         NeoForge.EVENT_BUS.addListener(MigClientRenderer::onRenderGuiPost);
         NeoForge.EVENT_BUS.addListener(MigClientRenderer::onRenderLevelStage);
         NeoForge.EVENT_BUS.addListener(MigClientEvents::onClientLogout);
+    }
+
+    private static void onClientSetup(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> {
+            // Enable main target stencil outside frame rendering to avoid mid-frame FBO recreation.
+            RenderTarget mainRt = Minecraft.getInstance().getMainRenderTarget();
+            if (!mainRt.isStencilEnabled()) {
+                mainRt.enableStencil();
+            }
+        });
     }
 
     private static void onClientLogout(ClientPlayerNetworkEvent.LoggingOut event) {

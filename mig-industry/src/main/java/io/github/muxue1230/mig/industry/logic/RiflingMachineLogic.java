@@ -261,6 +261,10 @@ public final class RiflingMachineLogic implements StructureLogic, MaintenanceTar
         if (progressTicks >= active.durationTicks()) {
             // Finished batch waiting for output space: retry delivery without drawing power.
             completeActiveRecipe(ctx, itemOutputs, active);
+            if (activeRecipeIndex < 0 && !isWornOut()) {
+                ctx.setActive(false);
+                ctx.idle();
+            }
             ctx.markDirty();
             return;
         }

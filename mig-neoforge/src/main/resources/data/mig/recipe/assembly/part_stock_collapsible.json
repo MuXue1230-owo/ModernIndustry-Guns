@@ -16,6 +16,12 @@
     },
     {
       "ingredient": {
+        "item": "mi:synthetic_rubber"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
         "item": "minecraft:blaze_powder"
       },
       "count": 1

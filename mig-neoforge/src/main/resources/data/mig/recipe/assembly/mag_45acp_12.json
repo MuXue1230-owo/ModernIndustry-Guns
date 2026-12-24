@@ -13,6 +13,12 @@
         "item": "mi:alloy_steel_plate"
       },
       "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mi:bolt"
+      },
+      "count": 1
     }
   ],
   "item_outputs": [

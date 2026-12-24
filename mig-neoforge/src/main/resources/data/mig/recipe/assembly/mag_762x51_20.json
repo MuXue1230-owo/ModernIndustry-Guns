@@ -16,6 +16,12 @@
     },
     {
       "ingredient": {
+        "item": "mi:bolt"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
         "item": "minecraft:glowstone_dust"
       },
       "count": 1

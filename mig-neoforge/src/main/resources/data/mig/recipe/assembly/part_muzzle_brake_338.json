@@ -10,6 +10,12 @@
     },
     {
       "ingredient": {
+        "item": "mi:steel_pipe"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
         "item": "mi:titanium_sponge"
       },
       "count": 1

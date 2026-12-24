@@ -157,7 +157,7 @@ public final class MigProjectileTicker {
             BlockState blockState = level.getBlockState(hitPos);
             BlockBallisticsSpec blockSpec = findBlockSpec(blockState);
             if (blockSpec == null) {
-                return false;
+                blockSpec = fallbackBlockSpec(level, hitPos, blockState);
             }
             Vec3 normal = Vec3.atLowerCornerOf(blockHit.getDirection().getNormal());
             double dot = Math.min(1.0, Math.abs(dir.dot(normal)));
@@ -201,17 +201,18 @@ public final class MigProjectileTicker {
             Vec3 exit = hitLoc.add(dir.scale(chordM + PENETRATION_EXIT_EPSILON_M));
 
             ExternalBallistics.ProjectileState attenuated = withPosition(cur, exit, nvx, nvy, nvz);
+            proj.state = attenuated;
             proj.residualRhaUm = Math.min(res.residualRhaUm(),
                     ExternalBallistics.instantaneousRhaUm(proj.ammo.rhaRefUm(), res.residualVelocityMmS(), proj.ammo.refVelocityMmS()));
             if (remainingM <= 0.0) {
-                proj.state = attenuated;
                 return true;
             }
             start = exit;
             end = exit.add(dir.scale(remainingM * speedRatio));
             cur = attenuated;
         }
-        return false;
+        proj.state = cur;
+        return proj.state.yUm() > level.getMinBuildHeight() * 1_000_000L;
     }
 
     private static ExternalBallistics.ProjectileState withPosition(
@@ -327,7 +328,10 @@ public final class MigProjectileTicker {
             return false;
         }
         double h = le.getBoundingBox().getYsize();
-        return h >= 1.55 && h <= 2.05;
+        // Standing (1.80m) and crouching/sneaking (1.50m) players keep lean-aware biped hitboxes;
+        // swimming/crawling/elytra (~0.60m) and baby humanoids (~0.98m) fall back to their true AABB.
+        double minH = (le instanceof Player) ? 1.40 : 1.55;
+        return h >= minH && h <= 2.05;
     }
 
     private static @Nullable EntityHit findNearestEntityHit(
@@ -469,8 +473,11 @@ public final class MigProjectileTicker {
                 : level.damageSources().source(net.minecraft.world.damagesource.DamageTypes.ARROW);
         // Gunfire ignores the victim's hurt-immunity window (multi-pellet / full-auto), but we must not
         // wipe the window afterwards: vanilla keeps its normal post-hit invulnerability against other sources.
+        int prevInvuln = target.invulnerableTime;
         target.invulnerableTime = 0;
-        target.hurt(source, damage);
+        if (!target.hurt(source, damage)) {
+            target.invulnerableTime = prevInvuln;
+        }
 
         S2CBallisticEventPacket.EventType evType = switch (res.outcome()) {
             case RICOCHET -> S2CBallisticEventPacket.EventType.RICOCHET;
@@ -544,6 +551,36 @@ public final class MigProjectileTicker {
             }
         }
         return null;
+    }
+
+    /**
+     * Hardness-derived ballistic fallback for blocks not explicitly listed in {@code block_ballistics}
+     * (e.g. leaves, wool, glass panes, cobblestone, terracotta), so soft blocks never act as
+     * infinite-RHA shields and every solid hit emits impact effects.
+     */
+    private static BlockBallisticsSpec fallbackBlockSpec(ServerLevel level, BlockPos pos, BlockState state) {
+        ResourceLocation blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        float hardness = state.getDestroySpeed(level, pos);
+        if (hardness < 0.0f) {
+            return new BlockBallisticsSpec(blockId, false, 1_000_000, 60, false, 1_000);
+        }
+        if (blockId.getPath().contains("glass")) {
+            return new BlockBallisticsSpec(blockId, false, 400, 85, true, 2_500);
+        }
+        if (hardness <= 0.35f) {
+            return new BlockBallisticsSpec(blockId, false, 300, 88, false, 200);
+        }
+        if (hardness <= 1.0f) {
+            return new BlockBallisticsSpec(blockId, false, Math.max(300, Math.round(hardness * 2_000.0f)), 84, false, 500);
+        }
+        if (hardness <= 3.0f) {
+            return new BlockBallisticsSpec(blockId, false, Math.round(hardness * 4_500.0f), 72, false, 3_000);
+        }
+        if (hardness <= 10.0f) {
+            return new BlockBallisticsSpec(blockId, false, Math.round(hardness * 4_000.0f), 65, false, 3_500);
+        }
+        int rha = (int) Math.min(200_000L, Math.round(hardness * 1_200.0));
+        return new BlockBallisticsSpec(blockId, false, rha, 60, false, 1_000);
     }
 
     private static Vec3 toVec3(ExternalBallistics.ProjectileState s) {

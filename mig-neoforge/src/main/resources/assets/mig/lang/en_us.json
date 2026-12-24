@@ -36,7 +36,7 @@
   "tooltip.mig.service_parts": "Service Parts",
   "tooltip.mig.service_part.barrel": "Barrel",
   "tooltip.mig.service_part.bolt_carrier": "Bolt Carrier",
-  "tooltip.mig.service_part.trigger": "Trigger",
+  "tooltip.mig.service_part.trigger_group": "Trigger",
   "tooltip.mig.service_part.recoil_spring": "Recoil Spring",
   "tooltip.mig.optic_zero": "Optic Zero: %sm",
   "tooltip.mig.mag_capacity": "Capacity: %s",

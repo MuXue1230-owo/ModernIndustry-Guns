@@ -36,7 +36,7 @@
   "tooltip.mig.service_parts": "可替换内件",
   "tooltip.mig.service_part.barrel": "枪管",
   "tooltip.mig.service_part.bolt_carrier": "枪机框",
-  "tooltip.mig.service_part.trigger": "扳机",
+  "tooltip.mig.service_part.trigger_group": "扳机",
   "tooltip.mig.service_part.recoil_spring": "复进簧",
   "tooltip.mig.optic_zero": "瞄具归零：%s 米",
   "tooltip.mig.mag_capacity": "弹容：%s",

@@ -115,6 +115,20 @@ public final class AmmoAssemblyLineLogic implements StructureLogic, MaintenanceT
                     req(mig("casing_762x51"), 4), req(PROJ_FMJ, 4), req(PROGRESSIVE_PROP, 2), req(PRIMER_BOXER, 4)
             ), DOSSIER_MATCH_RIFLING, DURATION_TICKS),
 
+            // 5.8x42mm R3 (ap superset before dbp10; tracer superset before dvc12)
+            new AmmoRecipe(mig("ammo_58x42_ap"), 6, List.of(
+                    req(mig("casing_58x42"), 6), req(PROJ_STEEL, 6), req(PROGRESSIVE_PROP, 2), req(PRIMER_BOXER, 6), req(ALLOY_STEEL_ROD, 1)
+            ), null, DURATION_TICKS),
+            new AmmoRecipe(mig("ammo_58x42_tracer"), 6, List.of(
+                    req(mig("casing_58x42"), 6), req(PROJ_FMJ, 6), req(PROGRESSIVE_PROP, 2), req(TRACER, 1), req(PRIMER_BOXER, 6)
+            ), null, DURATION_TICKS),
+            new AmmoRecipe(mig("ammo_58x42_dvc12"), 6, List.of(
+                    req(mig("casing_58x42"), 6), req(PROJ_FMJ, 6), req(PROGRESSIVE_PROP, 2), req(PRIMER_BOXER, 6)
+            ), DOSSIER_MATCH_RIFLING, DURATION_TICKS),
+            new AmmoRecipe(mig("ammo_58x42_dbp10"), 6, List.of(
+                    req(mig("casing_58x42"), 6), req(PROJ_STEEL, 6), req(PROGRESSIVE_PROP, 2), req(PRIMER_BOXER, 6)
+            ), null, DURATION_TICKS),
+
             // 5.56x45 R3 (m855a1 superset before m855)
             new AmmoRecipe(mig("ammo_556_m855a1"), 6, List.of(
                     req(mig("casing_556x45"), 6), req(PROJ_STEEL, 6), req(PROGRESSIVE_PROP, 2), req(PRIMER_BOXER, 6), req(COPPER_PLATE, 1)
@@ -315,6 +329,12 @@ public final class AmmoAssemblyLineLogic implements StructureLogic, MaintenanceT
         }
 
         AmmoRecipe active = RECIPES.get(activeRecipeIndex);
+        if (progressTicks >= active.durationTicks()) {
+            // Finished batch waiting for output space: retry delivery without drawing power.
+            completeActiveBatches(ctx, itemOutputs, active);
+            ctx.markDirty();
+            return;
+        }
         long tickEnergy = ENERGY_PER_TICK_PER_BATCH_J * Math.max(1, activeBatches) * dt;
         if (!MultiblockPortAccess.drawEnergyFromPorts(ctx, portAccess, tickEnergy, false)) {
             ctx.setActive(false);

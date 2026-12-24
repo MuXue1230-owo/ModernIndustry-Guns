@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify 43 ammo parameters, 60 weapons, caliber/tier/armor monotonicity, zero arbitrage loops, and G1 RK2 golden table."""
+"""Verify 47 ammo parameters, 64 weapons, caliber/tier/armor monotonicity, zero arbitrage loops, and G1 RK2 golden table."""
 from __future__ import annotations
 
 import argparse
@@ -193,6 +193,7 @@ def verify_monotonicity(mig_data_dir: Path, ammos: dict[str, dict[str, Any]]) ->
         ("ammo_57x28_ss190", "ammo_57x28_ss197"),
         ("ammo_9x39_sp6", "ammo_9x39_sp5"),
         ("ammo_338lm_ap", "ammo_338lm_fmj"),
+        ("ammo_58x42_ap", "ammo_58x42_dbp10"),
     ]:
         if ammos[ap]["rha_ref_um"] <= ammos[ball]["rha_ref_um"]:
             errors.append(f"AP RHA monotonicity violated: {ap} <= {ball}")
@@ -215,6 +216,14 @@ def verify_monotonicity(mig_data_dir: Path, ammos: dict[str, dict[str, Any]]) ->
     ratio_long = max(0, min(13_000, (v_long * 10_000) // m80_ref["ref_velocity_mm_s"]))
     if interp_lut(VEL_RATIO_BP, POW142_BP, ratio_long) <= 10_000:
         errors.append("Longer-barrel velocity must scale RHA above 10_000 bp")
+
+    # 5.8x42mm sits cleanly between 5.56x45 M855 and 7.62x51 M80 in KE and maintains within/cross-caliber RHA order
+    if not (ke_j(ammos["ammo_556_m855"]) < ke_j(ammos["ammo_58x42_dbp10"]) < ke_j(ammos["ammo_762x51_m80"])):
+        errors.append("5.8x42mm KE progression violated")
+    if not (ammos["ammo_58x42_tracer"]["rha_ref_um"] < ammos["ammo_58x42_dvc12"]["rha_ref_um"] < ammos["ammo_58x42_dbp10"]["rha_ref_um"] < ammos["ammo_58x42_ap"]["rha_ref_um"]):
+        errors.append("5.8x42mm within-caliber RHA order violated")
+    if not (ammos["ammo_762x39_ps"]["rha_ref_um"] < ammos["ammo_58x42_dbp10"]["rha_ref_um"] and ammos["ammo_58x42_ap"]["rha_ref_um"] < ammos["ammo_762x51_m80"]["rha_ref_um"]):
+        errors.append("Cross-caliber RHA sanity violated for 5.8x42mm")
 
     # New calibers: .338 LM sits cleanly between 7.62x51 M80 and 12.7x99 M33 in both KE and RHA
     if not (ke_j(ammos["ammo_762x51_m80"]) < ke_j(ammos["ammo_338lm_fmj"]) < ke_j(ammos["ammo_127_m33"])):

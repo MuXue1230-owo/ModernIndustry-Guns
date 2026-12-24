@@ -10,7 +10,8 @@
     "mig:caliber_762x39",
     "mig:caliber_762x51",
     "mig:caliber_762x54r",
-    "mig:caliber_9x39"
+    "mig:caliber_9x39",
+    "mig:caliber_58x42"
   ],
   "dispersion_mod_bp": 9500,
   "recoil_mod_bp": 8800,

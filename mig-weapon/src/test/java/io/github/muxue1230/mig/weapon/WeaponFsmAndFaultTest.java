@@ -18,7 +18,10 @@ import io.github.muxue1230.mig.api.network.S2CWeaponSyncPacket;
 import io.github.muxue1230.mig.api.spec.AmmoSpec;
 import io.github.muxue1230.mig.api.spec.AttachmentSlot;
 import io.github.muxue1230.mig.api.spec.FireMode;
+import io.github.muxue1230.mig.api.spec.OpticSpec;
 import io.github.muxue1230.mig.api.spec.PartSpec;
+import io.github.muxue1230.mig.api.spec.RailStandard;
+import io.github.muxue1230.mig.api.spec.ServicePartSlot;
 import io.github.muxue1230.mig.api.spec.WeaponSpec;
 import io.github.muxue1230.mig.api.weapon.FaultType;
 import io.github.muxue1230.mig.api.weapon.WeaponFsmState;
@@ -46,9 +49,9 @@ import static org.junit.jupiter.api.Assertions.*;
 class WeaponFsmAndFaultTest {
     @Test
     void canonicalCatalogHasAllSpecsAndValidatesRails() {
-        assertEquals(13, MigCanonicalCatalog.allCalibers().size());
-        assertEquals(43, MigCanonicalCatalog.allAmmos().size());
-        assertEquals(60, MigCanonicalCatalog.allWeapons().size());
+        assertEquals(14, MigCanonicalCatalog.allCalibers().size());
+        assertEquals(47, MigCanonicalCatalog.allAmmos().size());
+        assertEquals(64, MigCanonicalCatalog.allWeapons().size());
         assertEquals(10, MigCanonicalCatalog.allOptics().size());
         assertEquals(4, MigCanonicalCatalog.allArmorPlates().size());
         assertFalse(MigCanonicalCatalog.allBlockBallistics().isEmpty());
@@ -485,7 +488,7 @@ class WeaponFsmAndFaultTest {
                 "optic_m68_cco", "optic_su231", "optic_prism_4x32",
                 "optic_lpvo_1_8x24", "optic_sniper_10x42", "optic_pas13"
         );
-        assertEquals(73, MigCanonicalCatalog.allParts().size());
+        assertEquals(77, MigCanonicalCatalog.allParts().size());
         for (String path : expectedPartPaths) {
             ResourceLocation id = ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, path);
             assertTrue(MigCanonicalCatalog.findPart(id).isPresent(), "Missing canonical part: " + id);
@@ -1057,5 +1060,178 @@ class WeaponFsmAndFaultTest {
                 java.util.Map.of(), java.util.Map.of(), java.util.Map.of(), java.util.Map.of(), java.util.Map.of());
         assertTrue(parsed.calibers().containsKey(ResourceLocation.fromNamespaceAndPath("mig", "caliber_test")));
         assertSame(before, io.github.muxue1230.mig.core.data.MigDatapackReloaders.get());
+    }
+
+    @Test
+    void fourModernRiflesAnd58x42CaliberSpecsCompatibilityAndBallistics() {
+        // 1. weapon_iar_416 remains singular (no duplicate 5.56x45 419mm short-stroke variant)
+        long iarCount = MigCanonicalCatalog.allWeapons().values().stream()
+                .filter(w -> w.id().getPath().contains("416") || w.id().equals(ResourceLocation.fromNamespaceAndPath("mig", "weapon_iar_416")))
+                .count();
+        assertEquals(1L, iarCount, "weapon_iar_416 must remain singular with no duplicate variant");
+
+        WeaponSpec ak12 = MigCanonicalCatalog.requireWeapon(MigCanonicalCatalog.WEAPON_AK12);
+        WeaponSpec ak15 = MigCanonicalCatalog.requireWeapon(MigCanonicalCatalog.WEAPON_AK15);
+        WeaponSpec qbz191 = MigCanonicalCatalog.requireWeapon(MigCanonicalCatalog.WEAPON_QBZ191);
+        WeaponSpec qbu191 = MigCanonicalCatalog.requireWeapon(MigCanonicalCatalog.WEAPON_QBU191);
+
+        // 2. Caliber, barrel, fire modes, RPM, and burst configuration
+        assertEquals(MigCanonicalCatalog.CALIBER_545X39, ak12.caliberId());
+        assertEquals(415, ak12.barrelMm());
+        assertEquals(List.of(FireMode.SEMI, FireMode.BURST, FireMode.AUTO), ak12.fireModes());
+        assertEquals(680, ak12.rpm());
+        assertEquals(2, ak12.handling().burstCount());
+        assertEquals(680, ak12.handling().burstRpm());
+
+        assertEquals(MigCanonicalCatalog.CALIBER_762X39, ak15.caliberId());
+        assertEquals(415, ak15.barrelMm());
+        assertEquals(List.of(FireMode.SEMI, FireMode.BURST, FireMode.AUTO), ak15.fireModes());
+        assertEquals(650, ak15.rpm());
+        assertEquals(2, ak15.handling().burstCount());
+        assertEquals(650, ak15.handling().burstRpm());
+
+        assertEquals(MigCanonicalCatalog.CALIBER_58X42, qbz191.caliberId());
+        assertEquals(368, qbz191.barrelMm());
+        assertEquals(List.of(FireMode.SEMI, FireMode.AUTO), qbz191.fireModes());
+        assertEquals(750, qbz191.rpm());
+        assertEquals(30, qbz191.capacity());
+
+        assertEquals(MigCanonicalCatalog.CALIBER_58X42, qbu191.caliberId());
+        assertEquals(508, qbu191.barrelMm());
+        assertEquals(List.of(FireMode.SEMI, FireMode.AUTO), qbu191.fireModes());
+        assertEquals(700, qbu191.rpm());
+        assertEquals(20, qbu191.capacity());
+
+        // 3. Ballistic muzzle velocities & 5.8x42 caliber/ammo monotonicity
+        AmmoSpec ps545 = MigCanonicalCatalog.requireAmmo(ResourceLocation.fromNamespaceAndPath("mig", "ammo_545x39_ps"));
+        AmmoSpec ps762 = MigCanonicalCatalog.requireAmmo(MigCanonicalCatalog.AMMO_762X39_PS);
+        AmmoSpec dbp10 = MigCanonicalCatalog.requireAmmo(MigCanonicalCatalog.AMMO_58X42_DBP10);
+        AmmoSpec dvc12 = MigCanonicalCatalog.requireAmmo(MigCanonicalCatalog.AMMO_58X42_DVC12);
+        AmmoSpec ap58 = MigCanonicalCatalog.requireAmmo(MigCanonicalCatalog.AMMO_58X42_AP);
+        AmmoSpec tracer58 = MigCanonicalCatalog.requireAmmo(MigCanonicalCatalog.AMMO_58X42_TRACER);
+
+        assertEquals(900_000, InternalBallistics.solveNominal(ps545, ak12.barrelMm()).muzzleVelocityMmS());
+        assertEquals(715_000, InternalBallistics.solveNominal(ps762, ak15.barrelMm()).muzzleVelocityMmS());
+        int qbzV0 = InternalBallistics.solveNominal(dbp10, qbz191.barrelMm()).muzzleVelocityMmS();
+        assertTrue(qbzV0 >= 880_000 && qbzV0 <= 890_000, "QBZ-191 368mm DBP10 velocity expected ~884 m/s, got " + qbzV0);
+        assertEquals(945_000, InternalBallistics.solveNominal(dbp10, qbu191.barrelMm()).muzzleVelocityMmS());
+        assertTrue(ap58.rhaRefUm() > dbp10.rhaRefUm() && dbp10.rhaRefUm() > dvc12.rhaRefUm() && dvc12.rhaRefUm() > tracer58.rhaRefUm());
+        assertTrue(tracer58.tracer() && !dbp10.tracer());
+
+        // 4. AK-12 (2-rd 680 RPM) and AK-15 (2-rd 650 RPM) burst discharge exactly 2 rounds per pull
+        for (Object[] cfg : List.of(
+                new Object[]{ak12, ps545.id()},
+                new Object[]{ak15, ps762.id()}
+        )) {
+            WeaponSpec w = (WeaponSpec) cfg[0];
+            ResourceLocation ammoId = (ResourceLocation) cfg[1];
+            WeaponStateData ready = new WeaponStateData(
+                    WeaponFsmState.READY, FireMode.BURST, ammoId,
+                    MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE
+            );
+            MagazineStateData mag = MagazineOps.createFilled(w.caliberId(), 30, ammoId, 10);
+            WeaponFireCoordinator.FireResolution f1 = WeaponFireCoordinator.resolveFire(
+                    1, 0, w, ready, HiddenFaultData.NONE, mag, OpticStateData.DEFAULT,
+                    AttachmentsData.EMPTY, ServicePartsData.EMPTY, new C2SFirePacket(1, 0, 0, 0, false),
+                    0L, 1_620_000L, 0L, 2_000_000L, MigConstants.AMBIENT_TEMP_01K, 8, 1L, 9_999, 1L, false
+            );
+            assertTrue(f1.shotFired());
+            assertEquals(1, f1.fsmResult().state().burstRemaining());
+            int shots = 1;
+            WeaponStateData st = f1.fsmResult().state();
+            MagazineStateData mg = f1.fsmResult().magazine();
+            for (int t = 2; t <= 8; t++) {
+                WeaponFireCoordinator.TickResolution tr = WeaponFireCoordinator.tickWeapon(
+                        1, 0, w, st, HiddenFaultData.NONE, mg, OpticStateData.DEFAULT,
+                        AttachmentsData.EMPTY, ServicePartsData.EMPTY,
+                        0L, 1_620_000L, 0L, 0, 0, MigConstants.AMBIENT_TEMP_01K, 8, t, 9_999, false, false
+                );
+                st = tr.fsmResult().state();
+                mg = tr.fsmResult().magazine();
+                if (tr.burstShotFired()) {
+                    shots++;
+                }
+            }
+            assertEquals(2, shots, w.id() + " BURST must fire exactly 2 rounds per trigger pull");
+            assertEquals(0, st.burstRemaining());
+        }
+
+        // 5. Magazine/drum cross-fit, muzzle devices, underbarrels, stocks, optics, adapters
+        PartSpec mag58_20 = MigCanonicalCatalog.findPart(MigCanonicalCatalog.PART_MAG_58X42_20).orElseThrow();
+        PartSpec mag58_30 = MigCanonicalCatalog.findPart(MigCanonicalCatalog.PART_MAG_58X42_30).orElseThrow();
+        PartSpec mag58_75 = MigCanonicalCatalog.findPart(MigCanonicalCatalog.PART_MAG_58X42_75_DRUM).orElseThrow();
+        PartSpec mag545_30 = MigCanonicalCatalog.findPart(ResourceLocation.fromNamespaceAndPath("mig", "mag_545_30")).orElseThrow();
+        PartSpec mag545_45 = MigCanonicalCatalog.findPart(ResourceLocation.fromNamespaceAndPath("mig", "mag_545_45")).orElseThrow();
+        PartSpec magAkm30 = MigCanonicalCatalog.findPart(MigCanonicalCatalog.PART_MAG_AKM_30).orElseThrow();
+        PartSpec mag762Drum = MigCanonicalCatalog.findPart(ResourceLocation.fromNamespaceAndPath("mig", "mag_762x39_75_drum")).orElseThrow();
+
+        for (PartSpec mag58 : List.of(mag58_20, mag58_30, mag58_75)) {
+            assertTrue(MigCanonicalCatalog.validateAttachment(qbz191, AttachmentSlot.MAGAZINE, mag58).valid());
+            assertTrue(MigCanonicalCatalog.validateAttachment(qbu191, AttachmentSlot.MAGAZINE, mag58).valid());
+            assertEquals(MigCanonicalCatalog.AttachmentCompatibility.CALIBER_INCOMPATIBLE,
+                    MigCanonicalCatalog.validateAttachment(ak12, AttachmentSlot.MAGAZINE, mag58).reason());
+            assertEquals(MigCanonicalCatalog.AttachmentCompatibility.CALIBER_INCOMPATIBLE,
+                    MigCanonicalCatalog.validateAttachment(ak15, AttachmentSlot.MAGAZINE, mag58).reason());
+        }
+        assertTrue(MigCanonicalCatalog.validateAttachment(ak12, AttachmentSlot.MAGAZINE, mag545_30).valid());
+        assertTrue(MigCanonicalCatalog.validateAttachment(ak12, AttachmentSlot.MAGAZINE, mag545_45).valid());
+        assertTrue(MigCanonicalCatalog.validateAttachment(ak15, AttachmentSlot.MAGAZINE, magAkm30).valid());
+        assertTrue(MigCanonicalCatalog.validateAttachment(ak15, AttachmentSlot.MAGAZINE, mag762Drum).valid());
+
+        PartSpec brake58 = MigCanonicalCatalog.findPart(MigCanonicalCatalog.PART_MUZZLE_BRAKE_58).orElseThrow();
+        PartSpec supRifle = MigCanonicalCatalog.findPart(MigCanonicalCatalog.PART_SUPPRESSOR_RIFLE).orElseThrow();
+        assertTrue(MigCanonicalCatalog.validateAttachment(qbz191, AttachmentSlot.MUZZLE, brake58).valid());
+        assertTrue(MigCanonicalCatalog.validateAttachment(qbu191, AttachmentSlot.MUZZLE, brake58).valid());
+        assertEquals(MigCanonicalCatalog.AttachmentCompatibility.CALIBER_INCOMPATIBLE,
+                MigCanonicalCatalog.validateAttachment(ak12, AttachmentSlot.MUZZLE, brake58).reason());
+        assertEquals(MigCanonicalCatalog.AttachmentCompatibility.CALIBER_INCOMPATIBLE,
+                MigCanonicalCatalog.validateAttachment(ak15, AttachmentSlot.MUZZLE, brake58).reason());
+
+        PartSpec foldingBipod = MigCanonicalCatalog.findPart(MigCanonicalCatalog.PART_FOLDING_BIPOD).orElseThrow();
+        PartSpec heavyBipod = MigCanonicalCatalog.findPart(ResourceLocation.fromNamespaceAndPath("mig", "part_heavy_bipod")).orElseThrow();
+        PartSpec vfg = MigCanonicalCatalog.findPart(MigCanonicalCatalog.PART_VERTICAL_FOREGRIP).orElseThrow();
+        PartSpec slotAdapter = MigCanonicalCatalog.findPart(ResourceLocation.fromNamespaceAndPath("mig", "part_adapter_slot_1913")).orElseThrow();
+        OpticSpec lpvo = MigCanonicalCatalog.findOptic(MigCanonicalCatalog.OPTIC_LPVO_1_8X24).orElseThrow();
+        OpticSpec ffp = MigCanonicalCatalog.findOptic(ResourceLocation.fromNamespaceAndPath("mig", "optic_ffp_5_25x56")).orElseThrow();
+        List<PartSpec> allStocks = List.of(
+                MigCanonicalCatalog.findPart(ResourceLocation.fromNamespaceAndPath("mig", "part_stock_collapsible")).orElseThrow(),
+                MigCanonicalCatalog.findPart(ResourceLocation.fromNamespaceAndPath("mig", "part_stock_skeleton")).orElseThrow(),
+                MigCanonicalCatalog.findPart(ResourceLocation.fromNamespaceAndPath("mig", "part_stock_recoil_pad")).orElseThrow(),
+                MigCanonicalCatalog.findPart(ResourceLocation.fromNamespaceAndPath("mig", "part_stock_precision")).orElseThrow()
+        );
+
+        for (WeaponSpec w : List.of(ak12, ak15, qbz191, qbu191)) {
+            assertEquals(Set.of(RailStandard.MIL_STD_1913, RailStandard.SLOT_RAIL), w.railStandards());
+            assertTrue(MigCanonicalCatalog.validateAttachment(w, AttachmentSlot.MUZZLE, supRifle).valid(), w.id() + " suppressor");
+            assertTrue(WeaponFireCoordinator.computeEffectiveSoundModBp(w,
+                    MigCanonicalCatalog.aggregateModifiers(AttachmentsData.EMPTY.withSlot(AttachmentSlot.MUZZLE, supRifle.id())))
+                    < WeaponFireCoordinator.SUPPRESSED_SOUND_THRESHOLD_BP);
+            assertTrue(MigCanonicalCatalog.validateOptic(w, lpvo).valid(), w.id() + " lpvo");
+            assertTrue(MigCanonicalCatalog.validateOptic(w, ffp).valid(), w.id() + " ffp");
+            assertTrue(MigCanonicalCatalog.validateAttachment(w, AttachmentSlot.UNDERBARREL, foldingBipod).valid(), w.id() + " folding bipod");
+            assertTrue(MigCanonicalCatalog.validateAttachment(w, AttachmentSlot.UNDERBARREL, heavyBipod).valid(), w.id() + " heavy bipod");
+            assertTrue(MigCanonicalCatalog.validateAttachment(w, AttachmentSlot.UNDERBARREL, vfg).valid(), w.id() + " vertical foregrip");
+            assertTrue(MigCanonicalCatalog.validateAttachment(w, AttachmentSlot.RAIL_ADAPTER, slotAdapter).valid(), w.id() + " slot adapter");
+            for (PartSpec stock : allStocks) {
+                assertTrue(MigCanonicalCatalog.validateAttachment(w, AttachmentSlot.STOCK, stock).valid(), w.id() + " stock " + stock.id());
+            }
+
+            // 6. Rifle service parts compatibility (accepts R2/R3 rifle parts; rejects pistol/shotgun/heavy barrels)
+            assertTrue(MigCanonicalCatalog.isServicePartCompatible(w, ServicePartSlot.BARREL, mig("barrel_rifle_std")));
+            assertTrue(MigCanonicalCatalog.isServicePartCompatible(w, ServicePartSlot.BARREL, mig("barrel_rifle_match")));
+            assertFalse(MigCanonicalCatalog.isServicePartCompatible(w, ServicePartSlot.BARREL, mig("barrel_pistol_match")));
+            assertFalse(MigCanonicalCatalog.isServicePartCompatible(w, ServicePartSlot.BARREL, mig("barrel_heavy_match")));
+            assertTrue(MigCanonicalCatalog.isServicePartCompatible(w, ServicePartSlot.BOLT_CARRIER, mig("bolt_carrier_group")));
+            assertTrue(MigCanonicalCatalog.isServicePartCompatible(w, ServicePartSlot.BOLT_CARRIER, mig("bolt_carrier_match")));
+            assertTrue(MigCanonicalCatalog.isServicePartCompatible(w, ServicePartSlot.TRIGGER_GROUP, mig("trigger_assembly")));
+            assertTrue(MigCanonicalCatalog.isServicePartCompatible(w, ServicePartSlot.TRIGGER_GROUP, mig("trigger_match")));
+            assertTrue(MigCanonicalCatalog.isServicePartCompatible(w, ServicePartSlot.RECOIL_SPRING, mig("recoil_spring_std")));
+            assertTrue(MigCanonicalCatalog.isServicePartCompatible(w, ServicePartSlot.RECOIL_SPRING, mig("recoil_spring_heavy")));
+            assertTrue(MigCanonicalCatalog.isServicePartCompatible(w, ServicePartSlot.RECOIL_SPRING, mig("recoil_spring_light")));
+        }
+    }
+
+    private static ResourceLocation mig(String path) {
+        return ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, path);
     }
 }

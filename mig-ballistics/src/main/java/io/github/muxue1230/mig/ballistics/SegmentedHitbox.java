@@ -176,6 +176,20 @@ public final class SegmentedHitbox {
         }
 
         /**
+         * Splits an arbitrary entity AABB (in {@code μm}) into head (top 18%), torso (30%..82%) and
+         * limb (bottom 30%) zones, so non-humanoid mobs of any size are hit exactly where they are.
+         */
+        public static BipedHitbox forAabb(BoxUm aabb) {
+            long h = Math.max(1L, aabb.maxYUm() - aabb.minYUm());
+            long yLimbTop = aabb.minYUm() + h * 30L / 100L;
+            long yTorsoTop = aabb.minYUm() + h * 82L / 100L;
+            BoxUm limbs = new BoxUm(aabb.minXUm(), aabb.minYUm(), aabb.minZUm(), aabb.maxXUm(), yLimbTop, aabb.maxZUm());
+            BoxUm torso = new BoxUm(aabb.minXUm(), yLimbTop, aabb.minZUm(), aabb.maxXUm(), yTorsoTop, aabb.maxZUm());
+            BoxUm head = new BoxUm(aabb.minXUm(), yTorsoTop, aabb.minZUm(), aabb.maxXUm(), aabb.maxYUm(), aabb.maxZUm());
+            return new BipedHitbox(head, torso, List.of(limbs));
+        }
+
+        /**
          * Intersects a line segment {@code start -> end} (in {@code μm}) against this segmented hitbox,
          * returning the earliest zone hit.
          */

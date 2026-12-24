@@ -1,0 +1,55 @@
+{
+  "type": "mi:process",
+  "process": "mig:ammo_assembly",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "mig:casing_58x42"
+      },
+      "count": 6
+    },
+    {
+      "ingredient": {
+        "item": "mig:proj_fmj_jacketed"
+      },
+      "count": 6
+    },
+    {
+      "ingredient": {
+        "item": "mig:progressive_propellant"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "mig:primer_boxer"
+      },
+      "count": 6
+    },
+    {
+      "ingredient": {
+        "type": "neoforge:components",
+        "items": "mi:technical_dossier",
+        "components": {
+          "mi:research_topic": "mig:match_rifling"
+        }
+      },
+      "count": 1,
+      "consumed": false
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mig:ammo_58x42_dvc12",
+        "count": 6
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 80,
+  "energy": {
+    "medium": "mi:electric",
+    "power": 12000
+  }
+}

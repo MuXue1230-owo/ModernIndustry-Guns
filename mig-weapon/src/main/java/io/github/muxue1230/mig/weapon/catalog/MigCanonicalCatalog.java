@@ -36,7 +36,7 @@ import java.util.Set;
  * rail standards, optics, attachments, NIJ armor plates, and block ballistics.
  * <p>
  * Prefers entries loaded by {@link MigDatapackReloaders#get()} when active and seamlessly
- * falls back to built-in 60-weapon canonical definitions for deterministic defaults and unit tests.
+ * falls back to built-in 64-weapon canonical definitions for deterministic defaults and unit tests.
  */
 public final class MigCanonicalCatalog {
     // --- Caliber IDs ---
@@ -53,6 +53,7 @@ public final class MigCanonicalCatalog {
     public static final ResourceLocation CALIBER_57X28 = mig("caliber_57x28");
     public static final ResourceLocation CALIBER_9X39 = mig("caliber_9x39");
     public static final ResourceLocation CALIBER_338LM = mig("caliber_338lm");
+    public static final ResourceLocation CALIBER_58X42 = mig("caliber_58x42");
 
     // --- Firearm IDs ---
     public static final ResourceLocation WEAPON_M357_SERVICE = mig("weapon_m357_service");
@@ -66,6 +67,10 @@ public final class MigCanonicalCatalog {
     public static final ResourceLocation WEAPON_M110 = mig("weapon_m110");
     public static final ResourceLocation WEAPON_M240B = mig("weapon_m240b");
     public static final ResourceLocation WEAPON_M107 = mig("weapon_m107");
+    public static final ResourceLocation WEAPON_AK12 = mig("weapon_ak12");
+    public static final ResourceLocation WEAPON_AK15 = mig("weapon_ak15");
+    public static final ResourceLocation WEAPON_QBZ191 = mig("weapon_qbz191");
+    public static final ResourceLocation WEAPON_QBU191 = mig("weapon_qbu191");
 
     // --- Optic IDs ---
     public static final ResourceLocation OPTIC_M68_CCO = mig("optic_m68_cco");
@@ -81,7 +86,7 @@ public final class MigCanonicalCatalog {
     public static final ResourceLocation PLATE_NIJ_III = mig("plate_nij_iii");
     public static final ResourceLocation PLATE_NIJ_IV = mig("plate_nij_iv");
 
-    // --- Ammunition IDs (43 total in generated catalog; canonical constants below) ---
+    // --- Ammunition IDs (47 total in generated catalog; canonical constants below) ---
     public static final ResourceLocation AMMO_357_BP = mig("ammo_357_bp");
     public static final ResourceLocation AMMO_357_FMJ = mig("ammo_357_fmj");
     public static final ResourceLocation AMMO_357_JHP = mig("ammo_357_jhp");
@@ -116,7 +121,12 @@ public final class MigCanonicalCatalog {
     public static final ResourceLocation AMMO_127_M8_API = mig("ammo_127_m8_api");
     public static final ResourceLocation AMMO_127_M903 = mig("ammo_127_m903");
 
-    // --- Canonical Attachment Part IDs (63 non-optic parts + 10 optics = 73 total in generated catalog) ---
+    public static final ResourceLocation AMMO_58X42_DBP10 = mig("ammo_58x42_dbp10");
+    public static final ResourceLocation AMMO_58X42_DVC12 = mig("ammo_58x42_dvc12");
+    public static final ResourceLocation AMMO_58X42_AP = mig("ammo_58x42_ap");
+    public static final ResourceLocation AMMO_58X42_TRACER = mig("ammo_58x42_tracer");
+
+    // --- Canonical Attachment Part IDs (67 non-optic parts + 10 optics = 77 total in generated catalog) ---
     public static final ResourceLocation PART_MAG_M9_15 = mig("mag_m9_15");
     public static final ResourceLocation PART_MAG_K54_9_30 = mig("mag_k54_9_30");
     public static final ResourceLocation PART_MAG_AKM_30 = mig("mag_akm_30");
@@ -136,6 +146,10 @@ public final class MigCanonicalCatalog {
     public static final ResourceLocation PART_VERTICAL_FOREGRIP = mig("part_vertical_foregrip");
     public static final ResourceLocation PART_TACTICAL_LIGHT = mig("part_tactical_light");
     public static final ResourceLocation PART_FOLDING_BIPOD = mig("part_folding_bipod");
+    public static final ResourceLocation PART_MUZZLE_BRAKE_58 = mig("part_muzzle_brake_58");
+    public static final ResourceLocation PART_MAG_58X42_20 = mig("mag_58x42_20");
+    public static final ResourceLocation PART_MAG_58X42_30 = mig("mag_58x42_30");
+    public static final ResourceLocation PART_MAG_58X42_75_DRUM = mig("mag_58x42_75_drum");
 
     private static final Map<ResourceLocation, CaliberSpec> BUILTIN_CALIBERS;
     private static final Map<ResourceLocation, AmmoSpec> BUILTIN_AMMOS;

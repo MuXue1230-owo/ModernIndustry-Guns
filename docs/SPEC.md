@@ -1,4 +1,4 @@
-# ModernIndustry-Guns (`mig`) — Technical Specification (v1.4)
+# Modern Industry: Guns (`mig`) — 现代工业：枪械 — Technical Specification (v1.4)
 
 Target Platform: Minecraft `1.21.1` | NeoForge `21.1.268` | Java `21` | Mojmap + Parchment `2024.11.17` | ModDevGradle `2.0.149` | Gradle `9.2.1` | `MI Core 0.7.0` + `mi-api:0.8.0`.
 
@@ -14,7 +14,7 @@ Strict unidirectional DAG (acyclic; lower modules never depend on higher modules
 2. `mig-platform` (`io.github.muxue1230.mig.platform`) — loader-agnostic SPI (`MigPlatform`, `MigRegistries`, `MigNetwork`, `MigPortBridge`, `MigStorageBridge`, `MigPhysicsBridge`, `MigResourceScanner`). Depends on: `mig-api`, `compileOnly mi-api:0.8.0`.
 3. `mig-core` (`io.github.muxue1230.mig.core`) — fixed-point math (`MigFixedMath`, `MigTrigLut`), `MigMaterialSheet` (`MaterialCatalogue.Sheet.effective` parity), `MigDataComponents`, dual-track JSON loaders (`MigEngineeringCatalogue`, `MigDatapackReloaders`), `TrademarkGuard`. Depends on: `mig-api`, `mig-platform`, `compileOnly mi-api:0.8.0`.
 4. `mig-ballistics` (`io.github.muxue1230.mig.ballistics`) — internal ballistics, 19-point G1 external ballistics, terminal ballistics, RHA/armor/block penetration, acoustic delay, segmented hitboxes. Depends on: `mig-core`, `mig-api`, `compileOnly mi-api:0.8.0`.
-5. `mig-weapon` (`io.github.muxue1230.mig.weapon`) — 60 firearms, 13 calibers, 43 ammo types, 3 rail standards (+ adapters), 10 optics, 63 non-optic attachments/magazines/drums/belts, 4 NIJ plates, replaceable service parts, 12-state FSM (with fractional-tick RPM accumulator & hyper-burst support), 3-level zero-text faults (`hidden_faults`), barrel thermodynamics, lean geometry, 9 C2S/S2C packets. Depends on: `mig-ballistics`, `mig-core`, `mig-platform`, `mig-api`, `compileOnly mi-api:0.8.0`.
+5. `mig-weapon` (`io.github.muxue1230.mig.weapon`) — 64 firearms, 14 calibers, 47 ammo types, 3 rail standards (+ adapters), 10 optics, 67 non-optic attachments/magazines/drums/belts, 4 NIJ plates, replaceable service parts, 12-state FSM (with fractional-tick RPM accumulator & hyper-burst support), 3-level zero-text faults (`hidden_faults`), barrel thermodynamics, lean geometry, 9 C2S/S2C packets. Depends on: `mig-ballistics`, `mig-core`, `mig-platform`, `mig-api`, `compileOnly mi-api:0.8.0`.
 6. `mig-pose` (`io.github.muxue1230.mig.pose`) — client presentation math (`PartHierarchy`, `PoseTimeline`, `SpringDamper6D`, `AdsSolver`, `assets/mig/mig/pose/*.json` loader, stencil/PiP view math). **Only** Vanilla module permitted to use `float` / `PoseStack` math. Depends on: `mig-weapon`, `mig-core`, `mig-platform`, `mig-api`, `compileOnly mi-api:0.8.0`.
 7. `mig-industry` (`io.github.muxue1230.mig.industry`) — 6 industrial facilities, `StructureLogic` / `MaintenanceTarget` / `ControlPoint` / `DataPointProvider`, `mig:munitions_safety` storage condition, 4 research dossiers, `mi-p-api` soft-bridge. Depends on: `mig-weapon`, `mig-core`, `mig-platform`, `mig-api`, `compileOnly mi-api:0.8.0`.
 8. `mig-neoforge` (`io.github.muxue1230.mig.neoforge`) — thin NeoForge shell (`@Mod("mig")`), DeferredRegisters, capability & packet registration, §7 keybinds, `HumanoidModel` / 1st-person / multi-part `BakedModel` / Stencil & PiP FBO renderers, GameTests, single-JAR assembly. Depends on: all 7 Vanilla modules, `compileOnly mi-api:0.8.0`, optional `runtimeOnly` `libs/modern-industry-neoforge-0.7.0.jar`.
@@ -98,11 +98,11 @@ Resolved via `BuiltInRegistries.DATA_COMPONENT_TYPE`:
 
 ## 4. Firearms, Ballistics, Fault FSM, Optics, Input & Rendering
 
-### 4.1 60 Firearms & 245 Total Items (`mig:*`)
-Canonical named core constants retained in `MigCanonicalCatalog` (full 60-firearm roster generated from `tools/mig_catalog.py` -> `MigWeaponCatalogGenerated.java` and `data/mig/mig/weapon/*.json`):
-- **Total Registered Items**: `245` (`60` firearms, `43` ammo types across `13` calibers, `10` optics, `63` non-optic attachments/magazines/drums/belts, `4` NIJ plates, `7` block items, `58` industrial barrels/receivers/service parts/propellants/casings/projectiles/tooling).
+### 4.1 64 Firearms & 258 Total Items (`mig:*`)
+Canonical named core constants retained in `MigCanonicalCatalog` (full 64-firearm roster generated from `tools/mig_catalog.py` -> `MigWeaponCatalogGenerated.java` and `data/mig/mig/weapon/*.json`):
+- **Total Registered Items**: `258` (`64` firearms, `47` ammo types across `14` calibers, `10` optics, `67` non-optic attachments/magazines/drums/belts, `4` NIJ plates, `7` block items, `59` industrial barrels/receivers/service parts/propellants/casings/projectiles/tooling).
 - **Renamed Neutral Designations (`MI-ARSENAL` compliant)**: `weapon_m45_tac` (`M45-T`), `weapon_m226_s` (`M226-S`), `weapon_br76_rd` (`BR76-RD`), `weapon_c36_k` (`C36-K`), `optic_mrds_mini` (`MRDS-1`), `optic_ffp_5_25x56` (`FFP 5-25x56`), handling temperaments `delayed_v_flat` / `short_ak_bouncy`, archetype `smg_cb_45`.
-- **11 Core Anchor Constants**:
+- **Core Anchor Constants & Modern R3 Service Additions**:
 | ID | Name | Tier | Caliber | Barrel (mm) | Feed / Action | Bolt | Fire Modes & RPM | Rail Standards | Cap | Base Fault (per 10k) |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `mig:weapon_m357_service` | M357 Service | R1 | `.357 Mag` | 152 | Cylinder / DA-SA | Closed (Revolver) | Semi (180 RPM) | Iron (none) | 6 | `dud:15` |
@@ -116,10 +116,15 @@ Canonical named core constants retained in `MigCanonicalCatalog` (full 60-firear
 | `mig:weapon_m110` | M110 | R3 | `7.62x51mm` | 508 | Box Mag / Direct Impingement | Closed | Semi (300 RPM) | `MIL-STD-1913`, `Slot-Rail` | 20 | `fte:7, stovepipe:7` |
 | `mig:weapon_m240b` | M240B | R3 | `7.62x51mm` | 550 | Belt Box / Gas Piston | **Open** | Auto (650 RPM) | `MIL-STD-1913` | 100 | `ftf:8, fte:6` (cook-off immune) |
 | `mig:weapon_m107` | M107 | R4 | `12.7x99mm` | 737 | Box Mag / Short-Recoil | Closed | Semi (120 RPM) | `MIL-STD-1913` | 10 | `fte:8, stovepipe:5` |
+| `mig:weapon_ak12` | AK-12 | R3 | `5.45x39mm` | 415 | Box Mag / Long-Stroke | Closed | Semi/2-rd Burst/Auto (680 RPM) | `MIL-STD-1913`, `Slot-Rail` | 30 | `stovepipe:4, ftf:4, double_feed:4` |
+| `mig:weapon_ak15` | AK-15 | R3 | `7.62x39mm` | 415 | Box Mag / Long-Stroke | Closed | Semi/2-rd Burst/Auto (650 RPM) | `MIL-STD-1913`, `Slot-Rail` | 30 | `stovepipe:5, ftf:5, double_feed:4` |
+| `mig:weapon_qbz191` | QBZ-191 | R3 | `5.8x42mm` | 368 | Box Mag / Short-Stroke | Closed | Semi/Auto (750 RPM) | `MIL-STD-1913`, `Slot-Rail` | 30 | `stovepipe:4, ftf:4, double_feed:4` |
+| `mig:weapon_qbu191` | QBU-191 | R3 | `5.8x42mm` | 508 | Box Mag / Short-Stroke | Closed | Semi/Auto (700 RPM) | `MIL-STD-1913`, `Slot-Rail` | 20 | `stovepipe:4, ftf:4` |
 
-### 4.2 13 Calibers & 43 Ammo Types
-- **Calibers (13)**: `.357 Mag`, `12/70 Gauge`, `9x19mm`, `7.62x39mm`, `5.56x45mm`, `7.62x51mm`, `12.7x99mm`, `.45 ACP`, `5.45x39mm`, `7.62x54mmR`, `5.7x28mm`, `9x39mm`, `.338 Lapua Mag`.
-- **43 Ammo Types**: full R1–R4 spectrum generated from `tools/mig_catalog.py`, with R3/R4 types crafted in `mig:ammo_assembly_line` (29 exact JSON-parity Java recipes) and R1/R2 in hand/assembly benches.
+### 4.2 14 Calibers & 47 Ammo Types
+- **Calibers (14)**: `.357 Mag`, `12/70 Gauge`, `9x19mm`, `7.62x39mm`, `5.56x45mm`, `7.62x51mm`, `12.7x99mm`, `.45 ACP`, `5.45x39mm`, `7.62x54mmR`, `5.7x28mm`, `9x39mm`, `.338 Lapua Mag`, `5.8x42mm`.
+- **47 Ammo Types**: full R1–R4 spectrum generated from `tools/mig_catalog.py`, with R3/R4 types crafted in `mig:ammo_assembly_line` (33 exact JSON-parity Java recipes) and R1/R2 in hand/assembly benches.
+- **`5.8x42mm` Munitions & Accessories**: `casing_58x42` (steel-brass casing), 4 R3 cartridges (`ammo_58x42_dbp10` DBP10 Ball, `ammo_58x42_dvc12` DVC12 Match, `ammo_58x42_ap` DBU141 AP, `ammo_58x42_tracer` DBY10 Tracer), `part_muzzle_brake_58` (plus `part_suppressor_rifle` support), and 3 magazines (`mag_58x42_20`, `mag_58x42_30`, `mag_58x42_75_drum`).
 
 ### 4.3 Ballistics, Thermodynamics, 12-State FSM & Zero-Text Faults
 - Internal barrel-length scaling (`ratio^0.205` 11-point LUT), propellant temperature sensitivity, impulse.
@@ -128,7 +133,7 @@ Canonical named core constants retained in `MigCanonicalCatalog` (full 60-firear
 - Barrel cook-off (`>= 4432` in closed-bolt chambered weapons; open-bolt guns immune).
 - 12-state FSM (`IDLE`, `READY`, `FIRING`, `CYCLING`, `BOLT_LOCKED_EMPTY`, `RELOADING_TAC`, `RELOADING_DRY`, `CHAMBERING`, `FAULTED`, `CLEARING_STAGE_1`, `CLEARING_STAGE_2`, `INSPECTING`), Bresenham signed fractional-tick RPM accumulator (`cycleDebtMticks`) for accurate 360–1200 RPM cyclic rates, same-tick hyper-burst support (`>1200 RPM`, e.g., AN-94 1800 RPM 2-round burst), anti-duplication magazine tracking (detachable mags require an explicit mounted `AttachmentSlot.MAGAZINE`), and `ServicePartsData` preservation across every transition.
 - 3-level zero-text faults (`hidden_faults` server-only component without `.networkSynchronized`, redacted in `S2C_WEAPON_SYNC` and `mig:weapon_state` stream codec; `DOUBLE_FEED` forces `Alt+R -> G -> R -> G` and rejects plain `G`).
-- 10 optics (including `MRDS-1`, `PSO-1 4x24` BDC reticle, `FFP 5-25x56` mil-dot reticle, `PAS-13` thermal), 3 rail standards (`MIL-STD-1913`, `Slot-Rail`, `Dovetail`) + 3 adapters, 63 non-optic attachments/magazines/drums/belts (with class restrictions), 9 packets (`7 C2S + 2 S2C`), §7 zero-conflict keybinds, `mig-pose` archetype-diversified kinematics, stencil eye-relief & optional PiP FBO (true 1x outer FOV when PiP is enabled).
+- 10 optics (including `MRDS-1`, `PSO-1 4x24` BDC reticle, `FFP 5-25x56` mil-dot reticle, `PAS-13` thermal), 3 rail standards (`MIL-STD-1913`, `Slot-Rail`, `Dovetail`) + 3 adapters, 67 non-optic attachments/magazines/drums/belts (with class restrictions), 9 packets (`7 C2S + 2 S2C`), §7 zero-conflict keybinds, `mig-pose` archetype-diversified kinematics, stencil eye-relief & optional PiP FBO (true 1x outer FOV when PiP is enabled).
 
 ---
 

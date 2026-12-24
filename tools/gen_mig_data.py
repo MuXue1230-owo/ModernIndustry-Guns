@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministically generate all ModernIndustry-Guns (mig) data/*.json files."""
+"""Deterministically generate all Modern Industry: Guns (mig) data/*.json files."""
 from __future__ import annotations
 
 import argparse
@@ -943,6 +943,7 @@ def generate_recipes(data_dir: Path) -> None:
         ("casing_556x45", [item_in("mi:brass_plate", 1), item_in("mi:alloy_steel_rod", 1), item_in("mi:polyethylene", 1)], 8),
         ("casing_57x28", [item_in("mi:brass_plate", 1), item_in("mi:alloy_steel_rod", 1), item_in("mi:polypropylene", 1)], 8),
         ("casing_9x39", [item_in("mi:brass_plate", 1), item_in("mi:alloy_steel_plate", 1), item_in("mi:polyethylene", 1)], 6),
+        ("casing_58x42", [item_in("mi:brass_plate", 1), item_in("mi:alloy_steel_plate", 1), item_in("mi:polypropylene", 1)], 8),
         ("casing_127x99", [item_in("mi:brass_plate", 2), item_in("minecraft:ender_pearl", 1)], 2),
         ("casing_338lm", [item_in("mi:brass_plate", 2), item_in("mi:titanium_sponge", 1), item_in("minecraft:ender_pearl", 1)], 3),
     ]
@@ -1237,6 +1238,7 @@ def generate_recipes(data_dir: Path) -> None:
         ("part_choke_12ga_full", [item_in("mi:steel_pipe", 1), item_in("minecraft:blaze_powder", 1)]),
         ("part_flash_hider_556", [item_in("mi:alloy_steel_rod", 1)]),
         ("part_muzzle_brake_556", [item_in("mi:alloy_steel_rod", 1), item_in("mi:alloy_steel_plate", 1)]),
+        ("part_muzzle_brake_58", [item_in("mi:alloy_steel_rod", 1), item_in("mi:polypropylene", 1)]),
         ("part_suppressor_9mm", [item_in("mi:steel_pipe", 1), item_in("mi:polypropylene", 1), item_in("mi:alloy_steel_plate", 1)]),
         ("part_suppressor_rifle", [item_in("mi:alloy_steel_plate", 2), item_in("mi:polypropylene", 1)]),
         ("part_suppressor_12ga", [item_in("mi:alloy_steel_plate", 2), item_in("mi:steel_pipe", 1), item_in("mi:polypropylene", 1)]),
@@ -1288,6 +1290,9 @@ def generate_recipes(data_dir: Path) -> None:
         ("mag_m107_10", [item_in("mi:superalloy_plate", 2), item_in("mi:titanium_sponge", 1), item_in("minecraft:ender_pearl", 1)]),
         ("mag_338lm_5", [item_in("mi:superalloy_plate", 1), item_in("mi:titanium_sponge", 1), item_in("minecraft:ender_pearl", 1)]),
         ("mag_127_5", [item_in("mi:superalloy_plate", 1), item_in("mi:tungsten_carbide_dust", 1), item_in("minecraft:ender_pearl", 1)]),
+        ("mag_58x42_20", [item_in("mig:polymer_furniture", 1), item_in("mi:alloy_steel_plate", 1), item_in("mi:polypropylene", 1)]),
+        ("mag_58x42_30", [item_in("mig:polymer_furniture", 1), item_in("mi:polypropylene", 1), item_in("mi:steel_rod", 1)]),
+        ("mag_58x42_75_drum", [item_in("mi:alloy_steel_plate", 2), item_in("mig:polymer_furniture", 1), item_in("mi:polypropylene", 1), item_in("mi:steel_rod", 1)]),
     ]:
         write_json(
             rec / "assembly" / f"{pid}.json",
@@ -1353,7 +1358,7 @@ def generate_recipes(data_dir: Path) -> None:
             ),
         )
 
-    # ---- 7. All 60 Firearms (single source of truth from mig_catalog.py) ----
+    # ---- 7. All 64 Firearms (single source of truth from mig_catalog.py) ----
     for w in cat.WEAPONS:
         wid = w["id"]
         is_r1 = w["tier"] == "r1"
@@ -1378,7 +1383,7 @@ def generate_recipes(data_dir: Path) -> None:
             ),
         )
 
-    # ---- 8. All 43 Ammo Types ----
+    # ---- 8. All 47 Ammo Types ----
     # R1 ammo: mi:hand_assembly_bench (mi:assembly with consumed: true, mi:fastening)
     r1_ammos = [
         ("ammo_357_bp", [
@@ -1478,6 +1483,11 @@ def generate_recipes(data_dir: Path) -> None:
         ("ammo_556_m855", [item_in("mig:casing_556x45", 6), item_in("mig:proj_steel_penetrator", 6), item_in("mig:progressive_propellant", 2), item_in("mig:primer_boxer", 6)], 6),
         ("ammo_556_mk262", [item_in("mig:casing_556x45", 6), item_in("mig:proj_fmj_jacketed", 6), item_in("mig:progressive_propellant", 2), item_in("mig:primer_boxer", 6), dossier_ing("match_rifling", consumed=False)], 6),
         ("ammo_556_m856", [item_in("mig:casing_556x45", 6), item_in("mig:proj_fmj_jacketed", 6), item_in("mig:progressive_propellant", 2), item_in("mig:tracer_compound", 1), item_in("mig:primer_boxer", 6)], 6),
+        # 5.8x42mm R3
+        ("ammo_58x42_ap", [item_in("mig:casing_58x42", 6), item_in("mig:proj_steel_penetrator", 6), item_in("mig:progressive_propellant", 2), item_in("mig:primer_boxer", 6), item_in("mi:alloy_steel_rod", 1)], 6),
+        ("ammo_58x42_tracer", [item_in("mig:casing_58x42", 6), item_in("mig:proj_fmj_jacketed", 6), item_in("mig:progressive_propellant", 2), item_in("mig:tracer_compound", 1), item_in("mig:primer_boxer", 6)], 6),
+        ("ammo_58x42_dvc12", [item_in("mig:casing_58x42", 6), item_in("mig:proj_fmj_jacketed", 6), item_in("mig:progressive_propellant", 2), item_in("mig:primer_boxer", 6), dossier_ing("match_rifling", consumed=False)], 6),
+        ("ammo_58x42_dbp10", [item_in("mig:casing_58x42", 6), item_in("mig:proj_steel_penetrator", 6), item_in("mig:progressive_propellant", 2), item_in("mig:primer_boxer", 6)], 6),
         # 5.7x28 R3
         ("ammo_57x28_ss197", [item_in("mig:casing_57x28", 6), item_in("mig:proj_fmj_jacketed", 6), item_in("mig:progressive_propellant", 1), item_in("mig:primer_boxer", 6)], 6),
         ("ammo_57x28_ss190", [item_in("mig:casing_57x28", 6), item_in("mig:proj_steel_penetrator", 6), item_in("mig:progressive_propellant", 1), item_in("mig:primer_boxer", 6)], 6),

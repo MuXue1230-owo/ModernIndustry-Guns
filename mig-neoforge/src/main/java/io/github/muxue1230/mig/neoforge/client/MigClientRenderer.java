@@ -339,6 +339,11 @@ public final class MigClientRenderer {
         int outerAlpha = 0xCC050709;
         gg.flush();
 
+        // Request a stencil attachment once (NeoForge API); vanilla's main target has none by default.
+        RenderTarget mainRt = Minecraft.getInstance().getMainRenderTarget();
+        if (!mainRt.isStencilEnabled()) {
+            mainRt.enableStencil();
+        }
         boolean stencilReady = GL11.glGetInteger(GL11.GL_STENCIL_BITS) > 0;
         if (stencilReady) {
             GL11.glEnable(GL11.GL_STENCIL_TEST);
@@ -368,6 +373,12 @@ public final class MigClientRenderer {
             // Interior pass: strictly clipped to stencil == 1
             GL11.glStencilFunc(GL11.GL_EQUAL, 1, 0xFF);
         } else {
+            // No stencil: the (square) PiP quad must be drawn BEFORE the circular outer mask, otherwise it
+            // would paint over the rounded black corners and turn the scope into a square window.
+            if (pipActive && pipFbo != null) {
+                blitPipTexture(gg, cx - radius, cy - radius, cx + radius, cy + radius, pipFbo.getColorTextureId());
+                gg.flush();
+            }
             int left = Math.max(0, cx - radius);
             int right = Math.min(w, cx + radius);
             int top = Math.max(0, cy - radius);
@@ -391,7 +402,7 @@ public final class MigClientRenderer {
             gg.flush();
         }
 
-        if (pipActive && pipFbo != null) {
+        if (stencilReady && pipActive && pipFbo != null) {
             blitPipTexture(gg, cx - radius, cy - radius, cx + radius, cy + radius, pipFbo.getColorTextureId());
             gg.flush();
         }
@@ -536,29 +547,33 @@ public final class MigClientRenderer {
 
             WeaponSpec weapon = MigCanonicalCatalog.findWeapon(weaponItem.weaponId()).orElse(null);
             Player player = mc.player;
-            WeaponStateData state = player != null
-                    ? MigClientState.effectiveState(player, stack)
-                    : stack.getOrDefault(MigRegistriesNeo.WEAPON_STATE.get(), WeaponStateData.DEFAULT);
-            int boltBp = player != null ? MigClientState.effectiveBoltOffsetBp(player, stack) : 0;
-
             AttachmentsData attach = stack.getOrDefault(MigRegistriesNeo.ATTACHMENTS.get(), AttachmentsData.EMPTY);
-            ResourceLocation opticId = attach.get(AttachmentSlot.OPTIC);
-            OpticSpec fallbackOptic = opticId != null ? MigCanonicalCatalog.findOptic(opticId).orElse(null) : null;
-            AdsSolver.AdsInput adsInput = player != null
-                    ? solveCurrentAdsInput(player, stack, 70.0f)
-                    : AdsSolver.AdsInput.of(
-                    weapon, fallbackOptic,
-                    stack.getOrDefault(MigRegistriesNeo.OPTIC_STATE.get(), OpticStateData.DEFAULT),
-                    LeanKinematics.solveFromCenterWallDistance(0, 0, 0, 0, 0, 2_000_000L),
-                    0f, 70f, false
-            );
 
-            float norm = MigClientState.stateTimeNorm(weapon, state.fsmState());
-            PoseEvaluator.EvaluatedPose evaluated = PoseEvaluator.evaluate(
-                    weapon, state, boltBp,
-                    norm, norm,
-                    MigClientState.spring(), adsInput
-            );
+            // Pose solving (incl. lean sphere sweep vs. world collisions) is only consumed in first person;
+            // GUI / inventory / ground / third-person contexts draw the static model and skip it entirely.
+            PoseEvaluator.EvaluatedPose evaluated = null;
+            if (displayContext == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND) {
+                WeaponStateData state = player != null
+                        ? MigClientState.effectiveState(player, stack)
+                        : stack.getOrDefault(MigRegistriesNeo.WEAPON_STATE.get(), WeaponStateData.DEFAULT);
+                int boltBp = player != null ? MigClientState.effectiveBoltOffsetBp(player, stack) : 0;
+                ResourceLocation opticId = attach.get(AttachmentSlot.OPTIC);
+                OpticSpec fallbackOptic = opticId != null ? MigCanonicalCatalog.findOptic(opticId).orElse(null) : null;
+                AdsSolver.AdsInput adsInput = player != null
+                        ? solveCurrentAdsInput(player, stack, 70.0f)
+                        : AdsSolver.AdsInput.of(
+                        weapon, fallbackOptic,
+                        stack.getOrDefault(MigRegistriesNeo.OPTIC_STATE.get(), OpticStateData.DEFAULT),
+                        LeanKinematics.solveFromCenterWallDistance(0, 0, 0, 0, 0, 2_000_000L),
+                        0f, 70f, false
+                );
+                float norm = MigClientState.stateTimeNorm(weapon, state.fsmState());
+                evaluated = PoseEvaluator.evaluate(
+                        weapon, state, boltBp,
+                        norm, norm,
+                        MigClientState.spring(), adsInput
+                );
+            }
 
             ItemRenderer itemRenderer = mc.getItemRenderer();
             VertexConsumer vc = ItemRenderer.getFoilBufferDirect(buffer, RenderType.cutout(), true, stack.hasFoil());
@@ -634,12 +649,12 @@ public final class MigClientRenderer {
                 ItemRenderer itemRenderer,
                 BakedModel model,
                 ItemStack stack,
-                PoseEvaluator.EvaluatedPose evaluated,
+                @Nullable PoseEvaluator.EvaluatedPose evaluated,
                 String boneName,
                 ItemDisplayContext ctx
         ) {
             poseStack.pushPose();
-            if (ctx == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND && evaluated.hierarchy().hasBone(boneName)) {
+            if (evaluated != null && ctx == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND && evaluated.hierarchy().hasBone(boneName)) {
                 evaluated.hierarchy().applyToPoseStack(poseStack, boneName, evaluated.localBoneTransforms());
             }
             itemRenderer.renderModelLists(model, stack, packedLight, packedOverlay, poseStack, vc);
@@ -652,7 +667,7 @@ public final class MigClientRenderer {
                 int packedLight,
                 int packedOverlay,
                 ItemRenderer itemRenderer,
-                PoseEvaluator.EvaluatedPose evaluated,
+                @Nullable PoseEvaluator.EvaluatedPose evaluated,
                 String boneName,
                 @Nullable ResourceLocation partId,
                 float offsetX,
@@ -668,7 +683,7 @@ public final class MigClientRenderer {
             BakedModel partModel = itemRenderer.getModel(partStack, null, null, 0);
             poseStack.pushPose();
             poseStack.translate(0.5f, 0.5f, 0.5f);
-            if (ctx == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND && evaluated.hierarchy().hasBone(boneName)) {
+            if (evaluated != null && ctx == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND && evaluated.hierarchy().hasBone(boneName)) {
                 evaluated.hierarchy().applyToPoseStack(poseStack, boneName, evaluated.localBoneTransforms());
             }
             if (offsetX != 0f || offsetY != 0f || offsetZ != 0f) {

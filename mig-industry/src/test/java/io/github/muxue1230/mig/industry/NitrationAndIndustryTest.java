@@ -626,8 +626,8 @@ final class NitrationAndIndustryTest {
         GunsmithBenchCore bench = new GunsmithBenchCore(adapter);
         SimpleContainer c = new SimpleContainer(GunsmithBenchCore.CONTAINER_SIZE);
 
-        // 1. Every single one of the 60 firearms has a GunsmithBench recipe
-        assertEquals(60, GunsmithBenchCore.WEAPON_RECIPES.size());
+        // 1. Every single one of the 64 firearms has a GunsmithBench recipe
+        assertEquals(64, GunsmithBenchCore.WEAPON_RECIPES.size());
         for (var weaponId : MigCanonicalCatalog.allWeapons().keySet()) {
             assertTrue(GunsmithBenchCore.WEAPON_RECIPES.containsKey(weaponId), "Missing bench recipe for " + weaponId);
         }
@@ -715,7 +715,7 @@ final class NitrationAndIndustryTest {
         assertTrue(bench.repairAndClean(c).success());
         assertEquals(1_500, adapter.readServiceParts(m4).wearBp(ServicePartSlot.BOLT_CARRIER));
 
-        // 5. All 60 firearm recipes are unique and non-duplicate (zero subset shadowing)
+        // 5. All 64 firearm recipes are unique and non-duplicate (zero subset shadowing)
         Set<Map<ResourceLocation, Integer>> seenRecipes = new java.util.HashSet<>();
         for (var entry : GunsmithBenchCore.WEAPON_RECIPES.entrySet()) {
             Map<ResourceLocation, Integer> reqMap = new java.util.HashMap<>();
@@ -724,7 +724,7 @@ final class NitrationAndIndustryTest {
             }
             assertTrue(seenRecipes.add(reqMap), "Duplicate weapon recipe detected for " + entry.getKey());
         }
-        assertEquals(60, seenRecipes.size());
+        assertEquals(64, seenRecipes.size());
 
         // 6a. Mounting a drum onto an M4A1 with NO mounted magazine MUST NOT conjure a free mag!
         c.clearContent();
@@ -1532,7 +1532,7 @@ final class NitrationAndIndustryTest {
         }
         assertTrue(idxMagnum >= 0 && idxHeavy >= 0 && idxMagnum < idxHeavy,
                 "barrel_magnum_match must precede barrel_heavy_match");
-        assertEquals(29, AmmoAssemblyLineLogic.RECIPES.size());
+        assertEquals(33, AmmoAssemblyLineLogic.RECIPES.size());
 
         // 6. Verify NitrationReactorLogic smokeless_propellant matches JSON (no comparator)
         NitrationReactorLogic.NitrationRecipe smokeless = NitrationReactorLogic.RECIPES.stream()
@@ -1560,5 +1560,140 @@ final class NitrationAndIndustryTest {
         ItemStack assembled = c.getItem(GunsmithBenchCore.SLOT_OUTPUT);
         assertEquals(expectedLoaded, adapter.readMagazineState(assembled),
                 "Assembling a weapon with a loaded compatible mag must preserve all rounds");
+    }
+
+    @Test
+    void ammoAssemblyLine58x42SupersetNonShadowingAndDossierGate() {
+        ComponentStorageAdapter adapter = ComponentStorageAdapter.forTesting(env.itemResolver);
+
+        // Verify strict superset-before-subset ordering in AmmoAssemblyLineLogic.RECIPES
+        int idxAp = -1, idxTracer = -1, idxDvc12 = -1, idxDbp10 = -1;
+        for (int i = 0; i < AmmoAssemblyLineLogic.RECIPES.size(); i++) {
+            String path = AmmoAssemblyLineLogic.RECIPES.get(i).outputAmmoId().getPath();
+            if (path.equals("ammo_58x42_ap")) idxAp = i;
+            if (path.equals("ammo_58x42_tracer")) idxTracer = i;
+            if (path.equals("ammo_58x42_dvc12")) idxDvc12 = i;
+            if (path.equals("ammo_58x42_dbp10")) idxDbp10 = i;
+        }
+        assertTrue(idxAp >= 0 && idxDbp10 > idxAp, "ammo_58x42_ap must precede ammo_58x42_dbp10");
+        assertTrue(idxTracer >= 0 && idxDvc12 > idxTracer, "ammo_58x42_tracer must precede ammo_58x42_dvc12");
+
+        BlockPos aIn = new BlockPos(0, 2, 0);
+        BlockPos aOut = new BlockPos(0, 2, 1);
+        BlockPos aEnergy = new BlockPos(0, 2, 2);
+        SimpleContainer inC = new SimpleContainer(9);
+        SimpleContainer outC = new SimpleContainer(9);
+        env.itemContainers.put(aIn, inC);
+        env.itemContainers.put(aOut, outC);
+        env.energyBuffers.put(aEnergy, 2_000_000L);
+
+        ItemStack matchDossier = env.stack("mi:technical_dossier", 1);
+        adapter.writeResearchTopic(matchDossier, AmmoAssemblyLineLogic.DOSSIER_MATCH_RIFLING);
+
+        // Helper setup per 5.8x42 batch (1 segment)
+        AmmoAssemblyLineLogic line = new AmmoAssemblyLineLogic(env.portAccess);
+        FakeStructureContext ctx = env.createContext("ammo_assembly_line", 1, CapabilitySet.EMPTY);
+        ctx.addPort(aIn, PortType.ITEM, PortRole.INPUT);
+        ctx.addPort(aOut, PortType.ITEM, PortRole.OUTPUT);
+        ctx.addPort(aEnergy, PortType.ENERGY, PortRole.CONSUME);
+
+        // 1. AP (superset of DBP10) -> must produce ammo_58x42_ap, not shadowed by dbp10
+        inC.setItem(0, env.stack("mig:casing_58x42", 6));
+        inC.setItem(1, env.stack("mig:proj_steel_penetrator", 6));
+        inC.setItem(2, env.stack("mig:progressive_propellant", 2));
+        inC.setItem(3, env.stack("mig:primer_boxer", 6));
+        inC.setItem(4, env.stack("mi:alloy_steel_rod", 1));
+        for (int i = 0; i < 8; i++) line.tick(ctx, 10);
+        assertEquals(6, env.countItem(outC, "mig:ammo_58x42_ap"));
+        assertEquals(0, env.countItem(outC, "mig:ammo_58x42_dbp10"));
+
+        // 2. Tracer (superset of DVC12 even when match_rifling dossier is present) -> must produce ammo_58x42_tracer
+        inC.clearContent();
+        outC.clearContent();
+        inC.setItem(0, env.stack("mig:casing_58x42", 6));
+        inC.setItem(1, env.stack("mig:proj_fmj_jacketed", 6));
+        inC.setItem(2, env.stack("mig:progressive_propellant", 2));
+        inC.setItem(3, env.stack("mig:primer_boxer", 6));
+        inC.setItem(4, env.stack("mig:tracer_compound", 1));
+        inC.setItem(5, matchDossier.copy());
+        for (int i = 0; i < 8; i++) line.tick(ctx, 10);
+        assertEquals(6, env.countItem(outC, "mig:ammo_58x42_tracer"));
+        assertEquals(0, env.countItem(outC, "mig:ammo_58x42_dvc12"));
+
+        // 3. DVC12 Match -> blocked without match_rifling dossier; succeeds with dossier non-consumed
+        inC.clearContent();
+        outC.clearContent();
+        inC.setItem(0, env.stack("mig:casing_58x42", 6));
+        inC.setItem(1, env.stack("mig:proj_fmj_jacketed", 6));
+        inC.setItem(2, env.stack("mig:progressive_propellant", 2));
+        inC.setItem(3, env.stack("mig:primer_boxer", 6));
+        line.tick(ctx, 10);
+        assertEquals(MachineStatus.IDLE, ctx.status(), "ammo_58x42_dvc12 must require match_rifling dossier");
+
+        inC.setItem(4, matchDossier.copy());
+        for (int i = 0; i < 8; i++) line.tick(ctx, 10);
+        assertEquals(6, env.countItem(outC, "mig:ammo_58x42_dvc12"));
+        assertEquals(1, inC.getItem(4).getCount(), "match_rifling dossier must remain unconsumed");
+
+        // 4. DBP10 Ball -> produces ammo_58x42_dbp10 without dossier
+        inC.clearContent();
+        outC.clearContent();
+        inC.setItem(0, env.stack("mig:casing_58x42", 6));
+        inC.setItem(1, env.stack("mig:proj_steel_penetrator", 6));
+        inC.setItem(2, env.stack("mig:progressive_propellant", 2));
+        inC.setItem(3, env.stack("mig:primer_boxer", 6));
+        for (int i = 0; i < 8; i++) line.tick(ctx, 10);
+        assertEquals(6, env.countItem(outC, "mig:ammo_58x42_dbp10"));
+    }
+
+    @Test
+    void gunsmithBenchAssemblesAk12Ak15Qbz191AndQbu191WithNonConsumedDossier() {
+        ComponentStorageAdapter adapter = ComponentStorageAdapter.forTesting(env.itemResolver);
+        GunsmithBenchCore bench = new GunsmithBenchCore(adapter);
+        SimpleContainer c = new SimpleContainer(GunsmithBenchCore.CONTAINER_SIZE);
+
+        // All dossier-gated weapon recipes fit <= 7 ingredient stacks (leaving 1 of 8 input slots for dossier)
+        for (var entry : GunsmithBenchCore.WEAPON_RECIPES.entrySet()) {
+            int maxInputs = entry.getValue().requiredDossier() != null ? 7 : 8;
+            assertTrue(entry.getValue().inputs().size() <= maxInputs,
+                    entry.getKey() + " exceeds GunsmithBench input slots: " + entry.getValue().inputs().size());
+        }
+
+        ItemStack matchDos = env.stack("mi:technical_dossier", 1);
+        adapter.writeResearchTopic(matchDos, ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, "match_rifling"));
+
+        Map<ResourceLocation, ResourceLocation> expectedDefaultMags = Map.of(
+                MigCanonicalCatalog.WEAPON_AK12, ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, "mag_545_30"),
+                MigCanonicalCatalog.WEAPON_AK15, MigCanonicalCatalog.PART_MAG_AKM_30,
+                MigCanonicalCatalog.WEAPON_QBZ191, MigCanonicalCatalog.PART_MAG_58X42_30,
+                MigCanonicalCatalog.WEAPON_QBU191, MigCanonicalCatalog.PART_MAG_58X42_20
+        );
+
+        for (var entry : expectedDefaultMags.entrySet()) {
+            ResourceLocation weaponId = entry.getKey();
+            GunsmithBenchCore.BenchRecipe recipe = GunsmithBenchCore.WEAPON_RECIPES.get(weaponId);
+            assertNotNull(recipe, "Missing recipe for " + weaponId);
+            assertEquals(ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, "match_rifling"), recipe.requiredDossier());
+            assertTrue(recipe.inputs().size() <= 7);
+
+            c.clearContent();
+            for (int i = 0; i < recipe.inputs().size(); i++) {
+                GunsmithBenchCore.ItemReq req = recipe.inputs().get(i);
+                c.setItem(i, env.stack(req.itemId().toString(), req.count()));
+            }
+            GunsmithBenchCore.OperationResult noDos = bench.assembleWeapon(c, weaponId);
+            assertFalse(noDos.success(), weaponId + " must fail without match_rifling dossier");
+            assertEquals("missing_dossier", noDos.code());
+
+            c.setItem(7, matchDos.copy());
+            GunsmithBenchCore.OperationResult ok = bench.assembleWeapon(c, weaponId);
+            assertTrue(ok.success(), weaponId + " assembly failed: " + ok.code());
+
+            ItemStack assembled = c.getItem(GunsmithBenchCore.SLOT_OUTPUT);
+            assertEquals(weaponId, env.itemToId.get(assembled.getItem()));
+            assertEquals(entry.getValue(), adapter.readAttachments(assembled).get(AttachmentSlot.MAGAZINE),
+                    weaponId + " must mount its default magazine");
+            assertFalse(c.getItem(7).isEmpty(), "Technical dossier must NOT be consumed for " + weaponId);
+        }
     }
 }

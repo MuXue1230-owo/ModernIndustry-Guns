@@ -257,6 +257,19 @@ public final class NitrationReactorLogic implements StructureLogic, MaintenanceT
             progressTicks = 0;
             batchDegraded = false;
         } else {
+            NitrationRecipe pending = RECIPES.get(activeRecipeIndex);
+            if (progressTicks >= pending.durationTicks()) {
+                // Batch already finished and only waits for output space: no power, no exotherm, no cooling
+                // water, no seal wear, and (crucially) no emergency relief that could destroy the finished batch.
+                passiveCool(dt);
+                completeBatch(ctx, itemOutputs, pending);
+                if (activeRecipeIndex < 0) {
+                    ctx.setActive(false);
+                    ctx.idle();
+                }
+                ctx.markDirty();
+                return;
+            }
             long tickEnergy = ENERGY_PER_TICK_J * dt;
             if (!MultiblockPortAccess.drawEnergyFromPorts(ctx, portAccess, tickEnergy, false)) {
                 passiveCool(dt);

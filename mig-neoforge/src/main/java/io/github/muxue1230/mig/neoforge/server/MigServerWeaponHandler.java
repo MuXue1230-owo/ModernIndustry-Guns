@@ -361,7 +361,8 @@ public final class MigServerWeaponHandler {
         boolean detachable = spec.slots().contains(AttachmentSlot.MAGAZINE);
         boolean hasMountedMag = !detachable || heldAttach.get(AttachmentSlot.MAGAZINE) != null;
         if (detachable && pkt.op() == C2SMagOpPacket.MagOp.STRIP_OR_INSERT && !hasMountedMag) {
-            magSlot = findBestMagazineSlot(player.getInventory(), spec, heldAttach);
+            boolean clearingStage2 = readState(held, spec).fsmState() == WeaponFsmState.CLEARING_STAGE_2;
+            magSlot = findBestMagazineSlot(player.getInventory(), spec, heldAttach, clearingStage2);
             if (magSlot >= 0) {
                 ItemStack magStack = player.getInventory().getItem(magSlot);
                 magToInsert = ((MigMagazineItem) magStack.getItem()).getOrCreateState(magStack);
@@ -646,6 +647,14 @@ public final class MigServerWeaponHandler {
     }
 
     private static int findBestMagazineSlot(Inventory inv, WeaponSpec spec, AttachmentsData currentAttachments) {
+        return findBestMagazineSlot(inv, spec, currentAttachments, false);
+    }
+
+    /**
+     * @param allowEmpty when true (DOUBLE_FEED clearance stage 2) an empty magazine is an acceptable fallback so the
+     *                   weapon can never soft-lock when the stripped magazine was already empty.
+     */
+    private static int findBestMagazineSlot(Inventory inv, WeaponSpec spec, AttachmentsData currentAttachments, boolean allowEmpty) {
         int bestSlot = -1;
         int bestCount = -1;
         for (int i = 0; i < inv.getContainerSize(); i++) {
@@ -656,7 +665,7 @@ public final class MigServerWeaponHandler {
                     continue;
                 }
                 MagazineStateData data = magItem.getOrCreateState(st);
-                if (!data.isEmpty() && data.count() > bestCount) {
+                if ((allowEmpty || !data.isEmpty()) && data.count() > bestCount) {
                     bestCount = data.count();
                     bestSlot = i;
                 }

@@ -1,7 +1,7 @@
 package io.github.muxue1230.mig.api;
 
 /**
- * Canonical constants and integer fixed-point unit scales for ModernIndustry-Guns (mig).
+ * Canonical constants and integer fixed-point unit scales for Modern Industry: Guns (mig).
  */
 public final class MigConstants {
     public static final String MOD_ID = "mig";

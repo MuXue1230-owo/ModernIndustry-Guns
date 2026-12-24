@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Procedurally generate all ModernIndustry-Guns (mig) models, PNGs, OGG SFX, lang, and pose JSONs."""
+"""Procedurally generate all Modern Industry: Guns (mig) models, PNGs, OGG SFX, lang, and pose JSONs."""
 from __future__ import annotations
 
 import argparse
@@ -258,6 +258,53 @@ def gen_weapon_textures(tex_dir: Path) -> None:
             mag_h = 23 if arch == "suppressed_dmr" else 25
             fill_rect(rec, 32, 32, 14, 17, 17, mag_h, (*mag_col, 255))
             fill_rect(brl, 32, 32, 18, 12, 30, 16, (*brl_col, 255))  # fat integral suppressor
+        elif arch == "ak_modern":
+            # Modern inline AK (AK-12 / AK-15): aligned folding stock, full-length ribbed top rail, slotted handguard, curved AK mag, muzzle brake
+            fill_rect(rec, 32, 32, 2, 12, 8, 16, (*trim_col, 255))  # inline collapsible stock
+            fill_rect(rec, 32, 32, 2, 16, 4, 18, (*trim_col, 255))  # stock buttpad heel
+            fill_rect(rec, 32, 32, 8, 12, 19, 17, (*rec_col, 255))  # receiver
+            fill_rect(rec, 32, 32, 8, 11, 24, 11, (*brl_col, 255))  # full-length top rail
+            for rx in range(9, 24, 2):
+                put_px(rec, 32, 32, rx, 11, (*trim_col, 255))  # rail ribs
+            fill_rect(rec, 32, 32, 9, 17, 12, 23, (*trim_col, 255))  # ergonomic grip
+            fill_rect(rec, 32, 32, 14, 17, 17, 24, (*mag_col, 255))  # curved 30rd AK mag
+            if wid == "weapon_ak15":
+                fill_rect(rec, 32, 32, 15, 22, 19, 27, (*mag_col, 255))  # deeper 7.62x39 mag curve
+                fill_rect(rec, 32, 32, 19, 12, 24, 16, (*trim_col, 255))  # handguard
+                fill_rect(rec, 32, 32, 20, 14, 23, 14, (*brl_col, 255))  # side rail slot
+                fill_rect(brl, 32, 32, 24, 12, 28, 15, (*brl_col, 255))  # heavy 7.62 barrel & gas block
+                fill_rect(brl, 32, 32, 28, 11, 30, 15, (*rec_col, 255))  # 7.62 muzzle brake
+            else:
+                fill_rect(rec, 32, 32, 15, 22, 18, 26, (*mag_col, 255))  # 5.45x39 mag curve
+                fill_rect(rec, 32, 32, 19, 12, 24, 16, (*trim_col, 255))  # handguard
+                fill_rect(rec, 32, 32, 20, 14, 23, 14, (*brl_col, 255))  # side rail slot
+                fill_rect(brl, 32, 32, 24, 13, 28, 15, (*brl_col, 255))  # 415mm barrel
+                fill_rect(brl, 32, 32, 28, 12, 30, 15, (*rec_col, 255))  # 5.45 muzzle brake
+        elif arch == "piston_rifle_191":
+            # QBZ-191: sleek monolithic upper rail, compact telescoping polymer stock, straight-curved 5.8x42 mag, 368mm barrel + slot handguard
+            fill_rect(rec, 32, 32, 2, 12, 8, 17, (*trim_col, 255))  # compact telescoping stock
+            fill_rect(rec, 32, 32, 8, 12, 18, 17, (*rec_col, 255))  # upper/lower receiver
+            fill_rect(rec, 32, 32, 8, 11, 24, 12, (*brl_col, 255))  # monolithic upper rail
+            fill_rect(rec, 32, 32, 9, 17, 12, 23, (*trim_col, 255))  # pistol grip
+            fill_rect(rec, 32, 32, 14, 17, 17, 25, (*mag_col, 255))  # straight-curved 5.8x42 mag
+            put_px(rec, 32, 32, 17, 25, (*mag_col, 255))
+            fill_rect(rec, 32, 32, 18, 12, 24, 16, (*trim_col, 255))  # slot handguard
+            fill_rect(rec, 32, 32, 19, 14, 23, 14, (*brl_col, 255))  # handguard slot vents
+            fill_rect(brl, 32, 32, 24, 13, 28, 15, (*brl_col, 255))  # exposed 368mm barrel + brake
+        elif arch == "dmr_191":
+            # QBU-191: long free-floated slot handguard, heavy cheek-riser stock, 20rd precision mag, folded bipod, 508mm heavy barrel
+            fill_rect(rec, 32, 32, 1, 12, 8, 18, (*trim_col, 255))  # heavy precision stock
+            fill_rect(rec, 32, 32, 2, 11, 6, 12, (*rec_col, 255))  # cheek riser
+            fill_rect(rec, 32, 32, 8, 12, 18, 17, (*rec_col, 255))  # receiver
+            fill_rect(rec, 32, 32, 8, 11, 25, 12, (*brl_col, 255))  # monolithic top rail
+            fill_rect(rec, 32, 32, 9, 17, 12, 23, (*trim_col, 255))  # grip
+            fill_rect(rec, 32, 32, 14, 17, 17, 23, (*mag_col, 255))  # 20rd precision mag
+            fill_rect(rec, 32, 32, 18, 12, 25, 16, (*trim_col, 255))  # long free-floated handguard
+            fill_rect(rec, 32, 32, 19, 14, 24, 14, (*brl_col, 255))  # handguard slots
+            fill_rect(brl, 32, 32, 19, 13, 30, 15, (*brl_col, 255))  # 508mm heavy barrel
+            fill_rect(brl, 32, 32, 29, 12, 31, 15, (*rec_col, 255))  # precision muzzle brake
+            fill_rect(brl, 32, 32, 20, 16, 25, 18, (*brl_col, 255))  # folded bipod housing
+            fill_rect(brl, 32, 32, 24, 16, 25, 20, (*brl_col, 255))  # folded bipod legs
         elif arch in ("bolt_wood", "sniper_bolt", "sniper_magnum", "dmr_svd", "dmr_ebr", "ar_dmr", "rifle_wood"):
             fill_rect(rec, 32, 32, 1, 14, 9, 20, (*trim_col, 255))  # stock
             fill_rect(rec, 32, 32, 9, 12, 19, 17, (*rec_col, 255))  # receiver
@@ -310,7 +357,7 @@ def gen_item_textures(tex_dir: Path) -> None:
             tip = (195, 115, 65)
             if "ap" in aid or "m993" in aid or "m903" in aid or "m855a1" in aid:
                 tip = (45, 48, 56)
-            elif "m856" in aid or "m62" in aid:
+            elif "m856" in aid or "m62" in aid or a.get("tracer"):
                 tip = (225, 65, 50)
             elif "jhp" in aid or "hp" in aid:
                 tip = (210, 175, 95)
@@ -347,6 +394,9 @@ def gen_item_textures(tex_dir: Path) -> None:
                 fill_rect(px, 16, 16, 6, 2, 9, 6, (*col, 255))
                 fill_rect(px, 16, 16, 3, 6, 12, 13, (*col, 255))
                 fill_rect(px, 16, 16, 5, 8, 10, 11, (130, 136, 144, 255))
+            elif pid == "mag_58x42_20":
+                fill_rect(px, 16, 16, 5, 3, 10, 11, (*col, 255))
+                fill_rect(px, 16, 16, 5, 10, 10, 12, (130, 136, 144, 255))
             else:
                 fill_rect(px, 16, 16, 5, 2, 10, 13, (*col, 255))
                 fill_rect(px, 16, 16, 5, 12, 11, 14, (130, 136, 144, 255))
@@ -632,8 +682,8 @@ def gen_sounds(assets_dir: Path, force_audio: bool = False) -> None:
 
 def gen_lang(assets_dir: Path) -> None:
     en: dict[str, str] = {
-        "itemGroup.mig": "MI-ARSENAL Ballistics & Munitions",
-        "key.categories.mig": "MI-ARSENAL Firearms",
+        "itemGroup.mig": "Modern Industry: Guns",
+        "key.categories.mig": "Modern Industry: Guns",
         "key.mig.fire_mode": "Cycle Fire Mode",
         "key.mig.reload": "Reload / Tap-Rack",
         "key.mig.mag_op": "Magazine Strip / Check",
@@ -734,8 +784,8 @@ def gen_lang(assets_dir: Path) -> None:
         "condition.mig.munitions_safety": "Requires Sealed Storage <= 35°C",
     }
     zh: dict[str, str] = {
-        "itemGroup.mig": "MI-ARSENAL 军工与弹道工程",
-        "key.categories.mig": "MI-ARSENAL 枪械操作",
+        "itemGroup.mig": "现代工业：枪械",
+        "key.categories.mig": "现代工业：枪械",
         "key.mig.fire_mode": "切换射击模式",
         "key.mig.reload": "装填 / 拍底拉栓",
         "key.mig.mag_op": "拆装弹匣 / 余弹检查",
@@ -837,6 +887,8 @@ def gen_lang(assets_dir: Path) -> None:
     }
 
     temperament_labels: dict[str, tuple[str, str]] = {
+        "ak12_modern_inline": ("Modern inline low-recoil 2-rd burst", "现代化直托双发低后坐"),
+        "ak15_heavy_inline": ("Modern heavy-caliber inline AK", "现代化中口径直托突击"),
         "ak74_flat": ("Low-recoil flat impulse", "低后坐平直脉冲"),
         "ak_smg_steady": ("Steady stamped SMG", "稳健冲压冲锋枪"),
         "amr_bolt_compact": ("Compact heavy bolt kick", "紧凑重型栓动后坐"),
@@ -877,6 +929,8 @@ def gen_lang(assets_dir: Path) -> None:
         "open_slide_smooth": ("Smooth open-top cycling", "顺滑开顶套筒"),
         "piston_ar_clean": ("Clean short-stroke piston", "干脆短行程活塞"),
         "polymer_agile": ("Agile polymer maneuverability", "灵动聚合物操控"),
+        "qbu191_dmr_heavy": ("Free-floated precision short-stroke DMR", "浮置重管高精度射手步枪"),
+        "qbz191_piston_agile": ("Lightweight agile short-stroke rifle", "轻量灵动短行程步枪"),
         "pump_heavy": ("Heavy tactical pump rack", "沉稳战术泵动"),
         "pump_mil": ("Robust combat pump cycle", "硬朗军用泵动"),
         "revolver_heavy_da": ("Heavy double-action roll", "沉重双动滚转"),
@@ -1186,16 +1240,40 @@ def gen_poses(assets_dir: Path) -> None:
             ]
         else:
             is_bullpup = "bullpup" in arch
-            is_ak = arch in ("ak_rifle", "ak_short", "suppressed_dmr", "suppressed_rifle", "dmr_svd")
+            is_ak = arch in ("ak_rifle", "ak_short", "ak_modern", "suppressed_dmr", "suppressed_rifle", "dmr_svd")
             is_smg = arch in ("smg", "smg_cb_45")
             is_amr = arch == "amr"
-            ads_start, ads_end = ([0.14, -0.08, -0.22], [0.0, 0.0, -0.16]) if is_smg else ([0.16, -0.10, -0.25], [0.0, 0.0, -0.18])
-            bolt_throw = 0.098 if is_amr else 0.048 if arch == "smg_cb_45" else 0.058 if is_smg else 0.072 if is_ak else 0.065
-            mag_out_pos = [0.0, -0.24, 0.20] if is_bullpup else [0.0, -0.28, 0.04]
-            mag_out_rot = [-14.0, 0.0, 0.0] if is_ak else [0.0, 0.0, 0.0]
+            if arch == "ak_modern":
+                ads_start, ads_end = [0.155, -0.095, -0.24], [0.0, 0.0, -0.175]
+                bolt_throw = 0.074
+                mag_out_pos = [0.0, -0.28, 0.04]
+                mag_out_rot = [-14.0, 0.0, 0.0]
+                fire_rot = [pitch_deg, 0.6, 0.8]
+                fire_y = 0.011
+            elif arch == "piston_rifle_191":
+                ads_start, ads_end = [0.15, -0.09, -0.235], [0.0, 0.0, -0.17]
+                bolt_throw = 0.062
+                mag_out_pos = [0.0, -0.27, 0.03]
+                mag_out_rot = [-5.0, 0.0, 0.0]
+                fire_rot = [pitch_deg, 0.0, 0.0]
+                fire_y = 0.009
+            elif arch == "dmr_191":
+                ads_start, ads_end = [0.17, -0.105, -0.265], [0.0, 0.0, -0.195]
+                bolt_throw = 0.068
+                mag_out_pos = [0.0, -0.26, 0.035]
+                mag_out_rot = [-4.0, 0.0, 0.0]
+                fire_rot = [round(pitch_deg * 0.92, 3), 0.0, 0.0]
+                fire_y = 0.010
+            else:
+                ads_start, ads_end = ([0.14, -0.08, -0.22], [0.0, 0.0, -0.16]) if is_smg else ([0.16, -0.10, -0.25], [0.0, 0.0, -0.18])
+                bolt_throw = 0.098 if is_amr else 0.048 if arch == "smg_cb_45" else 0.058 if is_smg else 0.072 if is_ak else 0.065
+                mag_out_pos = [0.0, -0.24, 0.20] if is_bullpup else [0.0, -0.28, 0.04]
+                mag_out_rot = [-14.0, 0.0, 0.0] if is_ak else [0.0, 0.0, 0.0]
+                fire_rot = [pitch_deg, 0.0, 0.0]
+                fire_y = 0.012
             fire_frames = [
                 {"t_ms": 0, "receiver": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0]}, "bolt": {"pos": [0.0, 0.0, 0.0]}},
-                {"t_ms": max(18, fire_dur // 3), "receiver": {"pos": [0.0, 0.012, kick_z], "rot": [pitch_deg, 0.0, 0.0]}, "bolt": {"pos": [0.0, 0.0, bolt_throw]}, "cue": "eject_brass"},
+                {"t_ms": max(18, fire_dur // 3), "receiver": {"pos": [0.0, fire_y, kick_z], "rot": fire_rot}, "bolt": {"pos": [0.0, 0.0, bolt_throw]}, "cue": "eject_brass"},
                 {"t_ms": fire_dur, "receiver": {"pos": [0.0, 0.0, 0.0], "rot": [0.0, 0.0, 0.0]}, "bolt": {"pos": [0.0, 0.0, 0.0]}},
             ]
             tac_frames = [

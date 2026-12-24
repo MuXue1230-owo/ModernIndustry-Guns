@@ -1,0 +1,20 @@
+{
+  "id": "mig:part_muzzle_brake_58",
+  "display_name": "MI-ARSENAL 5.8x42mm Compensated Brake",
+  "tier": "r3",
+  "slot": "muzzle",
+  "rail_standard": "none",
+  "compatible_calibers": [
+    "mig:caliber_58x42"
+  ],
+  "dispersion_mod_bp": 9500,
+  "recoil_mod_bp": 7800,
+  "velocity_mod_bp": 10000,
+  "sound_mod_bp": 11500,
+  "capacity": 0,
+  "ads_speed_mod_bp": 10000,
+  "sway_mod_bp": 10000,
+  "heat_mod_bp": 9500,
+  "provides_rail": "none",
+  "tactical_device": false
+}

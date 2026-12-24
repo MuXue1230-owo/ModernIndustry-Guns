@@ -258,6 +258,12 @@ public final class RiflingMachineLogic implements StructureLogic, MaintenanceTar
         }
 
         RiflingRecipe active = RECIPES.get(activeRecipeIndex);
+        if (progressTicks >= active.durationTicks()) {
+            // Finished batch waiting for output space: retry delivery without drawing power.
+            completeActiveRecipe(ctx, itemOutputs, active);
+            ctx.markDirty();
+            return;
+        }
         if (lastMillingLevel < active.requiredMillingLevel()) {
             ctx.setActive(false);
             ctx.blocked(ReasonCode.MISSING_MODULE);
@@ -365,8 +371,7 @@ public final class RiflingMachineLogic implements StructureLogic, MaintenanceTar
 
     public int resolveMillingLevel(StructureContext ctx) {
         int cap = MigFixedMath.toInt(ctx.capabilities().getOrZero(CAP_MILLING));
-        Optional<Block> fiveAxis = portAccess.findItem(FIVE_AXIS_SPINDLE_ID)
-                .map(i -> MigPlatform.registries().findBlock(FIVE_AXIS_SPINDLE_ID).orElse(null));
+        Optional<Block> fiveAxis = MigPlatform.registries().findBlock(FIVE_AXIS_SPINDLE_ID);
         if (fiveAxis.isPresent() && ctx.memberCount(fiveAxis.get()) > 0) {
             cap = Math.max(cap, 2);
         }

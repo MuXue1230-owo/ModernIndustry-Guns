@@ -1,0 +1,38 @@
+{
+  "type": "mi:process",
+  "process": "mi:forging",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "mi:brass_plate"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mi:alloy_steel_plate"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mi:polypropylene"
+      },
+      "count": 1
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mig:casing_58x42",
+        "count": 8
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 80,
+  "energy": {
+    "medium": "mi:mechanical",
+    "power": 6000
+  }
+}

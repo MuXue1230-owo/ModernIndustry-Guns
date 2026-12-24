@@ -372,6 +372,9 @@ public final class MigClientState {
             if (cal.equals("caliber_338lm") || (action.contains("bolt") && (cal.equals("caliber_762x54r") || cal.equals("caliber_762x51")))) {
                 return MigRegistriesNeo.SOUND_FIRE_SNIPER.get();
             }
+            if (shooterSpec.id().equals(MigCanonicalCatalog.WEAPON_QBU191)) {
+                return MigRegistriesNeo.SOUND_FIRE_DMR.get();
+            }
             if (cal.equals("caliber_762x51") || cal.equals("caliber_762x54r")) {
                 return shooterSpec.rpm() <= 360 && !shooterSpec.openBolt()
                         ? MigRegistriesNeo.SOUND_FIRE_DMR.get()

@@ -43,6 +43,10 @@
     "mig:ammo_9x39_sp5",
     "mig:ammo_9x39_sp6",
     "mig:ammo_338lm_fmj",
-    "mig:ammo_338lm_ap"
+    "mig:ammo_338lm_ap",
+    "mig:ammo_58x42_dbp10",
+    "mig:ammo_58x42_dvc12",
+    "mig:ammo_58x42_ap",
+    "mig:ammo_58x42_tracer"
   ]
 }

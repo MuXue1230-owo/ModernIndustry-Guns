@@ -1,0 +1,19 @@
+{
+  "id": "mig:ammo_58x42_dvc12",
+  "tier": "r3",
+  "caliber": "mig:caliber_58x42",
+  "proj_mass_mg": 5000,
+  "prop_mass_mg": 1680,
+  "ref_barrel_mm": 508,
+  "ref_velocity_mm_s": 890000,
+  "chamber_pressure_pa": 405000000,
+  "bc_milli": 418,
+  "rha_ref_um": 9600,
+  "pellets": 1,
+  "expansion_bp": 13200,
+  "wear_bp": 9500,
+  "fouling_bp": 8500,
+  "frag_threshold_mm_s": 640000,
+  "tracer": false,
+  "black_powder": false
+}

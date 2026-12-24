@@ -469,7 +469,7 @@ public final class WeaponFireCoordinator {
             LeanKinematics.LeanPose leanPose = LeanKinematics.solveFromCenterWallDistance(
                     baseEyeXUm, baseEyeYUm, baseEyeZUm, yaw001Mrad, leanBp, wallDistanceFromCenterUm
             );
-            C2SFirePacket followPkt = new C2SFirePacket(leanBp, yaw001Mrad, pitch001Mrad, 0, breathHold);
+            C2SFirePacket followPkt = new C2SFirePacket(0, yaw001Mrad, pitch001Mrad, leanBp, breathHold);
             int maxBurst = Math.max(1, weapon.handling().burstCount());
             int firedInTick = 0;
             while (firedInTick < maxBurst

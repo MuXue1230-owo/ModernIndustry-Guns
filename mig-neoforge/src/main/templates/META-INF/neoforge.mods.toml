@@ -8,7 +8,7 @@ version = "${mod_version}"
 displayName = "${mod_name}"
 authors = "MI-ARSENAL"
 description = '''
-Realistic industrial firearms, fixed-point ballistics, barrel thermodynamics, malfunction FSM, optics, and munitions production addon for ModernIndustry.
+Realistic industrial firearms, fixed-point ballistics, barrel thermodynamics, malfunction FSM, optics, and munitions production addon for Modern Industry.
 '''
 
 [[dependencies.${mod_id}]]

@@ -1,0 +1,54 @@
+{
+  "id": "mig:weapon_qbz191",
+  "display_name": "MI-ARSENAL QBZ-191",
+  "tier": "r3",
+  "caliber": "mig:caliber_58x42",
+  "barrel_mm": 368,
+  "feed_action": "box_mag_short_stroke",
+  "open_bolt": false,
+  "fire_modes": [
+    "semi",
+    "auto"
+  ],
+  "rpm": 750,
+  "rail_standards": [
+    "mil_std_1913",
+    "slot_rail"
+  ],
+  "capacity": 30,
+  "base_faults_per_10k": {
+    "stovepipe": 4,
+    "failure_to_feed": 4,
+    "double_feed": 4
+  },
+  "slots": [
+    "optic",
+    "muzzle",
+    "underbarrel",
+    "magazine",
+    "stock",
+    "rail_adapter"
+  ],
+  "base_dispersion_001_mrad": 38,
+  "thermal_mass_j_per_k": 490,
+  "handling": {
+    "mass_mg": 3000000,
+    "recoil_pitch_001_mrad": 315,
+    "recoil_yaw_001_mrad": 105,
+    "recoil_bias_bp": 450,
+    "recoil_kick_z_mm": 26,
+    "first_shot_recoil_bp": 10500,
+    "recovery_omega_x10": 208,
+    "ads_time_ticks": 6,
+    "tac_reload_ticks": 18,
+    "dry_reload_ticks": 25,
+    "chamber_ticks": 6,
+    "heat_dissipation_bp": 10700,
+    "fouling_sensitivity_bp": 6100,
+    "base_sound_mod_bp": 10000,
+    "burst_count": 0,
+    "burst_rpm": 0,
+    "ergonomic_sway_bp": 7700,
+    "temperament_tag": "qbz191_piston_agile"
+  }
+}

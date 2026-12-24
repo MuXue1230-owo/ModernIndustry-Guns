@@ -1,0 +1,50 @@
+{
+  "type": "mi:process",
+  "process": "mig:ammo_assembly",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "mig:casing_58x42"
+      },
+      "count": 6
+    },
+    {
+      "ingredient": {
+        "item": "mig:proj_steel_penetrator"
+      },
+      "count": 6
+    },
+    {
+      "ingredient": {
+        "item": "mig:progressive_propellant"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "mig:primer_boxer"
+      },
+      "count": 6
+    },
+    {
+      "ingredient": {
+        "item": "mi:alloy_steel_rod"
+      },
+      "count": 1
+    }
+  ],
+  "item_outputs": [
+    {
+      "result": {
+        "id": "mig:ammo_58x42_ap",
+        "count": 6
+      },
+      "byproduct": false
+    }
+  ],
+  "duration": 80,
+  "energy": {
+    "medium": "mi:electric",
+    "power": 12000
+  }
+}

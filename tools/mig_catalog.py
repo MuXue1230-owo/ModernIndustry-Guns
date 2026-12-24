@@ -1,4 +1,4 @@
-"""Canonical single source of truth for ModernIndustry-Guns (mig) items, blocks, specs, handling, and localization."""
+"""Canonical single source of truth for Modern Industry: Guns (mig) items, blocks, specs, handling, and localization."""
 from __future__ import annotations
 
 from typing import Any
@@ -59,7 +59,7 @@ BLOCKS: list[dict[str, Any]] = [
     },
 ]
 
-# 13 Calibers (7 original v1.2 + 6 authentic additions)
+# 14 Calibers (7 original v1.2 + 7 authentic additions)
 CALIBERS: list[dict[str, Any]] = [
     {"id": "caliber_357", "display_name": ".357 Magnum", "bore_um": 9070},
     {"id": "caliber_12ga", "display_name": "12/70 Gauge", "bore_um": 18530},
@@ -68,16 +68,17 @@ CALIBERS: list[dict[str, Any]] = [
     {"id": "caliber_556x45", "display_name": "5.56x45mm NATO", "bore_um": 5560},
     {"id": "caliber_762x51", "display_name": "7.62x51mm NATO", "bore_um": 7620},
     {"id": "caliber_127x99", "display_name": "12.7x99mm NATO", "bore_um": 12700},
-    # 6 new real-world calibers
+    # 7 new real-world calibers
     {"id": "caliber_45acp", "display_name": ".45 ACP", "bore_um": 11430},
     {"id": "caliber_545x39", "display_name": "5.45x39mm", "bore_um": 5450},
     {"id": "caliber_762x54r", "display_name": "7.62x54mmR", "bore_um": 7620},
     {"id": "caliber_57x28", "display_name": "5.7x28mm", "bore_um": 5700},
     {"id": "caliber_9x39", "display_name": "9x39mm", "bore_um": 9000},
     {"id": "caliber_338lm", "display_name": ".338 Lapua Magnum", "bore_um": 8585},
+    {"id": "caliber_58x42", "display_name": "5.8x42mm", "bore_um": 5800},
 ]
 
-# 43 Ammo Types (27 original v1.2 parameters EXACT + 16 authentic new cartridges)
+# 47 Ammo Types (27 original v1.2 parameters EXACT + 20 authentic new cartridges)
 AMMOS: list[dict[str, Any]] = [
     # ---- Original 27 (.357, 12ga, 9x19, 7.62x39, 5.56x45, 7.62x51, 12.7x99) ----
     # .357
@@ -439,6 +440,39 @@ AMMOS: list[dict[str, Any]] = [
         "frag_threshold_mm_s": 0, "tracer": False, "black_powder": False,
         "en": ".338 Lapua Magnum 300gr Tungsten AP", "zh": ".338 拉普阿马格南 300格令钨芯穿甲弹",
     },
+    # 5.8x42mm (modern high-velocity small-bore service cartridge)
+    {
+        "id": "ammo_58x42_dbp10", "tier": "r3", "caliber": "mig:caliber_58x42",
+        "proj_mass_mg": 4600, "prop_mass_mg": 1720, "ref_barrel_mm": 508, "ref_velocity_mm_s": 945000,
+        "chamber_pressure_pa": 410_000_000, "bc_milli": 352, "rha_ref_um": 10900,
+        "pellets": 1, "expansion_bp": 10000, "wear_bp": 10000, "fouling_bp": 9200,
+        "frag_threshold_mm_s": 730000, "tracer": False, "black_powder": False,
+        "en": "5.8x42mm DBP10 Ball", "zh": "5.8x42mm DBP10 普通弹",
+    },
+    {
+        "id": "ammo_58x42_dvc12", "tier": "r3", "caliber": "mig:caliber_58x42",
+        "proj_mass_mg": 5000, "prop_mass_mg": 1680, "ref_barrel_mm": 508, "ref_velocity_mm_s": 890000,
+        "chamber_pressure_pa": 405_000_000, "bc_milli": 418, "rha_ref_um": 9600,
+        "pellets": 1, "expansion_bp": 13200, "wear_bp": 9500, "fouling_bp": 8500,
+        "frag_threshold_mm_s": 640000, "tracer": False, "black_powder": False,
+        "en": "5.8x42mm DVC12 Match", "zh": "5.8x42mm DVC12 精密比赛弹",
+    },
+    {
+        "id": "ammo_58x42_ap", "tier": "r3", "caliber": "mig:caliber_58x42",
+        "proj_mass_mg": 4300, "prop_mass_mg": 1820, "ref_barrel_mm": 508, "ref_velocity_mm_s": 965000,
+        "chamber_pressure_pa": 425_000_000, "bc_milli": 360, "rha_ref_um": 11900,
+        "pellets": 1, "expansion_bp": 9500, "wear_bp": 13200, "fouling_bp": 9800,
+        "frag_threshold_mm_s": 680000, "tracer": False, "black_powder": False,
+        "en": "5.8x42mm DBU141 AP", "zh": "5.8x42mm DBU141 穿甲弹",
+    },
+    {
+        "id": "ammo_58x42_tracer", "tier": "r3", "caliber": "mig:caliber_58x42",
+        "proj_mass_mg": 4500, "prop_mass_mg": 1720, "ref_barrel_mm": 508, "ref_velocity_mm_s": 915000,
+        "chamber_pressure_pa": 410_000_000, "bc_milli": 330, "rha_ref_um": 8900,
+        "pellets": 1, "expansion_bp": 10000, "wear_bp": 11500, "fouling_bp": 12000,
+        "frag_threshold_mm_s": 750000, "tracer": True, "black_powder": False,
+        "en": "5.8x42mm DBY10 Tracer", "zh": "5.8x42mm DBY10 曳光弹",
+    },
 ]
 
 
@@ -543,7 +577,7 @@ _SLOTS_RIFLE_FULL = ["optic", "muzzle", "underbarrel", "magazine", "stock", "rai
 _SLOTS_LMG = ["optic", "muzzle", "underbarrel", "magazine", "stock", "rail_adapter"]
 _SLOTS_SHOTGUN_TUBE = ["optic", "muzzle", "underbarrel", "stock", "rail_adapter"]
 
-# 60 Authentic Firearms (11 original + 49 new) spanning 13 calibers, 8 classes, R1–R4
+# 64 Authentic Firearms (11 original + 53 new) spanning 14 calibers, 8 classes, R1–R4
 WEAPONS: list[dict[str, Any]] = [
     # ==================== A. Pistols & Revolvers (12) ====================
     _w(
@@ -851,7 +885,7 @@ WEAPONS: list[dict[str, Any]] = [
         recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:trigger_assembly", 1), ("mig:recoil_spring_std", 1), ("mi:steel_plate", 1)],
     ),
 
-    # ==================== E. Assault Rifles, Battle Rifles & Carbines (14) ====================
+    # ==================== E. Assault Rifles, Battle Rifles & Carbines (17) ====================
     _w(
         "weapon_akm", "AKM", "AKM 自动步枪",
         "r2", "mig:caliber_762x39", 415, "box_mag_long_stroke", False, ["semi", "auto"], 600,
@@ -988,8 +1022,38 @@ WEAPONS: list[dict[str, Any]] = [
         recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:trigger_assembly", 1), ("mig:recoil_spring_std", 1), ("mig:part_suppressor_rifle", 1)],
         dossier="match_rifling",
     ),
+    _w(
+        "weapon_ak12", "AK-12", "AK-12 现代化突击步枪",
+        "r3", "mig:caliber_545x39", 415, "box_mag_long_stroke", False, ["semi", "burst", "auto"], 680,
+        ["mil_std_1913", "slot_rail"], 30, {"stovepipe": 4, "failure_to_feed": 4, "double_feed": 4}, _SLOTS_RIFLE_FULL, 42, 520,
+        _h(3500, 345, 120, 1400, 29, 10600, 202, 6, 19, 27, 6, 10600, 4400, 8200, "ak12_modern_inline", burst_count=2, burst_rpm=680),
+        "ak_modern", "matte_polymer",
+        recipe_mag="mig:mag_545_30", recipe_barrel="mig:barrel_rifle_match", recipe_receiver="mig:receiver_precision",
+        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:trigger_assembly", 1), ("mig:recoil_spring_std", 1), ("mig:polymer_furniture", 1)],
+        dossier="match_rifling",
+    ),
+    _w(
+        "weapon_ak15", "AK-15", "AK-15 7.62mm 现代化步枪",
+        "r3", "mig:caliber_762x39", 415, "box_mag_long_stroke", False, ["semi", "burst", "auto"], 650,
+        ["mil_std_1913", "slot_rail"], 30, {"stovepipe": 5, "failure_to_feed": 5, "double_feed": 4}, _SLOTS_RIFLE_FULL, 54, 535,
+        _h(3650, 560, 195, 2400, 40, 11000, 174, 7, 20, 28, 7, 10400, 4300, 8500, "ak15_heavy_inline", burst_count=2, burst_rpm=650),
+        "ak_modern", "nitride_black",
+        recipe_mag="mig:mag_akm_30", recipe_barrel="mig:barrel_rifle_match", recipe_receiver="mig:receiver_precision",
+        recipe_extra=[("mig:bolt_carrier_group", 1), ("mig:trigger_assembly", 1), ("mig:recoil_spring_heavy", 1), ("mig:polymer_furniture", 1)],
+        dossier="match_rifling",
+    ),
+    _w(
+        "weapon_qbz191", "QBZ-191", "QBZ-191 5.8mm 精确步枪",
+        "r3", "mig:caliber_58x42", 368, "box_mag_short_stroke", False, ["semi", "auto"], 750,
+        ["mil_std_1913", "slot_rail"], 30, {"stovepipe": 4, "failure_to_feed": 4, "double_feed": 4}, _SLOTS_RIFLE_FULL, 38, 490,
+        _h(3000, 315, 105, 450, 26, 10500, 208, 6, 18, 25, 6, 10700, 6100, 7700, "qbz191_piston_agile"),
+        "piston_rifle_191", "matte_polymer",
+        recipe_mag="mig:mag_58x42_30", recipe_barrel="mig:barrel_rifle_match", recipe_receiver="mig:receiver_precision",
+        recipe_extra=[("mig:bolt_carrier_match", 1), ("mig:trigger_assembly", 1), ("mig:recoil_spring_std", 1), ("mig:polymer_furniture", 1)],
+        dossier="match_rifling",
+    ),
 
-    # ==================== F. DMRs & Precision Sniper Rifles (7) ====================
+    # ==================== F. DMRs & Precision Sniper Rifles (8) ====================
     _w(
         "weapon_svd_63", "SVD-63", "SVD-63 精确射手步枪",
         "r2", "mig:caliber_762x54r", 620, "box_mag_short_stroke", False, ["semi"], 260,
@@ -1058,6 +1122,16 @@ WEAPONS: list[dict[str, Any]] = [
         recipe_mag="mig:mag_338lm_5", recipe_barrel="mig:barrel_magnum_match", recipe_receiver="mig:receiver_anti_materiel",
         recipe_extra=[("mig:trigger_match", 1), ("mig:polymer_furniture", 1)],
         dossier="tungsten_penetrator",
+    ),
+    _w(
+        "weapon_qbu191", "QBU-191", "QBU-191 5.8mm 精确射手步枪",
+        "r3", "mig:caliber_58x42", 508, "box_mag_short_stroke", False, ["semi", "auto"], 700,
+        ["mil_std_1913", "slot_rail"], 20, {"stovepipe": 4, "failure_to_feed": 4}, _SLOTS_RIFLE_FULL, 27, 610,
+        _h(4000, 375, 100, 350, 29, 10300, 190, 8, 19, 27, 6, 11100, 5800, 9400, "qbu191_dmr_heavy"),
+        "dmr_191", "matte_polymer",
+        recipe_mag="mig:mag_58x42_20", recipe_barrel="mig:barrel_rifle_match", recipe_receiver="mig:receiver_precision",
+        recipe_extra=[("mig:bolt_carrier_match", 1), ("mig:trigger_match", 1), ("mig:part_folding_bipod", 1), ("mig:part_stock_precision", 1)],
+        dossier="match_rifling",
     ),
 
     # ==================== G. LMGs & Belt-Fed GPMGs (4) ====================
@@ -1248,7 +1322,7 @@ def _p(
     }
 
 
-# 63 Attachment Parts (19 original + 7 muzzles + 3 underbarrels + 4 stocks + 3 rail adapters + 27 mags)
+# 67 Attachment Parts (19 original + 8 muzzles + 3 underbarrels + 4 stocks + 3 rail adapters + 30 mags)
 PARTS: list[dict[str, Any]] = [
     # ---- Original 3 Rail standards ----
     _p("part_rail_mil_std_1913", "MIL-STD-1913 Rail", "MIL-STD-1913 战术导轨", "r2", "optic", "mil_std_1913", disp=9800),
@@ -1258,15 +1332,16 @@ PARTS: list[dict[str, Any]] = [
     _p("part_adapter_dovetail_1913", "Dovetail-to-1913 Bridge", "燕尾槽转 1913 桥架", "r2", "rail_adapter", "dovetail", disp=9800, ads=10400, sway=10300, provides="mil_std_1913"),
     _p("part_adapter_clamp_1913", "Universal Clamp 1913 Rail", "通用夹持式 1913 导轨", "r2", "rail_adapter", "none", disp=10200, ads=10500, sway=10400, provides="mil_std_1913"),
     _p("part_adapter_slot_1913", "Slot-to-1913 Rail Adapter", "槽轨转 1913 导轨片", "r2", "rail_adapter", "slot_rail", disp=9900, ads=10200, provides="mil_std_1913"),
-    # ---- 5 Original Muzzles + 7 New Muzzles = 12 ----
+    # ---- 5 Original Muzzles + 8 New Muzzles = 13 ----
     _p("part_muzzle_brake_762", "7.62 Muzzle Brake", "7.62 制退器", "r2", "muzzle", cals=["mig:caliber_762x39", "mig:caliber_762x51", "mig:caliber_762x54r"], disp=9800, rec=7800, snd=11500, heat=9500),
     _p("part_flash_hider_556", "5.56 Flash Hider", "5.56 消焰器", "r3", "muzzle", cals=["mig:caliber_556x45", "mig:caliber_545x39"], disp=9400, rec=9200, snd=9800),
     _p("part_suppressor_9mm", "9mm Sound Suppressor", "9mm 消音器", "r3", "muzzle", cals=["mig:caliber_9x19", "mig:caliber_357", "mig:caliber_45acp", "mig:caliber_57x28"], disp=9600, rec=9000, vel=10150, snd=4500, ads=10800, sway=10600, heat=11200),
-    _p("part_suppressor_rifle", "Rifle Sound Suppressor", "步枪消音器", "r3", "muzzle", cals=["mig:caliber_556x45", "mig:caliber_545x39", "mig:caliber_762x39", "mig:caliber_762x51", "mig:caliber_762x54r", "mig:caliber_9x39"], disp=9500, rec=8800, vel=10100, snd=5000, ads=11200, sway=11000, heat=11500),
+    _p("part_suppressor_rifle", "Rifle Sound Suppressor", "步枪消音器", "r3", "muzzle", cals=["mig:caliber_556x45", "mig:caliber_545x39", "mig:caliber_762x39", "mig:caliber_762x51", "mig:caliber_762x54r", "mig:caliber_9x39", "mig:caliber_58x42"], disp=9500, rec=8800, vel=10100, snd=5000, ads=11200, sway=11000, heat=11500),
     _p("part_muzzle_brake_127", "12.7mm Tank Brake", "12.7mm 矢口制退器", "r4", "muzzle", cals=["mig:caliber_127x99"], disp=9800, rec=6500, snd=12000, ads=10600, heat=9200),
     _p("part_compensator_pistol", "Pistol Compensator", "手枪口部补偿器", "r2", "muzzle", cals=["mig:caliber_9x19", "mig:caliber_45acp", "mig:caliber_357", "mig:caliber_57x28"], disp=9500, rec=8300, snd=11200, ads=10200),
     _p("part_muzzle_brake_556", "5.56 Dual-Port Brake", "5.56 双室制退器", "r3", "muzzle", cals=["mig:caliber_556x45"], disp=9600, rec=7900, snd=11600, heat=9500),
     _p("part_muzzle_brake_545", "5.45 Two-Chamber Brake", "5.45 双腔制退器", "r2", "muzzle", cals=["mig:caliber_545x39"], disp=9600, rec=7700, snd=11400, heat=9600),
+    _p("part_muzzle_brake_58", "5.8x42mm Compensated Brake", "5.8x42mm 补偿制退器", "r3", "muzzle", cals=["mig:caliber_58x42"], disp=9500, rec=7800, snd=11500, heat=9500),
     _p("part_choke_12ga_full", "12ga Full Choke", "12号全收束喉缩", "r2", "muzzle", cals=["mig:caliber_12ga"], disp=7200, rec=9800, vel=10150, snd=10200),
     _p("part_suppressor_12ga", "12ga Sound Suppressor", "12号霰弹消音器", "r3", "muzzle", cals=["mig:caliber_12ga"], disp=9400, rec=8600, vel=10050, snd=5800, ads=11600, sway=11200, heat=11400),
     _p("part_suppressor_338", ".338 Magnum Suppressor", ".338 马格南消音器", "r4", "muzzle", cals=["mig:caliber_338lm", "mig:caliber_762x51", "mig:caliber_762x54r"], disp=9200, rec=8200, vel=10150, snd=5200, ads=11800, sway=11200, heat=11600),
@@ -1320,6 +1395,9 @@ PARTS: list[dict[str, Any]] = [
     _p("mag_12ga_8", "12/70 8-Round Box Magazine", "12/70 8发盒式弹匣", "r3", "magazine", cals=["mig:caliber_12ga"], cap=8),
     _p("mag_338lm_5", ".338 Lapua 5-Round Magazine", ".338 拉普阿 5发弹匣", "r4", "magazine", cals=["mig:caliber_338lm"], cap=5),
     _p("mag_127_5", "12.7x99mm 5-Round Magazine", "12.7x99mm 5发弹匣", "r4", "magazine", cals=["mig:caliber_127x99"], cap=5),
+    _p("mag_58x42_20", "5.8x42mm 20-Round Precision Magazine", "5.8x42mm 20发精密弹匣", "r3", "magazine", cals=["mig:caliber_58x42"], cap=20, ads=9700, sway=9800),
+    _p("mag_58x42_30", "5.8x42mm 30-Round Polymer Magazine", "5.8x42mm 30发聚合物弹匣", "r3", "magazine", cals=["mig:caliber_58x42"], cap=30),
+    _p("mag_58x42_75_drum", "5.8x42mm 75-Round Drum", "5.8x42mm 75发弹鼓", "r3", "magazine", cals=["mig:caliber_58x42"], cap=75, ads=11600, sway=11400),
 ]
 
 # 4 NIJ Armor Plates
@@ -1342,7 +1420,7 @@ ARMOR_PLATES: list[dict[str, Any]] = [
     },
 ]
 
-# 58 Industrial Tooling, Barrels, Receivers, Service Parts, Propellants & Munitions Intermediates
+# 59 Industrial Tooling, Barrels, Receivers, Service Parts, Propellants & Munitions Intermediates
 MATERIALS_AND_PARTS: list[dict[str, Any]] = [
     # Tooling
     {"id": "rifling_broach", "tier": "r2", "en": "Alloy Steel Rifling Broach", "zh": "合金钢拉线拉刀", "mat": "tool_alloy", "hazardous": False},
@@ -1399,6 +1477,7 @@ MATERIALS_AND_PARTS: list[dict[str, Any]] = [
     {"id": "casing_57x28", "tier": "r3", "en": "5.7x28mm Coated Brass Casing", "zh": "5.7x28mm 涂层黄铜弹壳", "mat": "brass_ammo", "hazardous": False},
     {"id": "casing_9x39", "tier": "r3", "en": "9x39mm Heavy Steel-Brass Casing", "zh": "9x39mm 重型亚音速弹壳", "mat": "brass_ammo", "hazardous": False},
     {"id": "casing_338lm", "tier": "r4", "en": ".338 Lapua Magnum Brass Casing", "zh": ".338 拉普阿马格南黄铜弹壳", "mat": "brass_ammo", "hazardous": False},
+    {"id": "casing_58x42", "tier": "r3", "en": "5.8x42mm Steel-Brass Casing", "zh": "5.8x42mm 钢铜复合弹壳", "mat": "brass_ammo", "hazardous": False},
     {"id": "proj_lead_core", "tier": "r1", "en": "Swaged Lead Projectile Core", "zh": "模压铅弹芯", "mat": "lead_proj", "hazardous": False},
     {"id": "proj_fmj_jacketed", "tier": "r2", "en": "Copper-Jacketed FMJ Projectile", "zh": "铜被甲弹头", "mat": "brass_ammo", "hazardous": False},
     {"id": "proj_steel_penetrator", "tier": "r3", "en": "Hardened Steel Penetrator Core", "zh": "硬化钢芯穿甲弹头", "mat": "tool_alloy", "hazardous": False},

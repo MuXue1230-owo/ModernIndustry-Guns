@@ -1,0 +1,19 @@
+{
+  "id": "mig:ammo_58x42_tracer",
+  "tier": "r3",
+  "caliber": "mig:caliber_58x42",
+  "proj_mass_mg": 4500,
+  "prop_mass_mg": 1720,
+  "ref_barrel_mm": 508,
+  "ref_velocity_mm_s": 915000,
+  "chamber_pressure_pa": 410000000,
+  "bc_milli": 330,
+  "rha_ref_um": 8900,
+  "pellets": 1,
+  "expansion_bp": 10000,
+  "wear_bp": 11500,
+  "fouling_bp": 12000,
+  "frag_threshold_mm_s": 750000,
+  "tracer": true,
+  "black_powder": false
+}

@@ -58,7 +58,7 @@ import java.util.function.Supplier;
 
 /**
  * Canonical NeoForge registry definitions for all 8 DataComponents, 7 Blocks, 4 BlockEntities,
- * 245 Items, 20 SoundEvents, 2 MenuTypes, and the {@code mig} CreativeModeTab.
+ * 258 Items, 20 SoundEvents, 2 MenuTypes, and the {@code mig} CreativeModeTab.
  */
 public final class MigRegistriesNeo {
     private MigRegistriesNeo() {}
@@ -76,7 +76,7 @@ public final class MigRegistriesNeo {
     public static final DeferredRegister<CreativeModeTab> CREATIVE_TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MigConstants.MOD_ID);
 
-    private static final List<DeferredItem<? extends Item>> ALL_ITEMS = new ArrayList<>(256);
+    private static final List<DeferredItem<? extends Item>> ALL_ITEMS = new ArrayList<>(260);
     private static final List<DeferredItem<MigWeaponItem>> WEAPON_ITEMS = new ArrayList<>(64);
 
     // ---- 8 DataComponentTypes (§6 + service parts & part wear) ----
@@ -194,7 +194,7 @@ public final class MigRegistriesNeo {
     public static final DeferredHolder<SoundEvent, SoundEvent> SOUND_MAG_LOADER = registerSound("machine.mag_loader");
     public static final DeferredHolder<SoundEvent, SoundEvent> SOUND_CHRONOGRAPH_BEEP = registerSound("machine.chronograph_beep");
 
-    // ---- 245 Items ----
+    // ---- 258 Items ----
     // 7 BlockItems
     public static final DeferredItem<BlockItem> ITEM_RIFLING_MACHINE_CONTROLLER = regBlockItem("rifling_machine_controller", RIFLING_MACHINE_CONTROLLER);
     public static final DeferredItem<BlockItem> ITEM_NITRATION_REACTOR_CONTROLLER = regBlockItem("nitration_reactor_controller", NITRATION_REACTOR_CONTROLLER);
@@ -204,7 +204,7 @@ public final class MigRegistriesNeo {
     public static final DeferredItem<BlockItem> ITEM_BALLISTIC_CHRONOGRAPH = regBlockItem("ballistic_chronograph", BALLISTIC_CHRONOGRAPH);
     public static final DeferredItem<BlockItem> ITEM_NITRATION_CONTROL_VALVE = regBlockItem("nitration_control_valve", NITRATION_CONTROL_VALVE);
 
-    // 11 Named Weapon Constants (60 total weapons registered in static block below)
+    // 11 Named Weapon Constants (64 total weapons registered in static block below)
     public static final DeferredItem<MigWeaponItem> WEAPON_M357_SERVICE = regWeapon("weapon_m357_service");
     public static final DeferredItem<MigWeaponItem> WEAPON_M870 = regWeapon("weapon_m870");
     public static final DeferredItem<MigWeaponItem> WEAPON_M24 = regWeapon("weapon_m24");
@@ -218,7 +218,7 @@ public final class MigRegistriesNeo {
     public static final DeferredItem<MigWeaponItem> WEAPON_M107 = regWeapon("weapon_m107");
 
     static {
-        // Remaining 49 Weapons (60 total including the 11 named static holders above)
+        // Remaining 53 Weapons (64 total including the 11 named static holders above)
         var namedWeaponIds = java.util.Set.of(
                 MigCanonicalCatalog.WEAPON_M357_SERVICE,
                 MigCanonicalCatalog.WEAPON_M870,
@@ -237,7 +237,7 @@ public final class MigRegistriesNeo {
                 regWeapon(weaponId.getPath());
             }
         }
-        // 43 Ammos
+        // 47 Ammos
         for (ResourceLocation ammoId : MigCanonicalCatalog.allAmmos().keySet()) {
             regAmmo(ammoId.getPath());
         }
@@ -246,7 +246,7 @@ public final class MigRegistriesNeo {
         for (ResourceLocation opticId : opticIds) {
             regOptic(opticId.getPath());
         }
-        // 63 Non-optic Parts (rails, adapters, muzzles, underbarrels, stocks, magazines/drums/belts)
+        // 67 Non-optic Parts (rails, adapters, muzzles, underbarrels, stocks, magazines/drums/belts)
         for (PartSpec part : MigCanonicalCatalog.allParts().values()) {
             if (opticIds.contains(part.id())) {
                 continue;
@@ -264,7 +264,7 @@ public final class MigRegistriesNeo {
             regPlate(plateId.getPath());
         }
 
-        // 58 Industrial Tooling, Barrels, Service Parts, Receivers, Propellants & Munitions Intermediates
+        // 59 Industrial Tooling, Barrels, Service Parts, Receivers, Propellants & Munitions Intermediates
         regMat("rifling_broach", "r2", false);
         regMat("barrel_revolver_r1", "r1", false);
         regMat("barrel_pistol_r1", "r1", false);
@@ -318,6 +318,7 @@ public final class MigRegistriesNeo {
         regMat("casing_57x28", "r3", false);
         regMat("casing_9x39", "r3", false);
         regMat("casing_338lm", "r4", false);
+        regMat("casing_58x42", "r3", false);
         regMat("proj_lead_core", "r1", false);
         regMat("proj_fmj_jacketed", "r2", false);
         regMat("proj_steel_penetrator", "r3", false);

@@ -461,8 +461,10 @@ public final class WeaponFsmEngine {
             if (induced != FaultType.NONE) {
                 int heatedTemp = ammo != null ? BarrelThermalModel.applyShotHeat(state.barrelTemp01K(), weapon, ammo) : state.barrelTemp01K();
                 WearUpdate wu = applyShotWear(state.barrelWearBp(), serviceParts, ammo, spEffects);
+                // The round was already fired (shotFired/firedAmmoId); it must NOT stay chambered, otherwise
+                // clearSimpleFault would hand a brand-new live round back to the player (duplication).
                 WeaponStateData faultedState = new WeaponStateData(
-                        WeaponFsmState.FAULTED, state.fireMode(), ammoId,
+                        WeaponFsmState.FAULTED, state.fireMode(), null,
                         heatedTemp, wu.barrelWearBp(), incrementFoulingBp(state.foulingBp(), ammo),
                         false, 0, 0, FaultType.NONE, 0
                 );

@@ -308,7 +308,9 @@ public final class TerminalBallistics {
             return new BlockImpactResult(ImpactOutcome.PENETRATED, false, 0L, impactVelocityMmS, impactRhaUm, 0);
         }
         int baseBlockRhaUm = (int) FixedMath.mulDiv(blockSpec.rhaUm(), pathLengthUm, 1_000_000L);
-        long effArmorUm = effectiveArmorUm(baseBlockRhaUm, incidence001Mrad);
+        // pathLengthUm is already the true oblique chord through the block (includes 1/cos(theta)),
+        // so the incidence angle must NOT be applied a second time; it only feeds ricochet probability.
+        long effArmorUm = baseBlockRhaUm;
         boolean shattered = blockSpec.shatters() && impactVelocityMmS > 0;
 
         int ricochetProbBp = blockSpec.shatters() ? 0 :

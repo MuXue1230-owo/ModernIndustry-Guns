@@ -32,7 +32,7 @@ import net.neoforged.neoforge.items.wrapper.InvWrapper;
 import net.neoforged.neoforge.items.wrapper.SidedInvWrapper;
 
 /**
- * Thin NeoForge entry point for {@code ModernIndustry-Guns} ({@code mig}).
+ * Thin NeoForge entry point for {@code Modern Industry: Guns} ({@code mig}).
  */
 @Mod(MigConstants.MOD_ID)
 public final class MigMod {

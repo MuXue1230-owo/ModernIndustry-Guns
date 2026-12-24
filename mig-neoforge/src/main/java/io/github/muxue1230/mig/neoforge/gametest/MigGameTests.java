@@ -73,7 +73,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Live NeoForge GameTests verifying all 245 items, engineering bindings,
+ * Live NeoForge GameTests verifying all 258 items, engineering bindings,
  * modular attachments/adapters/service parts, weapon temperament/burst/suppression,
  * live server handler persistence (hyper-burst, cook-off, mag sync),
  * and end-to-end {@code mig:ammo_assembly_line} + {@code mig:mag_loader} automation
@@ -82,7 +82,7 @@ import java.util.Set;
 @GameTestHolder(MigConstants.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class MigGameTests {
-    private static final int EXPECTED_MIG_ITEMS = 245;
+    private static final int EXPECTED_MIG_ITEMS = 258;
 
     @GameTest(template = "empty_9x9")
     public static void everyMigItemHasARecipe(GameTestHelper helper) {
@@ -541,9 +541,9 @@ public final class MigGameTests {
 
     @GameTest(template = "empty_9x9", timeoutTicks = 100)
     public static void modularAttachmentsServicePartsAndWeaponFeelE2E(GameTestHelper helper) {
-        // 1. Verify 60 firearms with distinct handling temperaments
+        // 1. Verify 64 firearms with distinct handling temperaments
         var allWeapons = MigCanonicalCatalog.allWeapons();
-        helper.assertTrue(allWeapons.size() == 60, "Expected 60 registered weapons, got " + allWeapons.size());
+        helper.assertTrue(allWeapons.size() == 64, "Expected 64 registered weapons, got " + allWeapons.size());
         Set<String> temperaments = new HashSet<>();
         for (WeaponSpec ws : allWeapons.values()) {
             temperaments.add(ws.handling().temperamentTag());
@@ -752,6 +752,174 @@ public final class MigGameTests {
             }
         }
         helper.assertTrue(cookedOff, "Hot closed-bolt M4A1 must discharge chambered round via cook-off");
+
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty_9x9", timeoutTicks = 100)
+    public static void ak12Ak15Qbz191Qbu191And58x42E2E(GameTestHelper helper) {
+        BlockPos benchPos = new BlockPos(1, 3, 1);
+        helper.setBlock(benchPos, withFacing(MigRegistriesNeo.GUNSMITH_BENCH.get(), Direction.NORTH));
+        GunsmithBenchBlockEntity bench = (GunsmithBenchBlockEntity) helper.getBlockEntity(benchPos);
+        helper.assertTrue(bench != null, "Missing GunsmithBenchBlockEntity");
+
+        var topicType = MigDataComponents.lookup(MigDataComponents.MI_RESEARCH_TOPIC).orElse(null);
+        helper.assertTrue(topicType != null, "Missing mi:research_topic DataComponentType");
+        ItemStack matchDossier = new ItemStack(requireItem("mi:technical_dossier"), 1);
+        matchDossier.set(topicType, ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, "match_rifling"));
+
+        // 1. Live GunsmithBench assembly of QBZ-191 and QBU-191 with non-consumed match_rifling dossier
+        for (var weaponId : List.of(MigCanonicalCatalog.WEAPON_QBZ191, MigCanonicalCatalog.WEAPON_QBU191)) {
+            bench.clearContent();
+            GunsmithBenchCore.BenchRecipe recipe = GunsmithBenchCore.WEAPON_RECIPES.get(weaponId);
+            helper.assertTrue(recipe != null && recipe.inputs().size() <= 7,
+                    "Missing or oversized recipe for " + weaponId);
+            for (int i = 0; i < recipe.inputs().size(); i++) {
+                var req = recipe.inputs().get(i);
+                bench.setItem(i, new ItemStack(requireItem(req.itemId().toString()), req.count()));
+            }
+            bench.setItem(7, matchDossier.copy());
+            GunsmithBenchCore.OperationResult res = bench.core().assembleWeapon(bench, weaponId);
+            helper.assertTrue(res.success(), "Live GunsmithBench assembly failed for " + weaponId + ": " + res.code());
+            helper.assertTrue(!bench.getItem(7).isEmpty(), "match_rifling dossier must remain unconsumed for " + weaponId);
+        }
+
+        // 2. Live 5.8x42mm attachment mounting, drum swap, and cross-caliber rejection on QBZ-191 & QBU-191
+        ItemStack qbz = bench.getItem(GunsmithBenchCore.SLOT_OUTPUT);
+        helper.assertTrue(qbz.getItem() == requireItem("mig:weapon_qbu191"),
+                "Expected QBU-191 in SLOT_OUTPUT, got " + qbz);
+        ItemStack qbzRifle = new ItemStack(requireItem("mig:weapon_qbz191"), 1);
+        qbzRifle.set(MigRegistriesNeo.ATTACHMENTS.get(), AttachmentsData.EMPTY.withSlot(
+                AttachmentSlot.MAGAZINE, MigCanonicalCatalog.PART_MAG_58X42_30));
+        qbzRifle.set(MigRegistriesNeo.MAGAZINE_STATE.get(),
+                MagazineOps.createEmpty(MigCanonicalCatalog.CALIBER_58X42, 30));
+
+        bench.clearContent();
+        bench.setItem(GunsmithBenchCore.SLOT_WEAPON, qbzRifle);
+        bench.setItem(GunsmithBenchCore.SLOT_PART, new ItemStack(requireItem("mig:part_muzzle_brake_58"), 1));
+        helper.assertTrue(bench.core().mountAttachment(bench).success(), "QBZ-191 must mount 5.8x42 brake");
+        bench.setItem(GunsmithBenchCore.SLOT_PART, new ItemStack(requireItem("mig:part_suppressor_rifle"), 1));
+        helper.assertTrue(bench.core().mountAttachment(bench).success(), "QBZ-191 must mount rifle suppressor");
+        bench.setItem(GunsmithBenchCore.SLOT_OUTPUT, ItemStack.EMPTY);
+        bench.setItem(GunsmithBenchCore.SLOT_PART, new ItemStack(requireItem("mig:part_heavy_bipod"), 1));
+        helper.assertTrue(bench.core().mountAttachment(bench).success(), "QBZ-191 must mount heavy bipod");
+        bench.setItem(GunsmithBenchCore.SLOT_PART, new ItemStack(requireItem("mig:part_stock_precision"), 1));
+        helper.assertTrue(bench.core().mountAttachment(bench).success(), "QBZ-191 must mount precision stock");
+        bench.setItem(GunsmithBenchCore.SLOT_PART, new ItemStack(requireItem("mig:optic_lpvo_1_8x24"), 1));
+        helper.assertTrue(bench.core().mountAttachment(bench).success(), "QBZ-191 must mount LPVO");
+
+        ItemStack drum75 = new ItemStack(requireItem("mig:mag_58x42_75_drum"), 1);
+        drum75.set(MigRegistriesNeo.MAGAZINE_STATE.get(),
+                MagazineOps.createFilled(MigCanonicalCatalog.CALIBER_58X42, 75, MigCanonicalCatalog.AMMO_58X42_DBP10, 50));
+        bench.setItem(GunsmithBenchCore.SLOT_PART, drum75);
+        helper.assertTrue(bench.core().mountAttachment(bench).success(), "QBZ-191 must mount 5.8x42 75-rd drum");
+        helper.assertTrue(bench.getItem(GunsmithBenchCore.SLOT_OUTPUT).getItem() == requireItem("mig:mag_58x42_30"),
+                "Mounting 75-rd drum must displace default 30-rd 5.8x42 magazine");
+
+        bench.setItem(GunsmithBenchCore.SLOT_OUTPUT, ItemStack.EMPTY);
+        bench.setItem(GunsmithBenchCore.SLOT_PART, new ItemStack(requireItem("mig:mag_545_30"), 1));
+        helper.assertTrue(!bench.core().mountAttachment(bench).success(),
+                "QBZ-191 must reject 5.45x39 magazine");
+
+        bench.setItem(GunsmithBenchCore.SLOT_WEAPON, new ItemStack(requireItem("mig:weapon_ak12"), 1));
+        bench.setItem(GunsmithBenchCore.SLOT_PART, new ItemStack(requireItem("mig:mag_58x42_30"), 1));
+        helper.assertTrue(!bench.core().mountAttachment(bench).success(),
+                "AK-12 must reject 5.8x42 magazine");
+
+        bench.setItem(GunsmithBenchCore.SLOT_WEAPON, new ItemStack(requireItem("mig:weapon_ak15"), 1));
+        bench.setItem(GunsmithBenchCore.SLOT_PART, new ItemStack(requireItem("mig:part_muzzle_brake_58"), 1));
+        helper.assertTrue(!bench.core().mountAttachment(bench).success(),
+                "AK-15 must reject 5.8x42 muzzle brake");
+
+        // 3. Live server firing & reloading for AK-12, AK-15, QBZ-191, QBU-191
+        ServerPlayer shooter = FakePlayerFactory.get(
+                helper.getLevel(),
+                new GameProfile(UUID.randomUUID(), "mig_191_ak_tester")
+        );
+        shooter.setPos(helper.absolutePos(new BlockPos(4, 2, 4)).getCenter());
+
+        for (Object[] burstSpec : List.of(
+                new Object[]{"mig:weapon_ak12", MigCanonicalCatalog.CALIBER_545X39, "mig:ammo_545x39_ps", "mig:mag_545_30"},
+                new Object[]{"mig:weapon_ak15", MigCanonicalCatalog.CALIBER_762X39, "mig:ammo_762x39_ps", "mig:mag_akm_30"}
+        )) {
+            shooter.getInventory().clearContent();
+            ResourceLocation calId = (ResourceLocation) burstSpec[1];
+            ResourceLocation ammoId = ResourceLocation.parse((String) burstSpec[2]);
+            ItemStack rifle = new ItemStack(requireItem((String) burstSpec[0]), 1);
+            rifle.set(MigRegistriesNeo.WEAPON_STATE.get(), new WeaponStateData(
+                    WeaponFsmState.READY, FireMode.BURST, ammoId,
+                    MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE
+            ));
+            rifle.set(MigRegistriesNeo.ATTACHMENTS.get(), AttachmentsData.EMPTY.withSlot(
+                    AttachmentSlot.MAGAZINE, ResourceLocation.parse((String) burstSpec[3])));
+            rifle.set(MigRegistriesNeo.MAGAZINE_STATE.get(), MagazineOps.createFilled(calId, 30, ammoId, 10));
+            shooter.setItemInHand(InteractionHand.MAIN_HAND, rifle);
+
+            MigServerWeaponHandler.handleFireWithRoll(shooter, new C2SFirePacket(1, 0, 0, 0, false), 9_999);
+            WeaponStateData mid = rifle.get(MigRegistriesNeo.WEAPON_STATE.get());
+            helper.assertTrue(mid != null && mid.burstRemaining() == 1,
+                    burstSpec[0] + " 2-rd BURST must queue 1 follow-up round, got: " + mid);
+            for (int t = 0; t < 6; t++) {
+                MigServerWeaponHandler.tickPlayerWithRoll(shooter, 9_999);
+            }
+            WeaponStateData done = rifle.get(MigRegistriesNeo.WEAPON_STATE.get());
+            MagazineStateData magDone = rifle.get(MigRegistriesNeo.MAGAZINE_STATE.get());
+            helper.assertTrue(done != null && done.burstRemaining() == 0,
+                    burstSpec[0] + " 2-rd BURST must finish within 6 ticks, got: " + done);
+            helper.assertTrue(magDone != null && magDone.count() == 8,
+                    burstSpec[0] + " 2-rd BURST must leave 8 rounds in mag (10 -> 8 after 2 shots + chambering), got: " + magDone);
+        }
+
+        // QBZ-191 live 5.8x42mm firing + reload to 75-rd drum
+        shooter.getInventory().clearContent();
+        ItemStack qbzLive = new ItemStack(requireItem("mig:weapon_qbz191"), 1);
+        qbzLive.set(MigRegistriesNeo.WEAPON_STATE.get(), new WeaponStateData(
+                WeaponFsmState.READY, FireMode.AUTO, MigCanonicalCatalog.AMMO_58X42_DBP10,
+                MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE
+        ));
+        qbzLive.set(MigRegistriesNeo.ATTACHMENTS.get(), AttachmentsData.EMPTY.withSlot(
+                AttachmentSlot.MAGAZINE, MigCanonicalCatalog.PART_MAG_58X42_30));
+        qbzLive.set(MigRegistriesNeo.MAGAZINE_STATE.get(),
+                MagazineOps.createFilled(MigCanonicalCatalog.CALIBER_58X42, 30, MigCanonicalCatalog.AMMO_58X42_DBP10, 15));
+        shooter.setItemInHand(InteractionHand.MAIN_HAND, qbzLive);
+        MigServerWeaponHandler.handleFireWithRoll(shooter, new C2SFirePacket(2, 0, 0, 0, false), 9_999);
+        for (int t = 0; t < 4; t++) {
+            MigServerWeaponHandler.tickPlayerWithRoll(shooter, 9_999);
+        }
+        MagazineStateData qbzMagAfterFire = qbzLive.get(MigRegistriesNeo.MAGAZINE_STATE.get());
+        helper.assertTrue(qbzMagAfterFire != null && qbzMagAfterFire.count() == 14,
+                "QBZ-191 live fire must cycle next DBP10 round (14 left in mag), got: " + qbzMagAfterFire);
+
+        ItemStack invDrum = new ItemStack(requireItem("mig:mag_58x42_75_drum"), 1);
+        invDrum.set(MigRegistriesNeo.MAGAZINE_STATE.get(),
+                MagazineOps.createFilled(MigCanonicalCatalog.CALIBER_58X42, 75, MigCanonicalCatalog.AMMO_58X42_AP, 75));
+        shooter.getInventory().add(invDrum);
+        MigServerWeaponHandler.handleReload(shooter, new C2SReloadPacket(3, C2SReloadPacket.ReloadOp.TAC_RELOAD));
+        AttachmentsData qbzAttAfter = qbzLive.get(MigRegistriesNeo.ATTACHMENTS.get());
+        helper.assertTrue(qbzAttAfter != null && MigCanonicalCatalog.PART_MAG_58X42_75_DRUM.equals(qbzAttAfter.get(AttachmentSlot.MAGAZINE)),
+                "QBZ-191 reload must update ATTACHMENTS.MAGAZINE to 75-rd drum, got: " + qbzAttAfter);
+        helper.assertTrue(containsItem(shooter.getInventory(), requireItem("mig:mag_58x42_30")),
+                "QBZ-191 reload must return previous 30-rd magazine to inventory");
+
+        // QBU-191 DMR live suppressed firing & 945 m/s DBP10 ballistics
+        WeaponSpec qbuSpec = MigCanonicalCatalog.requireWeapon(MigCanonicalCatalog.WEAPON_QBU191);
+        AttachmentsData qbuSupAtt = AttachmentsData.EMPTY
+                .withSlot(AttachmentSlot.MAGAZINE, MigCanonicalCatalog.PART_MAG_58X42_20)
+                .withSlot(AttachmentSlot.MUZZLE, MigCanonicalCatalog.PART_SUPPRESSOR_RIFLE);
+        WeaponFireCoordinator.FireResolution qbuRes = WeaponFireCoordinator.resolveFire(
+                1, 0, qbuSpec,
+                new WeaponStateData(WeaponFsmState.READY, FireMode.SEMI, MigCanonicalCatalog.AMMO_58X42_DBP10,
+                        MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE),
+                HiddenFaultData.NONE,
+                MagazineOps.createFilled(MigCanonicalCatalog.CALIBER_58X42, 20, MigCanonicalCatalog.AMMO_58X42_DBP10, 10),
+                OpticStateData.DEFAULT, qbuSupAtt, ServicePartsData.EMPTY,
+                new C2SFirePacket(4, 0, 0, 0, false), 0L, 1_620_000L, 0L, 2_000_000L,
+                MigConstants.AMBIENT_TEMP_01K, 8, 200L, 9_999, 1L, false
+        );
+        helper.assertTrue(qbuRes.shotFired() && qbuRes.suppressed(),
+                "Suppressed QBU-191 must fire and report suppressed=true");
+        helper.assertTrue(qbuRes.internalSolution() != null && qbuRes.internalSolution().muzzleVelocityMmS() == 945_000,
+                "QBU-191 508mm barrel must yield 945 m/s nominal DBP10 velocity, got: " + qbuRes.internalSolution());
 
         helper.succeed();
     }

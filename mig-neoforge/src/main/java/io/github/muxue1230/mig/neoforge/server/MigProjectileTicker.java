@@ -103,6 +103,11 @@ public final class MigProjectileTicker {
         }
     }
 
+    /** Upper bound on consecutive block penetrations inside one 50 ms server tick (prevents runaway loops). */
+    private static final int MAX_BLOCK_PENETRATIONS_PER_TICK = 8;
+    /** Exit offset (m) past the far face of a penetrated block so the next clip does not re-hit it. */
+    private static final double PENETRATION_EXIT_EPSILON_M = 0.02;
+
     private static boolean stepProjectile(ServerLevel level, ActiveProjectile proj) {
         if (proj.ticksAlive >= MAX_FLIGHT_TICKS || proj.state.speedMmS() < 20_000) {
             return false;
@@ -111,108 +116,128 @@ public final class MigProjectileTicker {
 
         ExternalBallistics.BallisticStepResult step = ExternalBallistics.stepTick50ms(proj.state);
         ExternalBallistics.ProjectileState prev = step.previous();
-        ExternalBallistics.ProjectileState curr = step.current();
+        ExternalBallistics.ProjectileState cur = step.current();
 
         Vec3 start = toVec3(prev);
-        Vec3 end = toVec3(curr);
+        Vec3 end = toVec3(cur);
 
-        // Check chronograph gates along ray
-        checkChronographs(level, proj, start, end, curr.speedMmS());
+        // The tick's flight is marched segment by segment: after each penetrated block the remaining
+        // distance is continued from the block's exit face at the attenuated speed (never teleported).
+        for (int pen = 0; pen <= MAX_BLOCK_PENETRATIONS_PER_TICK; pen++) {
+            Vec3 delta = end.subtract(start);
+            double segLen = delta.length();
+            Vec3 dir = segLen > 1e-9 ? delta.scale(1.0 / segLen) : new Vec3(0, 0, 1);
 
-        // Block raycast
-        BlockHitResult blockHit = level.clip(new ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
-        double maxDistSq = blockHit.getType() == HitResult.Type.MISS
-                ? start.distanceToSqr(end)
-                : start.distanceToSqr(blockHit.getLocation());
+            BlockHitResult blockHit = level.clip(new ClipContext(start, end, ClipContext.Block.COLLIDER,
+                    ClipContext.Fluid.NONE, CollisionContext.empty()));
+            boolean miss = blockHit.getType() == HitResult.Type.MISS;
+            Vec3 limit = miss ? end : blockHit.getLocation();
+            double maxDistSq = start.distanceToSqr(limit);
 
-        // Entity hit check (nearest before block)
-        EntityHit entityHit = findNearestEntityHit(level, proj, prev, curr, maxDistSq);
-        if (entityHit != null) {
-            if (proj.ammo.tracer()) {
-                MigPlatform.network().sendToNear(level, start.x, start.y, start.z, 96.0, new S2CBallisticEventPacket(
-                        S2CBallisticEventPacket.EventType.TRACER, proj.ammo.id(),
-                        prev.xUm(), prev.yUm(), prev.zUm(),
-                        entityHit.hit().hitXUm(), entityHit.hit().hitYUm(), entityHit.hit().hitZUm(),
-                        curr.speedMmS(), 0, true
-                ));
+            // Chronographs only count when the shot actually reaches them (not through solid walls).
+            checkChronographs(level, proj, start, limit.add(dir.scale(0.002)), cur.speedMmS());
+
+            EntityHit entityHit = findNearestEntityHit(level, proj, start, end, cur.speedMmS(), maxDistSq);
+            if (entityHit != null) {
+                sendTracer(level, proj, start, vec3ToUm(entityHit.hit()), cur.speedMmS());
+                applyEntityTerminalImpact(level, proj, entityHit);
+                return false;
             }
-            applyEntityTerminalImpact(level, proj, entityHit);
-            return false;
-        }
 
-        if (blockHit.getType() != HitResult.Type.MISS) {
+            if (miss) {
+                sendTracer(level, proj, start, end, cur.speedMmS());
+                proj.state = withPosition(cur, end, cur.vxMmS(), cur.vyMmS(), cur.vzMmS());
+                proj.residualRhaUm = Math.min(proj.residualRhaUm, proj.state.instantaneousRhaUm());
+                return proj.state.yUm() > level.getMinBuildHeight() * 1_000_000L;
+            }
+
             Vec3 hitLoc = blockHit.getLocation();
-            if (proj.ammo.tracer()) {
-                MigPlatform.network().sendToNear(level, start.x, start.y, start.z, 96.0, new S2CBallisticEventPacket(
-                        S2CBallisticEventPacket.EventType.TRACER, proj.ammo.id(),
-                        prev.xUm(), prev.yUm(), prev.zUm(),
-                        Math.round(hitLoc.x * 1_000_000.0), Math.round(hitLoc.y * 1_000_000.0), Math.round(hitLoc.z * 1_000_000.0),
-                        curr.speedMmS(), 0, true
-                ));
-            }
+            sendTracer(level, proj, start, hitLoc, cur.speedMmS());
             BlockPos hitPos = blockHit.getBlockPos();
             BlockState blockState = level.getBlockState(hitPos);
             BlockBallisticsSpec blockSpec = findBlockSpec(blockState);
-            if (blockSpec != null) {
-                Vec3 dir = end.subtract(start).normalize();
-                Vec3 normal = Vec3.atLowerCornerOf(blockHit.getDirection().getNormal());
-                double dot = Math.min(1.0, Math.abs(dir.dot(normal)));
-                int incidence001Mrad = (int) Math.round(Math.acos(dot) * MigConstants.RADIAN_001_MRAD);
-                int pathLengthUm = computeBlockChordLengthUm(level, hitPos, blockState, hitLoc, dir);
-                int rha = Math.min(proj.residualRhaUm, curr.instantaneousRhaUm());
-                int rollBp = (int) (Math.abs((level.getGameTime() * 1103515245L + hitPos.asLong()) % MigConstants.BP_ONE));
+            if (blockSpec == null) {
+                return false;
+            }
+            Vec3 normal = Vec3.atLowerCornerOf(blockHit.getDirection().getNormal());
+            double dot = Math.min(1.0, Math.abs(dir.dot(normal)));
+            int incidence001Mrad = (int) Math.round(Math.acos(dot) * MigConstants.RADIAN_001_MRAD);
+            int pathLengthUm = computeBlockChordLengthUm(level, hitPos, blockState, hitLoc, dir);
+            int rha = Math.min(proj.residualRhaUm, cur.instantaneousRhaUm());
+            int rollBp = (int) (Math.abs((level.getGameTime() * 1103515245L + hitPos.asLong() + pen) % MigConstants.BP_ONE));
 
-                TerminalBallistics.BlockImpactResult res = TerminalBallistics.evaluateBlockImpact(
-                        blockSpec, pathLengthUm, incidence001Mrad, curr.speedMmS(), rha, rollBp
-                );
-                if (res.shattered() && blockState.getDestroySpeed(level, hitPos) >= 0f) {
-                    level.destroyBlock(hitPos, false);
-                }
+            TerminalBallistics.BlockImpactResult res = TerminalBallistics.evaluateBlockImpact(
+                    blockSpec, pathLengthUm, incidence001Mrad, cur.speedMmS(), rha, rollBp
+            );
+            if (res.shattered() && blockState.getDestroySpeed(level, hitPos) >= 0f) {
+                level.destroyBlock(hitPos, false);
+            }
 
-                S2CBallisticEventPacket.EventType evType = switch (res.outcome()) {
-                    case RICOCHET -> S2CBallisticEventPacket.EventType.RICOCHET;
-                    case PENETRATED -> S2CBallisticEventPacket.EventType.PENETRATION;
-                    case STOPPED_BLUNT -> S2CBallisticEventPacket.EventType.IMPACT;
-                };
-                MigPlatform.network().sendToNear(level, hitLoc.x, hitLoc.y, hitLoc.z, 96.0, new S2CBallisticEventPacket(
-                        evType, proj.ammo.id(),
-                        Math.round(hitLoc.x * 1_000_000.0), Math.round(hitLoc.y * 1_000_000.0), Math.round(hitLoc.z * 1_000_000.0),
-                        Math.round(hitLoc.x * 1_000_000.0), Math.round(hitLoc.y * 1_000_000.0), Math.round(hitLoc.z * 1_000_000.0),
-                        res.residualVelocityMmS(), 0, proj.ammo.tracer()
-                ));
+            S2CBallisticEventPacket.EventType evType = switch (res.outcome()) {
+                case RICOCHET -> S2CBallisticEventPacket.EventType.RICOCHET;
+                case PENETRATED -> S2CBallisticEventPacket.EventType.PENETRATION;
+                case STOPPED_BLUNT -> S2CBallisticEventPacket.EventType.IMPACT;
+            };
+            MigPlatform.network().sendToNear(level, hitLoc.x, hitLoc.y, hitLoc.z, 96.0, new S2CBallisticEventPacket(
+                    evType, proj.ammo.id(),
+                    Math.round(hitLoc.x * 1_000_000.0), Math.round(hitLoc.y * 1_000_000.0), Math.round(hitLoc.z * 1_000_000.0),
+                    Math.round(hitLoc.x * 1_000_000.0), Math.round(hitLoc.y * 1_000_000.0), Math.round(hitLoc.z * 1_000_000.0),
+                    res.residualVelocityMmS(), 0, proj.ammo.tracer()
+            ));
 
-                if (!res.penetrated() || res.residualVelocityMmS() <= 30_000) {
-                    return false;
-                }
-                // Attenuate velocity & residual RHA after block penetration
-                int vNow = Math.max(1, curr.speedMmS());
-                int nvx = (int) FixedMath.mulDiv(curr.vxMmS(), res.residualVelocityMmS(), vNow);
-                int nvy = (int) FixedMath.mulDiv(curr.vyMmS(), res.residualVelocityMmS(), vNow);
-                int nvz = (int) FixedMath.mulDiv(curr.vzMmS(), res.residualVelocityMmS(), vNow);
-                proj.residualRhaUm = Math.min(res.residualRhaUm(),
-                        ExternalBallistics.instantaneousRhaUm(proj.ammo.rhaRefUm(), res.residualVelocityMmS(), proj.ammo.refVelocityMmS()));
-                proj.state = new ExternalBallistics.ProjectileState(
-                        curr.xUm(), curr.yUm(), curr.zUm(),
-                        nvx, nvy, nvz,
-                        curr.bcMilli(), curr.vRefMmS(), curr.rhaRefUm(), curr.elapsedMs()
-                );
+            if (!res.penetrated() || res.residualVelocityMmS() <= 30_000) {
+                return false;
+            }
+
+            // Attenuate velocity & residual RHA, then continue from the exit face with the remaining distance.
+            int vNow = Math.max(1, cur.speedMmS());
+            int nvx = (int) FixedMath.mulDiv(cur.vxMmS(), res.residualVelocityMmS(), vNow);
+            int nvy = (int) FixedMath.mulDiv(cur.vyMmS(), res.residualVelocityMmS(), vNow);
+            int nvz = (int) FixedMath.mulDiv(cur.vzMmS(), res.residualVelocityMmS(), vNow);
+            double speedRatio = res.residualVelocityMmS() / (double) vNow;
+
+            double chordM = pathLengthUm * 1e-6;
+            double remainingM = end.distanceTo(hitLoc) - chordM - PENETRATION_EXIT_EPSILON_M;
+            Vec3 exit = hitLoc.add(dir.scale(chordM + PENETRATION_EXIT_EPSILON_M));
+
+            ExternalBallistics.ProjectileState attenuated = withPosition(cur, exit, nvx, nvy, nvz);
+            proj.residualRhaUm = Math.min(res.residualRhaUm(),
+                    ExternalBallistics.instantaneousRhaUm(proj.ammo.rhaRefUm(), res.residualVelocityMmS(), proj.ammo.refVelocityMmS()));
+            if (remainingM <= 0.0) {
+                proj.state = attenuated;
                 return true;
             }
-            return false;
+            start = exit;
+            end = exit.add(dir.scale(remainingM * speedRatio));
+            cur = attenuated;
         }
+        return false;
+    }
 
-        if (proj.ammo.tracer()) {
-            MigPlatform.network().sendToNear(level, start.x, start.y, start.z, 96.0, new S2CBallisticEventPacket(
-                    S2CBallisticEventPacket.EventType.TRACER, proj.ammo.id(),
-                    prev.xUm(), prev.yUm(), prev.zUm(),
-                    curr.xUm(), curr.yUm(), curr.zUm(),
-                    curr.speedMmS(), 0, true
-            ));
+    private static ExternalBallistics.ProjectileState withPosition(
+            ExternalBallistics.ProjectileState s, Vec3 pos, int vx, int vy, int vz
+    ) {
+        return new ExternalBallistics.ProjectileState(
+                Math.round(pos.x * 1_000_000.0), Math.round(pos.y * 1_000_000.0), Math.round(pos.z * 1_000_000.0),
+                vx, vy, vz,
+                s.bcMilli(), s.vRefMmS(), s.rhaRefUm(), s.elapsedMs()
+        );
+    }
+
+    private static Vec3 vec3ToUm(SegmentedHitbox.HitResult hr) {
+        return new Vec3(hr.hitXUm() * 1e-6, hr.hitYUm() * 1e-6, hr.hitZUm() * 1e-6);
+    }
+
+    private static void sendTracer(ServerLevel level, ActiveProjectile proj, Vec3 from, Vec3 to, int speedMmS) {
+        if (!proj.ammo.tracer()) {
+            return;
         }
-
-        proj.state = curr;
-        proj.residualRhaUm = Math.min(proj.residualRhaUm, curr.instantaneousRhaUm());
-        return proj.state.yUm() > level.getMinBuildHeight() * 1_000_000L;
+        MigPlatform.network().sendToNear(level, from.x, from.y, from.z, 96.0, new S2CBallisticEventPacket(
+                S2CBallisticEventPacket.EventType.TRACER, proj.ammo.id(),
+                Math.round(from.x * 1_000_000.0), Math.round(from.y * 1_000_000.0), Math.round(from.z * 1_000_000.0),
+                Math.round(to.x * 1_000_000.0), Math.round(to.y * 1_000_000.0), Math.round(to.z * 1_000_000.0),
+                speedMmS, 0, true
+        ));
     }
 
     private static int computeBlockChordLengthUm(
@@ -290,18 +315,38 @@ public final class MigProjectileTicker {
 
     private record EntityHit(LivingEntity target, SegmentedHitbox.HitResult hit, int speedMmS, int incidence001Mrad) {}
 
+    private static boolean usesHumanoidHitbox(LivingEntity le) {
+        boolean humanoid = le instanceof Player
+                || le instanceof net.minecraft.world.entity.monster.Zombie
+                || le instanceof net.minecraft.world.entity.monster.AbstractSkeleton
+                || le instanceof net.minecraft.world.entity.npc.AbstractVillager
+                || le instanceof net.minecraft.world.entity.monster.AbstractIllager
+                || le instanceof net.minecraft.world.entity.monster.piglin.AbstractPiglin
+                || le instanceof net.minecraft.world.entity.monster.Witch;
+        if (!humanoid) {
+            return false;
+        }
+        double h = le.getBoundingBox().getYsize();
+        return h >= 1.55 && h <= 2.05;
+    }
+
     private static @Nullable EntityHit findNearestEntityHit(
             ServerLevel level,
             ActiveProjectile proj,
-            ExternalBallistics.ProjectileState prev,
-            ExternalBallistics.ProjectileState curr,
+            Vec3 start,
+            Vec3 end,
+            int speedMmS,
             double maxDistSq
     ) {
-        Vec3 start = toVec3(prev);
-        Vec3 end = toVec3(curr);
         Vec3 dir = end.subtract(start);
         double dirLen = dir.length();
         Vec3 normDir = dirLen > 1e-9 ? dir.scale(1.0 / dirLen) : new Vec3(0, 0, 1);
+        long sx = Math.round(start.x * 1_000_000.0);
+        long sy = Math.round(start.y * 1_000_000.0);
+        long sz = Math.round(start.z * 1_000_000.0);
+        long ex = Math.round(end.x * 1_000_000.0);
+        long ey = Math.round(end.y * 1_000_000.0);
+        long ez = Math.round(end.z * 1_000_000.0);
 
         AABB search = new AABB(start, end).inflate(1.5);
         List<Entity> candidates = level.getEntities((Entity) null, search, e ->
@@ -310,27 +355,31 @@ public final class MigProjectileTicker {
         int bestTBp = Integer.MAX_VALUE;
         for (Entity e : candidates) {
             LivingEntity le = (LivingEntity) e;
-            long fx = Math.round(le.getX() * 1_000_000.0);
-            long fy = Math.round(le.getY() * 1_000_000.0);
-            long fz = Math.round(le.getZ() * 1_000_000.0);
-            int yaw001Mrad = (int) Math.round(Math.toRadians(le.getYRot()) * MigConstants.RADIAN_001_MRAD);
-
-            MigServerWeaponHandler.PlayerLeanState leanState = le instanceof ServerPlayer sp
-                    ? MigServerWeaponHandler.leanStateFor(sp)
-                    : MigServerWeaponHandler.PlayerLeanState.DEFAULT;
-            boolean crouched = le.isCrouching() || leanState.proneOrBrace();
-
-            SegmentedHitbox.BipedHitbox hb = SegmentedHitbox.BipedHitbox.forBipedYaw(
-                    fx, fy, fz, yaw001Mrad, leanState.leanBp(), crouched
-            );
-            var res = hb.intersect(prev.xUm(), prev.yUm(), prev.zUm(), curr.xUm(), curr.yUm(), curr.zUm());
+            SegmentedHitbox.BipedHitbox hb;
+            if (usesHumanoidHitbox(le)) {
+                long fx = Math.round(le.getX() * 1_000_000.0);
+                long fy = Math.round(le.getY() * 1_000_000.0);
+                long fz = Math.round(le.getZ() * 1_000_000.0);
+                int yaw001Mrad = (int) Math.round(Math.toRadians(le.getYRot()) * MigConstants.RADIAN_001_MRAD);
+                MigServerWeaponHandler.PlayerLeanState leanState = le instanceof ServerPlayer sp
+                        ? MigServerWeaponHandler.leanStateFor(sp)
+                        : MigServerWeaponHandler.PlayerLeanState.DEFAULT;
+                boolean crouched = le.isCrouching() || leanState.proneOrBrace();
+                hb = SegmentedHitbox.BipedHitbox.forBipedYaw(fx, fy, fz, yaw001Mrad, leanState.leanBp(), crouched);
+            } else {
+                AABB bb = le.getBoundingBox();
+                hb = SegmentedHitbox.BipedHitbox.forAabb(new SegmentedHitbox.BoxUm(
+                        Math.round(bb.minX * 1_000_000.0), Math.round(bb.minY * 1_000_000.0), Math.round(bb.minZ * 1_000_000.0),
+                        Math.round(bb.maxX * 1_000_000.0), Math.round(bb.maxY * 1_000_000.0), Math.round(bb.maxZ * 1_000_000.0)));
+            }
+            var res = hb.intersect(sx, sy, sz, ex, ey, ez);
             if (res.isPresent()) {
                 SegmentedHitbox.HitResult hr = res.get();
                 Vec3 hitVec = new Vec3(hr.hitXUm() * 1e-6, hr.hitYUm() * 1e-6, hr.hitZUm() * 1e-6);
                 if (start.distanceToSqr(hitVec) <= maxDistSq && hr.tBp() < bestTBp) {
                     bestTBp = hr.tBp();
                     int incidence001Mrad = computeEntityIncidence001Mrad(hb, hr, normDir);
-                    best = new EntityHit(le, hr, curr.speedMmS(), incidence001Mrad);
+                    best = new EntityHit(le, hr, speedMmS, incidence001Mrad);
                 }
             }
         }
@@ -418,13 +467,10 @@ public final class MigProjectileTicker {
         var source = shooter != null
                 ? level.damageSources().source(net.minecraft.world.damagesource.DamageTypes.ARROW, null, shooter)
                 : level.damageSources().source(net.minecraft.world.damagesource.DamageTypes.ARROW);
-        int prevInvuln = target.invulnerableTime;
+        // Gunfire ignores the victim's hurt-immunity window (multi-pellet / full-auto), but we must not
+        // wipe the window afterwards: vanilla keeps its normal post-hit invulnerability against other sources.
         target.invulnerableTime = 0;
-        try {
-            target.hurt(source, damage);
-        } finally {
-            target.invulnerableTime = prevInvuln;
-        }
+        target.hurt(source, damage);
 
         S2CBallisticEventPacket.EventType evType = switch (res.outcome()) {
             case RICOCHET -> S2CBallisticEventPacket.EventType.RICOCHET;

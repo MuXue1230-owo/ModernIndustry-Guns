@@ -427,9 +427,10 @@ public final class WeaponFireCoordinator {
                             && !fsm.hiddenFault().isFaulted()) {
                         WeaponStateData burstPreState = fsm.state();
                         HiddenFaultData burstPreFault = fsm.hiddenFault();
+                        ServicePartsData burstPreParts = fsm.serviceParts();
                         WeaponFsmEngine.FsmStepResult followFsm = WeaponFsmEngine.handleFire(
                                 weapon, burstPreState, burstPreFault, fsm.magazine(),
-                                fsm.opticState(), fsm.attachments(), fsm.serviceParts(), pkt, gameTick, faultRoll10k
+                                fsm.opticState(), fsm.attachments(), burstPreParts, pkt, gameTick, faultRoll10k
                         );
                         fsm = followFsm;
                         if (!followFsm.shotFired() || followFsm.firedAmmoId() == null) {
@@ -448,12 +449,14 @@ public final class WeaponFireCoordinator {
                         long followEffPressure = followSquib
                                 ? InternalBallistics.squibObstructedPressurePa(followSol.effectiveChamberPressurePa())
                                 : followSol.effectiveChamberPressurePa();
-                        long followMaxSafe = computeMaxSafePressurePa(weapon, burstPreState, followFsm.serviceParts(), workmanship, heatTreatment);
+                        long followMaxSafe = computeMaxSafePressurePa(weapon, burstPreState, burstPreParts, workmanship, heatTreatment);
                         if (!InternalBallistics.isChamberPressureSafe(followEffPressure, followMaxSafe)) {
                             fsm = WeaponFsmEngine.applyChamberRupture(weapon, followFsm, gameTick);
                             chamberRuptured = true;
                             shooterDamageMilliHp = computeRuptureDamageMilliHp(followEffPressure, followMaxSafe, followSol.totalEnergyJ());
-                            internal = followSol;
+                            if (firedShots.isEmpty()) {
+                                internal = followSol;
+                            }
                             break;
                         }
                         extra++;
@@ -757,9 +760,10 @@ public final class WeaponFireCoordinator {
                     && (!fsm.hiddenFault().isFaulted() || fsm.hiddenFault().faultType() == FaultType.SQUIB_LOAD)) {
                 WeaponStateData burstPreState = fsm.state();
                 HiddenFaultData burstPreFault = fsm.hiddenFault();
+                ServicePartsData burstPreParts = fsm.serviceParts();
                 WeaponFsmEngine.FsmStepResult burstFsm = WeaponFsmEngine.handleFire(
                         weapon, burstPreState, burstPreFault, fsm.magazine(),
-                        fsm.opticState(), fsm.attachments(), fsm.serviceParts(), followPkt, gameTick, faultRoll10k
+                        fsm.opticState(), fsm.attachments(), burstPreParts, followPkt, gameTick, faultRoll10k
                 );
                 fsm = burstFsm;
                 if (!burstFsm.shotFired() || burstFsm.firedAmmoId() == null) {
@@ -778,12 +782,14 @@ public final class WeaponFireCoordinator {
                 long effPressure = burstSquib
                         ? InternalBallistics.squibObstructedPressurePa(sol.effectiveChamberPressurePa())
                         : sol.effectiveChamberPressurePa();
-                long maxSafe = computeMaxSafePressurePa(weapon, burstPreState, burstFsm.serviceParts(), workmanship, heatTreatment);
+                long maxSafe = computeMaxSafePressurePa(weapon, burstPreState, burstPreParts, workmanship, heatTreatment);
                 if (!InternalBallistics.isChamberPressureSafe(effPressure, maxSafe)) {
                     fsm = WeaponFsmEngine.applyChamberRupture(weapon, burstFsm, gameTick);
                     chamberRuptured = true;
                     shooterDamageMilliHp = computeRuptureDamageMilliHp(effPressure, maxSafe, sol.totalEnergyJ());
-                    solution = sol;
+                    if (firedShots.isEmpty()) {
+                        solution = sol;
+                    }
                     break;
                 }
                 burstShotFired = true;

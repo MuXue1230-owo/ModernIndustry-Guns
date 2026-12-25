@@ -90,6 +90,11 @@ public final class MigProjectileTicker {
         ACTIVE.clear();
     }
 
+    public static int countForLevel(ServerLevel level) {
+        List<ActiveProjectile> list = ACTIVE.get(level.dimension());
+        return list != null ? list.size() : 0;
+    }
+
     public static void tick(MinecraftServer server) {
         for (Map.Entry<ResourceKey<Level>, List<ActiveProjectile>> entry : ACTIVE.entrySet()) {
             ServerLevel level = server.getLevel(entry.getKey());

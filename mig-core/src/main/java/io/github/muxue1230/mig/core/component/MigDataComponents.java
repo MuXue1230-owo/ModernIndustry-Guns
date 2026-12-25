@@ -121,7 +121,8 @@ public final class MigDataComponents {
     };
 
     /**
-     * Server-only persistence Codec for {@code mig:hidden_faults} (NO StreamCodec / network sync).
+     * Server-only persistence Codec for {@code mig:hidden_faults} (no StreamCodec here;
+     * {@code MigRegistriesNeo} registers an explicit zero-byte redacting StreamCodec on the wire).
      */
     public static final Codec<HiddenFaultData> HIDDEN_FAULT_CODEC = RecordCodecBuilder.create(i -> i.group(
             FAULT_TYPE_CODEC.fieldOf("fault_type").forGetter(HiddenFaultData::faultType),

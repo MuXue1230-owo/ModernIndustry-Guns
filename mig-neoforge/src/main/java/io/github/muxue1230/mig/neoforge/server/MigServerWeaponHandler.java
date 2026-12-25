@@ -202,7 +202,7 @@ public final class MigServerWeaponHandler {
                     continue;
                 }
                 MigProjectileTicker.spawn(player.serverLevel(), player.getUUID(), ammo, shot.projectiles());
-                int v0 = shot.internalSolution().muzzleVelocityMmS();
+                int v0 = shotEffectiveVelocityMmS(shot);
                 broadcastAcousticReport(player, ammo, v0, eye, effectiveRadius, res.suppressed(), res.soundModBp());
                 for (S2CBallisticEventPacket ev : shot.ballisticEvents()) {
                     if (ev.eventType() == S2CBallisticEventPacket.EventType.TRACER) {
@@ -294,7 +294,7 @@ public final class MigServerWeaponHandler {
                     continue;
                 }
                 MigProjectileTicker.spawn(level, player.getUUID(), ammo, shot.projectiles());
-                int v0 = shot.internalSolution().muzzleVelocityMmS();
+                int v0 = shotEffectiveVelocityMmS(shot);
                 broadcastAcousticReport(player, ammo, v0, eye, effectiveAcousticRadius, res.suppressed(), res.soundModBp());
                 for (S2CBallisticEventPacket ev : shot.ballisticEvents()) {
                     if (ev.eventType() == S2CBallisticEventPacket.EventType.TRACER) {
@@ -867,6 +867,15 @@ public final class MigServerWeaponHandler {
             );
             stack.set(MigRegistriesNeo.WEAPON_STATE.get(), cleared.forServerStorage());
         }
+    }
+
+    private static int shotEffectiveVelocityMmS(WeaponFireCoordinator.FiredShot shot) {
+        for (S2CBallisticEventPacket ev : shot.ballisticEvents()) {
+            if (ev.eventType() == S2CBallisticEventPacket.EventType.MUZZLE_REPORT) {
+                return ev.velocityMmS();
+            }
+        }
+        return shot.internalSolution().muzzleVelocityMmS();
     }
 
     private static int to001Mrad(float deg) {

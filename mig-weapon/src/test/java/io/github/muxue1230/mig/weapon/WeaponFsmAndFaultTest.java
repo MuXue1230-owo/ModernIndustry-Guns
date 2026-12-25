@@ -1688,6 +1688,8 @@ class WeaponFsmAndFaultTest {
         assertEquals(1, anRuptureShot2.firedShots().size(), "Shot 1 payload must not be dropped when Shot 2 ruptures");
         assertEquals(1, anRuptureShot2.spawnedProjectiles().size());
         assertEquals(ammo545Ps, anRuptureShot2.firedShots().get(0).ammoId());
+        assertEquals(anRuptureShot2.firedShots().get(0).internalSolution(), anRuptureShot2.internalSolution(),
+                "internalSolution() must stay Shot 1's fired solution when Shot 2 ruptures");
         assertTrue(anRuptureShot2.chamberRuptured(), "Shot 2 must report CHAMBER_RUPTURE");
         assertTrue(anRuptureShot2.shooterDamageMilliHp() >= 6_000);
         assertEquals(FaultType.CHAMBER_RUPTURE, anRuptureShot2.fsmResult().hiddenFault().faultType());
@@ -1726,6 +1728,8 @@ class WeaponFsmAndFaultTest {
         assertTrue(tickRuptureShot2.burstShotFired());
         assertEquals(1, tickRuptureShot2.firedShots().size());
         assertEquals(1, tickRuptureShot2.cookOffProjectiles().size());
+        assertEquals(tickRuptureShot2.firedShots().get(0).internalSolution(), tickRuptureShot2.cookOffInternalSolution(),
+                "cookOffInternalSolution() must stay Shot 1's fired solution when Shot 2 ruptures");
         assertTrue(tickRuptureShot2.chamberRuptured());
         assertEquals(FaultType.CHAMBER_RUPTURE, tickRuptureShot2.fsmResult().hiddenFault().faultType());
         assertTrue(tickRuptureShot2.fsmResult().state().boltLocked());

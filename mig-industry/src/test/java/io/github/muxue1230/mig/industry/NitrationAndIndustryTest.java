@@ -1816,5 +1816,38 @@ final class NitrationAndIndustryTest {
         assertEquals(7_500, adapter.readServiceParts(repairedM4).get(ServicePartSlot.BOLT_CARRIER).wearBp());
         assertEquals(7_500, adapter.readServiceParts(repairedM4).get(ServicePartSlot.TRIGGER_GROUP).wearBp());
         assertEquals(7_500, adapter.readServiceParts(repairedM4).get(ServicePartSlot.RECOIL_SPRING).wearBp());
+
+        // 5. Desynced barrel wear cannot be laundered on swapServicePart output, and repairAndClean syncs both fields
+        c.clearContent();
+        ItemStack desyncedSwapM4 = env.stack("mig:weapon_m4a1", 1);
+        adapter.writeWeaponState(desyncedSwapM4, new WeaponStateData(
+                WeaponFsmState.READY, FireMode.SEMI, MigCanonicalCatalog.AMMO_556_M855,
+                MigConstants.AMBIENT_TEMP_01K, 8_000, 0, false, 0, 0, FaultType.NONE
+        ));
+        adapter.writeServiceParts(desyncedSwapM4, ServicePartsData.EMPTY.withPart(
+                ServicePartSlot.BARREL,
+                new InstalledServicePart(ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, "barrel_rifle_std"), 1_000, 8, 0)
+        ));
+        c.setItem(GunsmithBenchCore.SLOT_WEAPON, desyncedSwapM4);
+        c.setItem(GunsmithBenchCore.SLOT_PART, env.stack("mig:barrel_rifle_match", 1));
+        assertTrue(bench.swapServicePart(c).success());
+        assertEquals(8_000, adapter.readPartWear(c.getItem(GunsmithBenchCore.SLOT_OUTPUT)),
+                "Removed old barrel must carry max(part.wearBp, state.barrelWearBp) so wear cannot be laundered");
+
+        c.clearContent();
+        ItemStack desyncedRepairM4 = env.stack("mig:weapon_m4a1", 1);
+        adapter.writeWeaponState(desyncedRepairM4, new WeaponStateData(
+                WeaponFsmState.READY, FireMode.SEMI, MigCanonicalCatalog.AMMO_556_M855,
+                MigConstants.AMBIENT_TEMP_01K, 1_000, 0, false, 0, 0, FaultType.NONE
+        ));
+        adapter.writeServiceParts(desyncedRepairM4, ServicePartsData.EMPTY.withPart(
+                ServicePartSlot.BARREL,
+                new InstalledServicePart(ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, "barrel_rifle_std"), MigConstants.BP_ONE, 8, 0)
+        ));
+        c.setItem(GunsmithBenchCore.SLOT_WEAPON, desyncedRepairM4);
+        c.setItem(GunsmithBenchCore.SLOT_PART, env.stack("mi:alloy_steel_plate", 1));
+        assertTrue(bench.repairAndClean(c).success());
+        assertEquals(5_000, adapter.readWeaponState(desyncedRepairM4).barrelWearBp());
+        assertEquals(5_000, adapter.readServiceParts(desyncedRepairM4).get(ServicePartSlot.BARREL).wearBp());
     }
 }

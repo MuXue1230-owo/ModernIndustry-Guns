@@ -495,7 +495,9 @@ public final class GunsmithBenchCore {
             Optional<Item> prevItem = storage.findItem(prevPartId);
             if (prevItem.isPresent()) {
                 ItemStack oldOut = new ItemStack(prevItem.get(), 1);
-                int oldWear = prev != null ? prev.wearBp() : (slot == ServicePartSlot.BARREL ? state.barrelWearBp() : 0);
+                int oldWear = slot == ServicePartSlot.BARREL
+                        ? Math.max(prev != null ? prev.wearBp() : 0, state.barrelWearBp())
+                        : (prev != null ? prev.wearBp() : 0);
                 int oldWork = prev != null ? prev.workmanship() : storage.readWorkmanship(weaponStack);
                 int oldHt = prev != null ? prev.heatTreatment() : storage.readHeatTreatment(weaponStack);
                 int oldTemp = prev != null
@@ -627,7 +629,13 @@ public final class GunsmithBenchCore {
             return OperationResult.fail("already_mint");
         }
 
-        int nextWear = Math.max(0, state.barrelWearBp() - wearRestoreBp);
+        InstalledServicePart existingBarrel = serviceParts.get(ServicePartSlot.BARREL);
+        int effBarrelWear = existingBarrel != null
+                ? Math.max(existingBarrel.wearBp(), state.barrelWearBp())
+                : state.barrelWearBp();
+        int nextWear = wearRestoreBp > 0
+                ? Math.max(0, effBarrelWear - wearRestoreBp)
+                : state.barrelWearBp();
         int nextFouling = Math.max(0, state.foulingBp() - foulingClearBp);
         boolean clearFault = faulted && (wearRestoreBp > 0
                 || (foulingClearBp > 0 && existingFault.faultType() != FaultType.CHAMBER_RUPTURE));
@@ -653,8 +661,9 @@ public final class GunsmithBenchCore {
         if (!serviceParts.parts().isEmpty() && wearRestoreBp > 0) {
             ServicePartsData updatedParts = serviceParts;
             for (Map.Entry<ServicePartSlot, InstalledServicePart> entry : serviceParts.parts().entrySet()) {
-                int delta = entry.getKey() == ServicePartSlot.BARREL ? wearRestoreBp : wearRestoreBp / 2;
-                int restored = Math.max(0, entry.getValue().wearBp() - delta);
+                int restored = entry.getKey() == ServicePartSlot.BARREL
+                        ? nextWear
+                        : Math.max(0, entry.getValue().wearBp() - (wearRestoreBp / 2));
                 updatedParts = updatedParts.withWear(entry.getKey(), restored);
             }
             storage.writeServiceParts(weaponStack, updatedParts);

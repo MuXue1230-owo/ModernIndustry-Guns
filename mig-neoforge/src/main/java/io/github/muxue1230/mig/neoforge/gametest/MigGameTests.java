@@ -58,6 +58,7 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.UUID;
 import net.minecraft.world.Container;
@@ -1207,6 +1208,76 @@ public final class MigGameTests {
         helper.assertTrue(!clearedSquibM4.get(MigRegistriesNeo.HIDDEN_FAULTS.get()).isFaulted(),
                 "Firing after clearing SQUIB_LOAD must not rupture");
 
+        // 4. Live E2E receiver mi:heat_treatment (barrel == null): annealed (2) ruptures where quenched (1) survives
+        var workComp = MigDataComponents.<Integer>lookup(MigDataComponents.MI_WORKMANSHIP).orElseThrow();
+        var htComp = MigDataComponents.<Integer>lookup(MigDataComponents.MI_HEAT_TREATMENT).orElseThrow();
+        for (int ht : new int[]{1, 2}) {
+            ItemStack bareHtM4 = new ItemStack(requireItem("mig:weapon_m4a1"), 1);
+            bareHtM4.set(workComp, 4);
+            bareHtM4.set(htComp, ht);
+            bareHtM4.set(MigRegistriesNeo.WEAPON_STATE.get(), new WeaponStateData(
+                    WeaponFsmState.READY, FireMode.SEMI, MigCanonicalCatalog.AMMO_556_M855,
+                    3_600, 9_500, 0, false, 0, 0, FaultType.NONE
+            ));
+            bareHtM4.set(MigRegistriesNeo.ATTACHMENTS.get(), AttachmentsData.EMPTY.withSlot(AttachmentSlot.MAGAZINE, MigCanonicalCatalog.PART_MAG_M4A1_30));
+            bareHtM4.set(MigRegistriesNeo.MAGAZINE_STATE.get(),
+                    MagazineOps.createFilled(MigCanonicalCatalog.CALIBER_556X45, 30, MigCanonicalCatalog.AMMO_556_M855, 10));
+            shooter.setHealth(20.0f);
+            shooter.setItemInHand(InteractionHand.MAIN_HAND, bareHtM4);
+            MigProjectileTicker.clearAll();
+            MigServerWeaponHandler.handleFireWithRoll(shooter, new C2SFirePacket(6 + ht, 0, 0, 0, false), 9_999);
+            if (ht == 1) {
+                helper.assertTrue(shooter.getHealth() == 20.0f
+                                && bareHtM4.get(MigRegistriesNeo.HIDDEN_FAULTS.get()).faultType() == FaultType.NONE
+                                && MigProjectileTicker.countForLevel(helper.getLevel()) == 1,
+                        "Quenched receiver (mi:heat_treatment=1) must survive 501.6 MPa shot and spawn 1 projectile");
+            } else {
+                helper.assertTrue(shooter.getHealth() < 20.0f
+                                && shooter.getLastDamageSource() != null
+                                && shooter.getLastDamageSource().is(MigServerWeaponHandler.CHAMBER_RUPTURE_DAMAGE_TYPE)
+                                && bareHtM4.get(MigRegistriesNeo.HIDDEN_FAULTS.get()).faultType() == FaultType.CHAMBER_RUPTURE
+                                && MigProjectileTicker.countForLevel(helper.getLevel()) == 0,
+                        "Annealed receiver (mi:heat_treatment=2) must rupture on 501.6 MPa shot without spawning projectile");
+            }
+        }
+
+        // 5. Live E2E AN-94 hyper-burst: Shot 1 spawns into MigProjectileTicker even when Shot 2 hits CHAMBER_RUPTURE
+        ResourceLocation ammo545Ps = ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, "ammo_545x39_ps");
+        ItemStack an94 = new ItemStack(requireItem("mig:weapon_an94_hb"), 1);
+        an94.set(workComp, 0);
+        an94.set(htComp, 2);
+        an94.set(MigRegistriesNeo.WEAPON_STATE.get(), new WeaponStateData(
+                WeaponFsmState.READY, FireMode.BURST, ammo545Ps,
+                MigConstants.AMBIENT_TEMP_01K, 9_500, 0, false, 0, 0, FaultType.NONE
+        ));
+        an94.set(MigRegistriesNeo.SERVICE_PARTS.get(), ServicePartsData.EMPTY.withPart(
+                ServicePartSlot.BARREL,
+                new InstalledServicePart(ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, "barrel_rifle_std"), 9_500, 0, 2)
+        ));
+        an94.set(MigRegistriesNeo.ATTACHMENTS.get(), AttachmentsData.EMPTY.withSlot(
+                AttachmentSlot.MAGAZINE, ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, "mag_545_30")
+        ));
+        an94.set(MigRegistriesNeo.MAGAZINE_STATE.get(),
+                MagazineOps.createFilled(ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, "caliber_545x39"), 30, ammo545Ps, 10));
+        shooter.setHealth(20.0f);
+        shooter.setItemInHand(InteractionHand.MAIN_HAND, an94);
+        MigProjectileTicker.clearAll();
+        MigServerWeaponHandler.handleFireWithRoll(shooter, new C2SFirePacket(9, 0, 0, 0, false), 9_999);
+        float an94Dmg = 20.0f - shooter.getHealth();
+        int spawnedCount = MigProjectileTicker.countForLevel(helper.getLevel());
+        MigProjectileTicker.clearAll();
+        helper.assertTrue(spawnedCount == 1,
+                "Live AN-94 Shot 1 must spawn in MigProjectileTicker when Shot 2 ruptures, got: " + spawnedCount);
+        helper.assertTrue(shooter.getLastDamageSource() != null
+                        && shooter.getLastDamageSource().is(MigServerWeaponHandler.CHAMBER_RUPTURE_DAMAGE_TYPE),
+                "Live AN-94 Shot 2 rupture must deal mig:chamber_rupture");
+        helper.assertTrue(an94Dmg >= 6.0f && an94Dmg <= 16.0f,
+                "Live AN-94 Shot 2 rupture damage must be in [6.0, 16.0], got: " + an94Dmg);
+        helper.assertTrue(an94.get(MigRegistriesNeo.HIDDEN_FAULTS.get()).faultType() == FaultType.CHAMBER_RUPTURE
+                        && an94.get(MigRegistriesNeo.WEAPON_STATE.get()).boltLocked()
+                        && an94.get(MigRegistriesNeo.MAGAZINE_STATE.get()).count() == 9,
+                "Live AN-94 Shot 2 rupture must lock bolt, preserve CHAMBER_RUPTURE, and leave mag count at 9");
+
         helper.succeed();
     }
 
@@ -1299,6 +1370,47 @@ public final class MigGameTests {
             ItemStack faultedWeapon = new ItemStack(requireItem("mig:weapon_m4a1"), 1);
             faultedWeapon.set(MigRegistriesNeo.WEAPON_STATE.get(), tainted.forServerStorage());
             faultedWeapon.set(MigRegistriesNeo.HIDDEN_FAULTS.get(), new HiddenFaultData(ft, 0, 200L));
+            MagazineStateData testMag = MagazineOps.createFilled(
+                    MigCanonicalCatalog.CALIBER_556X45, 30, MigCanonicalCatalog.AMMO_556_M855, 17
+            );
+            AttachmentsData testAtt = AttachmentsData.EMPTY.withSlot(
+                    AttachmentSlot.MAGAZINE, MigCanonicalCatalog.PART_MAG_M4A1_30
+            );
+            OpticStateData testOptic = new OpticStateData(1, 300, 7, false);
+            ServicePartsData testParts = ServicePartsData.EMPTY.withPart(
+                    ServicePartSlot.BARREL,
+                    new InstalledServicePart(ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, "barrel_rifle_match"), 250, 7, 1)
+            );
+            faultedWeapon.set(MigRegistriesNeo.MAGAZINE_STATE.get(), testMag);
+            faultedWeapon.set(MigRegistriesNeo.ATTACHMENTS.get(), testAtt);
+            faultedWeapon.set(MigRegistriesNeo.OPTIC_STATE.get(), testOptic);
+            faultedWeapon.set(MigRegistriesNeo.SERVICE_PARTS.get(), testParts);
+
+            // Full multi-component ItemStack.STREAM_CODEC round-trip: zero fault bytes leaked, framing & sibling components intact
+            RegistryFriendlyByteBuf stackBuf = new RegistryFriendlyByteBuf(
+                    Unpooled.buffer(), helper.getLevel().registryAccess());
+            ItemStack.STREAM_CODEC.encode(stackBuf, faultedWeapon);
+            byte[] wireBytes = new byte[stackBuf.readableBytes()];
+            stackBuf.getBytes(stackBuf.readerIndex(), wireBytes);
+            String wireLower = new String(wireBytes, StandardCharsets.ISO_8859_1).toLowerCase(Locale.ROOT);
+            for (String forbidden : List.of("misfire", "stovepipe", "failure_to_feed", "fte", "double_feed", "squib", "rupture")) {
+                helper.assertTrue(!wireLower.contains(forbidden),
+                        "Serialized ItemStack wire bytes must NEVER contain fault token (" + forbidden + ") for " + ft);
+            }
+            ItemStack decodedStack = ItemStack.STREAM_CODEC.decode(stackBuf);
+            helper.assertTrue(stackBuf.readableBytes() == 0,
+                    "ItemStack.STREAM_CODEC must consume all bytes cleanly for " + ft + ", leftover=" + stackBuf.readableBytes());
+            helper.assertTrue(HiddenFaultData.NONE.equals(decodedStack.getOrDefault(MigRegistriesNeo.HIDDEN_FAULTS.get(), HiddenFaultData.NONE)),
+                    "Decoded ItemStack HIDDEN_FAULTS must be NONE for " + ft);
+            WeaponStateData decodedState = decodedStack.get(MigRegistriesNeo.WEAPON_STATE.get());
+            helper.assertTrue(decodedState != null && decodedState.diagnosticFaultTag() == FaultType.NONE && decodedState.cookOffTicks() == 0,
+                    "Decoded ItemStack WEAPON_STATE must redact fault & cookOffTicks for " + ft);
+            helper.assertTrue(testMag.equals(decodedStack.get(MigRegistriesNeo.MAGAZINE_STATE.get()))
+                            && testAtt.equals(decodedStack.get(MigRegistriesNeo.ATTACHMENTS.get()))
+                            && testOptic.equals(decodedStack.get(MigRegistriesNeo.OPTIC_STATE.get()))
+                            && testParts.equals(decodedStack.get(MigRegistriesNeo.SERVICE_PARTS.get())),
+                    "ItemStack.STREAM_CODEC must preserve sibling components intact alongside redacted HIDDEN_FAULTS for " + ft);
+
             List<Component> lines = new ArrayList<>();
             ((MigWeaponItem) faultedWeapon.getItem()).appendHoverText(
                     faultedWeapon, Item.TooltipContext.of(helper.getLevel()), lines, TooltipFlag.Default.NORMAL

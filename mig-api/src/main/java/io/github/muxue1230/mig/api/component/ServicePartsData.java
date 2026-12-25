@@ -47,4 +47,13 @@ public record ServicePartsData(
         InstalledServicePart cur = parts.get(slot);
         return cur != null ? cur.wearBp() : 0;
     }
+
+    public boolean hasWornOutPart() {
+        for (InstalledServicePart part : parts.values()) {
+            if (part.isWornOut()) {
+                return true;
+            }
+        }
+        return false;
+    }
 }

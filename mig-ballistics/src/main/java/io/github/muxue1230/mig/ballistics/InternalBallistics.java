@@ -45,6 +45,11 @@ public final class InternalBallistics {
      */
     public static final int PROPELLANT_GAS_VELOCITY_M_S = 1_200;
 
+    /**
+     * Peak chamber pressure multiplier when firing into a squib-obstructed bore (5x).
+     */
+    public static final int SQUIB_PRESSURE_MULTIPLIER = 5;
+
     private InternalBallistics() {}
 
     /**
@@ -125,6 +130,38 @@ public final class InternalBallistics {
      */
     public static boolean isChamberPressureSafe(long effectivePressurePa, long maxSafePressurePa) {
         return effectivePressurePa > 0 && effectivePressurePa <= maxSafePressurePa;
+    }
+
+    /**
+     * Computes peak chamber pressure in {@code Pa} when firing into a squib-obstructed bore.
+     */
+    public static long squibObstructedPressurePa(long effectivePressurePa) {
+        return FixedMath.mul(Math.max(1L, effectivePressurePa), SQUIB_PRESSURE_MULTIPLIER);
+    }
+
+    /**
+     * Computes effective safe chamber pressure in {@code Pa} adjusted for workmanship, heat treatment, and barrel wear.
+     */
+    public static long effectiveSafePressurePa(long baseSafePressurePa, int workmanship, int heatTreatment, int barrelWearBp) {
+        if (baseSafePressurePa <= 0) {
+            throw new IllegalArgumentException("baseSafePressurePa must be > 0");
+        }
+        int w = MigFixedMath.clamp(workmanship, 0, MigConstants.MAX_WORKMANSHIP);
+        int workFactorBp = MigConstants.BP_ONE - 500 * (MigConstants.MAX_WORKMANSHIP - w);
+        int ht = MigFixedMath.clamp(heatTreatment, 0, MigConstants.MAX_HEAT_TREATMENT);
+        int htFactorBp = switch (ht) {
+            case 1 -> 11_000;
+            case 2 -> 9_000;
+            case 3 -> 10_500;
+            default -> MigConstants.BP_ONE;
+        };
+        int clampedWearBp = MigFixedMath.clamp(barrelWearBp, 0, MigConstants.BP_ONE);
+        int wearFactorBp = MigConstants.BP_ONE - (clampedWearBp * 2_500) / MigConstants.BP_ONE;
+
+        long afterWork = FixedMath.mulDiv(baseSafePressurePa, workFactorBp, MigConstants.BP_ONE);
+        long afterHt = FixedMath.mulDiv(afterWork, htFactorBp, MigConstants.BP_ONE);
+        long afterWear = FixedMath.mulDiv(afterHt, wearFactorBp, MigConstants.BP_ONE);
+        return Math.max(baseSafePressurePa / 2L, afterWear);
     }
 
     /**

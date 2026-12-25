@@ -149,6 +149,57 @@ class BallisticsGoldenTableTest {
         assertTrue(oneTick.supersonic());
     }
 
+    @Test
+    void squibObstructedPressureAndEffectiveSafePressureEdgeCases() {
+        long baseSafe = 860_000_000L;
+        long nominalSafe = InternalBallistics.effectiveSafePressurePa(
+                baseSafe, MigConstants.MAX_WORKMANSHIP, MigConstants.DEFAULT_HEAT_TREATMENT, 0
+        );
+        assertEquals(baseSafe, nominalSafe);
+
+        // Heat treatment multipliers: ht=1 (+10%), ht=2 (-10%), ht=3 (+5%)
+        assertTrue(InternalBallistics.effectiveSafePressurePa(baseSafe, 8, 1, 0) > baseSafe);
+        assertTrue(InternalBallistics.effectiveSafePressurePa(baseSafe, 8, 2, 0) < baseSafe);
+        assertTrue(InternalBallistics.effectiveSafePressurePa(baseSafe, 8, 3, 0) > baseSafe);
+
+        // Workmanship deficit + full 100% wear clamps cleanly at the baseSafe / 2 floor
+        long worstCaseSafe = InternalBallistics.effectiveSafePressurePa(baseSafe, 0, 2, MigConstants.BP_ONE);
+        assertEquals(baseSafe / 2L, worstCaseSafe);
+
+        // Squib obstruction multiplies peak pressure by SQUIB_PRESSURE_MULTIPLIER (5x) and triggers unsafe check
+        assertEquals(5, InternalBallistics.SQUIB_PRESSURE_MULTIPLIER);
+        InternalBallistics.InternalSolution m855Sol = InternalBallistics.solveNominal(M855, 368);
+        long squibPressure = InternalBallistics.squibObstructedPressurePa(m855Sol.effectiveChamberPressurePa());
+        assertEquals(m855Sol.effectiveChamberPressurePa() * InternalBallistics.SQUIB_PRESSURE_MULTIPLIER, squibPressure);
+        assertTrue(InternalBallistics.isChamberPressureSafe(m855Sol.effectiveChamberPressurePa(), nominalSafe));
+        assertFalse(InternalBallistics.isChamberPressureSafe(squibPressure, nominalSafe));
+
+        // Low-pressure / black-powder / subsonic cartridges must ALSO rupture on squib even with heatTreatment = 1 (+10%)
+        long[][] lowPressureCases = {
+                {55_000_000L, 210_000_000L},   // ammo_12ga_buck00_bp (55 MPa) vs caliber_12ga
+                {160_000_000L, 600_000_000L},  // ammo_357_bp (160 MPa) vs caliber_357
+                {115_000_000L, 320_000_000L},  // ammo_45acp_bp (115 MPa) vs caliber_45acp
+                {220_000_000L, 710_000_000L},  // ammo_762x39_us (220 MPa) vs caliber_762x39
+                {250_000_000L, 830_000_000L},  // ammo_762x51_r1 (250 MPa) vs caliber_762x51
+                {265_000_000L, 790_000_000L}   // ammo_762x54r_r1 (265 MPa) vs caliber_762x54r
+        };
+        for (long[] pair : lowPressureCases) {
+            long baseCartridgePa = pair[0];
+            long ht1SafePa = InternalBallistics.effectiveSafePressurePa(pair[1], 8, 1, 0);
+            assertTrue(InternalBallistics.isChamberPressureSafe(baseCartridgePa, ht1SafePa),
+                    "Nominal pressure " + baseCartridgePa + " should be safe under ht=1 limit " + ht1SafePa);
+            assertFalse(InternalBallistics.isChamberPressureSafe(
+                    InternalBallistics.squibObstructedPressurePa(baseCartridgePa), ht1SafePa),
+                    "5x squib pressure for " + baseCartridgePa + " Pa must exceed ht=1 safe limit " + ht1SafePa);
+        }
+
+        // Edge cases: non-positive pressure is unsafe; squib helper clamps non-positive input to 1 Pa * 5
+        assertFalse(InternalBallistics.isChamberPressureSafe(0L, nominalSafe));
+        assertFalse(InternalBallistics.isChamberPressureSafe(-100L, nominalSafe));
+        assertEquals(InternalBallistics.SQUIB_PRESSURE_MULTIPLIER, InternalBallistics.squibObstructedPressurePa(0L));
+        assertThrows(IllegalArgumentException.class, () -> InternalBallistics.effectiveSafePressurePa(0L, 8, 0, 0));
+    }
+
     private static void assertVelocityWithin(int expectedMmS, int actualMmS, int tolMmS, String label) {
         assertTrue(Math.abs(expectedMmS - actualMmS) <= tolMmS,
                 label + ": expected " + expectedMmS + "±" + tolMmS + " mm/s, got " + actualMmS);

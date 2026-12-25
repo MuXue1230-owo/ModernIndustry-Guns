@@ -1,5 +1,6 @@
 package io.github.muxue1230.mig.core;
 
+import io.github.muxue1230.mig.api.component.HiddenFaultData;
 import io.github.muxue1230.mig.api.component.WeaponStateData;
 import io.github.muxue1230.mig.api.network.S2CWeaponSyncPacket;
 import io.github.muxue1230.mig.api.spec.FireMode;
@@ -10,9 +11,12 @@ import io.github.muxue1230.mig.core.component.MigDataComponents;
 import io.github.muxue1230.mig.core.data.MigDatapackReloaders;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -111,7 +115,7 @@ class MigDataAndSyncRedactionTest {
                           "rpm": 650,
                           "rail_standards": ["mil_std_1913"],
                           "capacity": 100,
-                          "base_faults_per_10k": {"failure_to_feed": 8, "stovepipe": 6},
+                          "base_faults_per_10k": {"failure_to_feed": 8, "fte": 6, "stovepipe": 3, "squib_load": 1},
                           "slots": ["optic", "underbarrel", "magazine"]
                         }
                         """),
@@ -133,7 +137,37 @@ class MigDataAndSyncRedactionTest {
         assertEquals(TechTier.R2, snap.ammos().get(ammoId).tier());
         assertEquals(3, snap.optics().get(opticId).magnificationStepsBp().size());
         assertTrue(snap.weapons().get(weapId).openBolt());
+        assertEquals(6, snap.weapons().get(weapId).baseFaultRatesPer10k().get(FaultType.FTE));
+        assertEquals(3, snap.weapons().get(weapId).baseFaultRatesPer10k().get(FaultType.STOVEPIPE));
+        assertEquals(1, snap.weapons().get(weapId).baseFaultRatesPer10k().get(FaultType.SQUIB_LOAD));
         assertEquals(19_000, snap.armorPlates().get(plateId).rhaUm());
         assertTrue(snap.blockBallistics().get(0).isTag());
+    }
+
+    @Test
+    void fteSquibAndRuptureCodecRoundTripAndStrictRedaction() {
+        assertNotEquals(FaultType.STOVEPIPE, FaultType.FTE);
+        for (FaultType faultType : List.of(FaultType.FTE, FaultType.SQUIB_LOAD, FaultType.CHAMBER_RUPTURE)) {
+            assertEquals(faultType, FaultType.fromString(faultType.id()));
+
+            HiddenFaultData original = new HiddenFaultData(faultType, 0, 777L);
+            Tag nbt = MigDataComponents.HIDDEN_FAULT_CODEC.encodeStart(NbtOps.INSTANCE, original).getOrThrow();
+            HiddenFaultData decodedHidden = MigDataComponents.HIDDEN_FAULT_CODEC.parse(NbtOps.INSTANCE, nbt).getOrThrow();
+            assertEquals(original, decodedHidden);
+
+            WeaponStateData serverFaulted = new WeaponStateData(
+                    WeaponFsmState.FAULTED,
+                    FireMode.AUTO,
+                    ResourceLocation.fromNamespaceAndPath("mig", "ammo_556_m855"),
+                    4500, 120, 340, true, 10, 35, faultType, 2
+            );
+            ByteBuf buf = Unpooled.buffer();
+            MigDataComponents.WEAPON_STATE_STREAM_CODEC.encode(buf, serverFaulted);
+            WeaponStateData decodedState = MigDataComponents.WEAPON_STATE_STREAM_CODEC.decode(buf);
+            assertEquals(FaultType.NONE, decodedState.diagnosticFaultTag());
+
+            S2CWeaponSyncPacket packet = S2CWeaponSyncPacket.fromServerState(11, 0, serverFaulted, 12, 2000);
+            assertEquals(FaultType.NONE, packet.hiddenFaultRedacted());
+        }
     }
 }

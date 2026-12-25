@@ -170,10 +170,30 @@ public final class MigCanonicalCatalog {
             int adsSpeedModBp,
             int misfireModBp,
             int stovepipeModBp,
+            int fteModBp,
             int ftfModBp,
             int doubleFeedModBp,
             int wearRateModBp
-    ) {}
+    ) {
+        /** Backwards-compatible 12-arg constructor defaulting {@code fteModBp = stovepipeModBp}. */
+        public ServicePartSpec(
+                ResourceLocation id,
+                ServicePartSlot slot,
+                TechTier tier,
+                int dispersionModBp,
+                int velocityModBp,
+                int recoilModBp,
+                int adsSpeedModBp,
+                int misfireModBp,
+                int stovepipeModBp,
+                int ftfModBp,
+                int doubleFeedModBp,
+                int wearRateModBp
+        ) {
+            this(id, slot, tier, dispersionModBp, velocityModBp, recoilModBp, adsSpeedModBp,
+                    misfireModBp, stovepipeModBp, stovepipeModBp, ftfModBp, doubleFeedModBp, wearRateModBp);
+        }
+    }
 
     public record ServicePartEffects(
             int dispersionModBp,
@@ -182,6 +202,7 @@ public final class MigCanonicalCatalog {
             int adsSpeedModBp,
             int misfireModBp,
             int stovepipeModBp,
+            int fteModBp,
             int ftfModBp,
             int doubleFeedModBp,
             int barrelLifeBp,
@@ -191,9 +212,29 @@ public final class MigCanonicalCatalog {
     ) {
         public static final ServicePartEffects IDENTITY = new ServicePartEffects(
                 MigConstants.BP_ONE, MigConstants.BP_ONE, MigConstants.BP_ONE, MigConstants.BP_ONE,
-                MigConstants.BP_ONE, MigConstants.BP_ONE, MigConstants.BP_ONE, MigConstants.BP_ONE,
+                MigConstants.BP_ONE, MigConstants.BP_ONE, MigConstants.BP_ONE, MigConstants.BP_ONE, MigConstants.BP_ONE,
                 MigConstants.BP_ONE, MigConstants.BP_ONE, MigConstants.BP_ONE, MigConstants.BP_ONE
         );
+
+        /** Backwards-compatible 12-arg constructor defaulting {@code fteModBp = stovepipeModBp}. */
+        public ServicePartEffects(
+                int dispersionModBp,
+                int velocityModBp,
+                int recoilModBp,
+                int adsSpeedModBp,
+                int misfireModBp,
+                int stovepipeModBp,
+                int ftfModBp,
+                int doubleFeedModBp,
+                int barrelLifeBp,
+                int boltLifeBp,
+                int triggerLifeBp,
+                int springLifeBp
+        ) {
+            this(dispersionModBp, velocityModBp, recoilModBp, adsSpeedModBp,
+                    misfireModBp, stovepipeModBp, stovepipeModBp, ftfModBp, doubleFeedModBp,
+                    barrelLifeBp, boltLifeBp, triggerLifeBp, springLifeBp);
+        }
     }
 
     static {
@@ -205,27 +246,27 @@ public final class MigCanonicalCatalog {
 
         Map<ResourceLocation, ServicePartSpec> sp = new LinkedHashMap<>();
         // Barrels
-        putService(sp, "barrel_revolver_r1", ServicePartSlot.BARREL, TechTier.R1, 10_400, 9_850, 10_000, 10_000, 10_000, 10_500, 10_000, 10_000, 11_000);
-        putService(sp, "barrel_pistol_r1", ServicePartSlot.BARREL, TechTier.R1, 10_350, 9_850, 10_000, 10_000, 10_000, 10_400, 10_000, 10_000, 10_800);
-        putService(sp, "barrel_shotgun_r1", ServicePartSlot.BARREL, TechTier.R1, 10_200, 9_900, 10_000, 10_000, 10_000, 10_400, 10_000, 10_000, 10_500);
-        putService(sp, "barrel_shotgun_std", ServicePartSlot.BARREL, TechTier.R2, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000);
-        putService(sp, "barrel_rifle_r1", ServicePartSlot.BARREL, TechTier.R1, 10_500, 9_850, 10_000, 10_000, 10_000, 10_500, 10_000, 10_000, 11_000);
-        putService(sp, "barrel_pistol_std", ServicePartSlot.BARREL, TechTier.R2, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000);
-        putService(sp, "barrel_rifle_std", ServicePartSlot.BARREL, TechTier.R2, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000);
-        putService(sp, "barrel_pistol_match", ServicePartSlot.BARREL, TechTier.R3, 8_600, 10_200, 9_800, 10_000, 9_500, 9_200, 9_500, 9_500, 8_500);
-        putService(sp, "barrel_rifle_match", ServicePartSlot.BARREL, TechTier.R3, 8_500, 10_200, 9_800, 10_000, 9_500, 9_200, 9_500, 9_500, 8_500);
-        putService(sp, "barrel_heavy_match", ServicePartSlot.BARREL, TechTier.R4, 8_200, 10_250, 9_600, 10_200, 9_500, 9_000, 9_200, 9_200, 8_000);
-        putService(sp, "barrel_magnum_match", ServicePartSlot.BARREL, TechTier.R4, 8_000, 10_250, 9_600, 10_200, 9_500, 9_000, 9_200, 9_200, 8_000);
+        putService(sp, "barrel_revolver_r1", ServicePartSlot.BARREL, TechTier.R1, 10_400, 9_850, 10_000, 10_000, 10_000, 10_500, 10_800, 10_000, 10_000, 11_000);
+        putService(sp, "barrel_pistol_r1", ServicePartSlot.BARREL, TechTier.R1, 10_350, 9_850, 10_000, 10_000, 10_000, 10_400, 10_800, 10_000, 10_000, 10_800);
+        putService(sp, "barrel_shotgun_r1", ServicePartSlot.BARREL, TechTier.R1, 10_200, 9_900, 10_000, 10_000, 10_000, 10_400, 10_800, 10_000, 10_000, 10_500);
+        putService(sp, "barrel_shotgun_std", ServicePartSlot.BARREL, TechTier.R2, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000);
+        putService(sp, "barrel_rifle_r1", ServicePartSlot.BARREL, TechTier.R1, 10_500, 9_850, 10_000, 10_000, 10_000, 10_500, 10_800, 10_000, 10_000, 11_000);
+        putService(sp, "barrel_pistol_std", ServicePartSlot.BARREL, TechTier.R2, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000);
+        putService(sp, "barrel_rifle_std", ServicePartSlot.BARREL, TechTier.R2, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000);
+        putService(sp, "barrel_pistol_match", ServicePartSlot.BARREL, TechTier.R3, 8_600, 10_200, 9_800, 10_000, 9_500, 9_200, 8_800, 9_500, 9_500, 8_500);
+        putService(sp, "barrel_rifle_match", ServicePartSlot.BARREL, TechTier.R3, 8_500, 10_200, 9_800, 10_000, 9_500, 9_200, 8_800, 9_500, 9_500, 8_500);
+        putService(sp, "barrel_heavy_match", ServicePartSlot.BARREL, TechTier.R4, 8_200, 10_250, 9_600, 10_200, 9_500, 9_000, 8_500, 9_200, 9_200, 8_000);
+        putService(sp, "barrel_magnum_match", ServicePartSlot.BARREL, TechTier.R4, 8_000, 10_250, 9_600, 10_200, 9_500, 9_000, 8_500, 9_200, 9_200, 8_000);
         // Bolt Carrier Groups
-        putService(sp, "bolt_carrier_group", ServicePartSlot.BOLT_CARRIER, TechTier.R2, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000);
-        putService(sp, "bolt_carrier_match", ServicePartSlot.BOLT_CARRIER, TechTier.R3, 9_700, 10_050, 9_500, 9_800, 9_200, 7_500, 7_500, 8_000, 8_000);
+        putService(sp, "bolt_carrier_group", ServicePartSlot.BOLT_CARRIER, TechTier.R2, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000);
+        putService(sp, "bolt_carrier_match", ServicePartSlot.BOLT_CARRIER, TechTier.R3, 9_700, 10_050, 9_500, 9_800, 9_200, 7_500, 7_000, 7_500, 8_000, 8_000);
         // Trigger Groups
-        putService(sp, "trigger_assembly", ServicePartSlot.TRIGGER_GROUP, TechTier.R1, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000);
-        putService(sp, "trigger_match", ServicePartSlot.TRIGGER_GROUP, TechTier.R3, 9_100, 10_000, 9_800, 9_600, 6_500, 10_000, 10_000, 10_000, 9_000);
+        putService(sp, "trigger_assembly", ServicePartSlot.TRIGGER_GROUP, TechTier.R1, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000);
+        putService(sp, "trigger_match", ServicePartSlot.TRIGGER_GROUP, TechTier.R3, 9_100, 10_000, 9_800, 9_600, 6_500, 10_000, 10_000, 10_000, 10_000, 9_000);
         // Recoil Springs
-        putService(sp, "recoil_spring_std", ServicePartSlot.RECOIL_SPRING, TechTier.R1, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000);
-        putService(sp, "recoil_spring_heavy", ServicePartSlot.RECOIL_SPRING, TechTier.R2, 9_800, 10_000, 8_800, 10_400, 10_000, 9_000, 9_000, 7_500, 8_500);
-        putService(sp, "recoil_spring_light", ServicePartSlot.RECOIL_SPRING, TechTier.R3, 9_700, 10_000, 10_400, 9_000, 10_000, 10_800, 9_200, 11_000, 11_200);
+        putService(sp, "recoil_spring_std", ServicePartSlot.RECOIL_SPRING, TechTier.R1, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 10_000);
+        putService(sp, "recoil_spring_heavy", ServicePartSlot.RECOIL_SPRING, TechTier.R2, 9_800, 10_000, 8_800, 10_400, 10_000, 9_000, 10_000, 9_000, 7_500, 8_500);
+        putService(sp, "recoil_spring_light", ServicePartSlot.RECOIL_SPRING, TechTier.R3, 9_700, 10_000, 10_400, 9_000, 10_000, 10_800, 10_000, 9_200, 11_000, 11_200);
         BUILTIN_SERVICE_PARTS = Collections.unmodifiableMap(sp);
 
         Map<ResourceLocation, ArmorPlateSpec> plates = new LinkedHashMap<>();
@@ -585,6 +626,7 @@ public final class MigCanonicalCatalog {
         int adsBp = MigConstants.BP_ONE;
         int misfireBp = MigConstants.BP_ONE;
         int stovepipeBp = MigConstants.BP_ONE;
+        int fteBp = MigConstants.BP_ONE;
         int ftfBp = MigConstants.BP_ONE;
         int doubleFeedBp = MigConstants.BP_ONE;
         int barrelLife = MigConstants.BP_ONE;
@@ -610,6 +652,9 @@ public final class MigCanonicalCatalog {
             int pMisfire = spec.misfireModBp() + (slot == ServicePartSlot.TRIGGER_GROUP ? (wear * 8_000) / MigConstants.BP_ONE + deficit * 400 : 0);
             int pStove = spec.stovepipeModBp() + (slot == ServicePartSlot.BOLT_CARRIER ? (wear * 8_000) / MigConstants.BP_ONE + deficit * 350 : 0)
                     + (slot == ServicePartSlot.RECOIL_SPRING ? (wear * 4_000) / MigConstants.BP_ONE : 0);
+            int pFte = spec.fteModBp()
+                    + (slot == ServicePartSlot.BOLT_CARRIER ? (wear * 8_500) / MigConstants.BP_ONE + deficit * 350 : 0)
+                    + (slot == ServicePartSlot.BARREL ? (wear * 5_500) / MigConstants.BP_ONE + deficit * 250 : 0);
             int pFtf = spec.ftfModBp() + (slot == ServicePartSlot.BOLT_CARRIER ? (wear * 6_500) / MigConstants.BP_ONE + deficit * 300 : 0);
             int pDbl = spec.doubleFeedModBp() + (slot == ServicePartSlot.RECOIL_SPRING ? (wear * 6_000) / MigConstants.BP_ONE + deficit * 300 : 0);
 
@@ -619,6 +664,7 @@ public final class MigCanonicalCatalog {
             adsBp = mulBp(adsBp, spec.adsSpeedModBp());
             misfireBp = mulBp(misfireBp, Math.max(3_000, pMisfire));
             stovepipeBp = mulBp(stovepipeBp, Math.max(3_000, pStove));
+            fteBp = mulBp(fteBp, Math.max(3_000, pFte));
             ftfBp = mulBp(ftfBp, Math.max(3_000, pFtf));
             doubleFeedBp = mulBp(doubleFeedBp, Math.max(3_000, pDbl));
 
@@ -631,7 +677,7 @@ public final class MigCanonicalCatalog {
         }
         return new ServicePartEffects(
                 dispBp, velBp, recoilBp, adsBp,
-                misfireBp, stovepipeBp, ftfBp, doubleFeedBp,
+                misfireBp, stovepipeBp, fteBp, ftfBp, doubleFeedBp,
                 Math.max(2_500, barrelLife), Math.max(2_500, boltLife),
                 Math.max(2_500, triggerLife), Math.max(2_500, springLife)
         );
@@ -681,8 +727,28 @@ public final class MigCanonicalCatalog {
             int doubleFeedBp,
             int wearRateBp
     ) {
+        putService(map, path, slot, tier, dispBp, velBp, recBp, adsBp,
+                misfireBp, stovepipeBp, stovepipeBp, ftfBp, doubleFeedBp, wearRateBp);
+    }
+
+    private static void putService(
+            Map<ResourceLocation, ServicePartSpec> map,
+            String path,
+            ServicePartSlot slot,
+            TechTier tier,
+            int dispBp,
+            int velBp,
+            int recBp,
+            int adsBp,
+            int misfireBp,
+            int stovepipeBp,
+            int fteBp,
+            int ftfBp,
+            int doubleFeedBp,
+            int wearRateBp
+    ) {
         ResourceLocation id = mig(path);
-        map.put(id, new ServicePartSpec(id, slot, tier, dispBp, velBp, recBp, adsBp, misfireBp, stovepipeBp, ftfBp, doubleFeedBp, wearRateBp));
+        map.put(id, new ServicePartSpec(id, slot, tier, dispBp, velBp, recBp, adsBp, misfireBp, stovepipeBp, fteBp, ftfBp, doubleFeedBp, wearRateBp));
     }
 
     private static void putPlate(Map<ResourceLocation, ArmorPlateSpec> map, ArmorPlateSpec spec) {

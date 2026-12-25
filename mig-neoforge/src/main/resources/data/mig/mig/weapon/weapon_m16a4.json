@@ -17,6 +17,7 @@
   ],
   "capacity": 30,
   "base_faults_per_10k": {
+    "fte": 4,
     "stovepipe": 5,
     "double_feed": 6
   },

@@ -16,7 +16,7 @@
   ],
   "capacity": 8,
   "base_faults_per_10k": {
-    "stovepipe": 9,
+    "fte": 9,
     "failure_to_feed": 10
   },
   "slots": [

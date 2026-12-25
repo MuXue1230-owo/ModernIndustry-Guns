@@ -120,11 +120,70 @@ public final class WeaponFsmEngine {
             case FAULTED -> switch (fault.faultType()) {
                 case NONE -> 0;
                 case MISFIRE -> 0;
+                case SQUIB_LOAD -> 1_000;
+                case FTE -> 2_000;
                 case FAILURE_TO_FEED -> 3_000;
                 case STOVEPIPE -> 4_500;
                 case DOUBLE_FEED -> 6_000;
+                case CHAMBER_RUPTURE -> 9_000;
             };
         };
+    }
+
+    /**
+     * Returns {@code true} when barrel wear or any installed service part has reached 100% ({@code >= 10_000 bp}).
+     */
+    public static boolean isWornOutLocked(WeaponStateData state, @Nullable ServicePartsData serviceParts) {
+        Objects.requireNonNull(state, "state");
+        return state.barrelWearBp() >= MAX_WEAR_BP
+                || (serviceParts != null && serviceParts.hasWornOutPart());
+    }
+
+    /**
+     * Transitions an active fire/tick FSM result into a catastrophic {@link FaultType#CHAMBER_RUPTURE} lockout.
+     */
+    public static FsmStepResult applyChamberRupture(
+            WeaponSpec weapon,
+            FsmStepResult fsm,
+            long gameTick
+    ) {
+        Objects.requireNonNull(weapon, "weapon");
+        Objects.requireNonNull(fsm, "fsm");
+        WeaponStateData s = fsm.state();
+        WeaponStateData rupturedState = new WeaponStateData(
+                WeaponFsmState.FAULTED,
+                s.fireMode(),
+                null,
+                s.barrelTemp01K(),
+                s.barrelWearBp(),
+                s.foulingBp(),
+                true,
+                0,
+                0,
+                FaultType.NONE,
+                0,
+                0
+        );
+        HiddenFaultData rupturedFault = new HiddenFaultData(FaultType.CHAMBER_RUPTURE, 0, gameTick);
+        return buildResult(
+                weapon,
+                rupturedState,
+                rupturedFault,
+                fsm.magazine(),
+                fsm.opticState(),
+                fsm.attachments(),
+                fsm.serviceParts(),
+                false,
+                false,
+                false,
+                null,
+                null,
+                fsm.magazineStripped(),
+                fsm.magazineInserted(),
+                true,
+                false,
+                fsm.magCheck()
+        );
     }
 
     /**
@@ -407,14 +466,23 @@ public final class WeaponFsmEngine {
         serviceParts = serviceParts != null ? serviceParts : ServicePartsData.EMPTY;
         MigCanonicalCatalog.ServicePartEffects spEffects = MigCanonicalCatalog.aggregateServiceParts(serviceParts);
 
-        if (fault.isFaulted() || state.fsmState() == WeaponFsmState.FAULTED
+        if (fault.faultType() == FaultType.CHAMBER_RUPTURE || isWornOutLocked(state, serviceParts)) {
+            return buildResult(weapon, withBurst(state, 0), fault, mag, opticState, attachments, serviceParts,
+                    false, false, false, null, null, false, false, true, false, null);
+        }
+
+        boolean squibActive = fault.faultType() == FaultType.SQUIB_LOAD;
+
+        if ((!squibActive && (fault.isFaulted() || state.fsmState() == WeaponFsmState.FAULTED))
                 || state.fsmState() == WeaponFsmState.CLEARING_STAGE_1
                 || state.fsmState() == WeaponFsmState.CLEARING_STAGE_2) {
             return buildResult(weapon, withBurst(state, 0), fault, mag, opticState, attachments, serviceParts,
                     false, false, false, null, null, false, false, true, false, null);
         }
 
-        if (state.fireMode() == FireMode.SAFE || state.fsmState() != WeaponFsmState.READY) {
+        boolean readyToFire = state.fsmState() == WeaponFsmState.READY
+                || (squibActive && state.fsmState() == WeaponFsmState.FAULTED);
+        if (state.fireMode() == FireMode.SAFE || !readyToFire) {
             boolean busy = state.fsmState() == WeaponFsmState.FIRING
                     || state.fsmState() == WeaponFsmState.CYCLING
                     || state.fsmState() == WeaponFsmState.CHAMBERING
@@ -447,7 +515,9 @@ public final class WeaponFsmEngine {
             MagazineStateData nextMag = pop.updated();
             ResourceLocation ammoId = pop.poppedAmmoId();
             AmmoSpec ammo = ammoId != null ? MigCanonicalCatalog.findAmmo(ammoId).orElse(null) : null;
-            FaultType induced = rollMalfunction(weapon, state, ammo, spEffects, faultRoll10k);
+            FaultType induced = squibActive
+                    ? FaultType.NONE
+                    : rollMalfunction(weapon, state, ammo, spEffects, faultRoll10k);
             if (induced == FaultType.MISFIRE) {
                 WeaponStateData faultedState = new WeaponStateData(
                         WeaponFsmState.FAULTED, state.fireMode(), ammoId,
@@ -456,6 +526,20 @@ public final class WeaponFsmEngine {
                 );
                 HiddenFaultData nextFault = new HiddenFaultData(FaultType.MISFIRE, 0, gameTick);
                 return buildResult(weapon, faultedState, nextFault, nextMag, opticState, attachments, serviceParts,
+                        true, false, false, null, null, false, false, true, false, null);
+            }
+            if (induced == FaultType.SQUIB_LOAD) {
+                boolean magEmpty = nextMag.isEmpty();
+                WeaponFsmState nextFsm = magEmpty
+                        ? WeaponFsmState.BOLT_LOCKED_EMPTY
+                        : (state.fireMode() != FireMode.SAFE ? WeaponFsmState.READY : WeaponFsmState.IDLE);
+                WeaponStateData squibState = new WeaponStateData(
+                        nextFsm, state.fireMode(), null,
+                        state.barrelTemp01K(), state.barrelWearBp(), state.foulingBp(),
+                        magEmpty, 0, 0, FaultType.NONE, 0, 0
+                );
+                HiddenFaultData nextFault = new HiddenFaultData(FaultType.SQUIB_LOAD, 0, gameTick);
+                return buildResult(weapon, squibState, nextFault, nextMag, opticState, attachments, serviceParts,
                         true, false, false, null, null, false, false, true, false, null);
             }
             if (induced != FaultType.NONE) {
@@ -484,7 +568,8 @@ public final class WeaponFsmEngine {
                     heatedTemp, wu.barrelWearBp(), incrementFoulingBp(state.foulingBp(), ammo),
                     false, 1, 0, FaultType.NONE, remainingBurst, keepDebt
             );
-            return buildResult(weapon, firingState, HiddenFaultData.NONE, nextMag, opticState, attachments, wu.serviceParts(),
+            HiddenFaultData outFault = squibActive ? fault : HiddenFaultData.NONE;
+            return buildResult(weapon, firingState, outFault, nextMag, opticState, attachments, wu.serviceParts(),
                     true, true, false, ammoId, null, false, false, false, false, null);
         }
 
@@ -501,7 +586,9 @@ public final class WeaponFsmEngine {
 
         ResourceLocation ammoId = state.chamberedAmmoId();
         AmmoSpec ammo = ammoId != null ? MigCanonicalCatalog.findAmmo(ammoId).orElse(null) : null;
-        FaultType induced = rollMalfunction(weapon, state, ammo, spEffects, faultRoll10k);
+        FaultType induced = squibActive
+                ? FaultType.NONE
+                : rollMalfunction(weapon, state, ammo, spEffects, faultRoll10k);
         if (induced == FaultType.MISFIRE) {
             WeaponStateData faultedState = new WeaponStateData(
                     WeaponFsmState.FAULTED, state.fireMode(), ammoId,
@@ -510,6 +597,27 @@ public final class WeaponFsmEngine {
             );
             HiddenFaultData nextFault = new HiddenFaultData(FaultType.MISFIRE, 0, gameTick);
             return buildResult(weapon, faultedState, nextFault, mag, opticState, attachments, serviceParts,
+                    true, false, false, null, null, false, false, true, false, null);
+        }
+        if (induced == FaultType.SQUIB_LOAD) {
+            MagazineStateData nextMag = mag;
+            ResourceLocation nextChamber = null;
+            WeaponFsmState nextFsm = WeaponFsmState.IDLE;
+            if (!nextMag.isEmpty()) {
+                MagazineOps.PopResult pop = MagazineOps.popTopRound(nextMag);
+                nextMag = pop.updated();
+                nextChamber = pop.poppedAmmoId();
+                if (state.fireMode() != FireMode.SAFE) {
+                    nextFsm = WeaponFsmState.READY;
+                }
+            }
+            WeaponStateData squibState = new WeaponStateData(
+                    nextFsm, state.fireMode(), nextChamber,
+                    state.barrelTemp01K(), state.barrelWearBp(), state.foulingBp(),
+                    false, 0, 0, FaultType.NONE, 0, 0
+            );
+            HiddenFaultData nextFault = new HiddenFaultData(FaultType.SQUIB_LOAD, 0, gameTick);
+            return buildResult(weapon, squibState, nextFault, nextMag, opticState, attachments, serviceParts,
                     true, false, false, null, null, false, false, true, false, null);
         }
 
@@ -547,7 +655,8 @@ public final class WeaponFsmEngine {
                     heatedTemp, wu.barrelWearBp(), nextFouling,
                     false, 0, 0, FaultType.NONE, remainingBurst, 0
             );
-            return buildResult(weapon, hyperReady, HiddenFaultData.NONE, pop.updated(), opticState, attachments, wu.serviceParts(),
+            HiddenFaultData outFault = squibActive ? fault : HiddenFaultData.NONE;
+            return buildResult(weapon, hyperReady, outFault, pop.updated(), opticState, attachments, wu.serviceParts(),
                     true, true, false, ammoId, null, false, false, false, false, null);
         }
 
@@ -559,7 +668,8 @@ public final class WeaponFsmEngine {
                 heatedTemp, wu.barrelWearBp(), nextFouling,
                 false, 1, 0, FaultType.NONE, remainingBurst, keepDebt
         );
-        return buildResult(weapon, firingState, HiddenFaultData.NONE, mag, opticState, attachments, wu.serviceParts(),
+        HiddenFaultData outFault = squibActive ? fault : HiddenFaultData.NONE;
+        return buildResult(weapon, firingState, outFault, mag, opticState, attachments, wu.serviceParts(),
                 true, true, false, ammoId, null, false, false, false, false, null);
     }
 
@@ -608,7 +718,7 @@ public final class WeaponFsmEngine {
             nextFsm = WeaponFsmState.IDLE;
         } else if (nextMode != FireMode.SAFE && nextFsm == WeaponFsmState.IDLE) {
             boolean ready = (!weapon.openBolt() && state.hasChamberedRound()) || (weapon.openBolt() && !mag.isEmpty());
-            if (ready && !fault.isFaulted()) {
+            if (ready && (!fault.isFaulted() || fault.faultType() == FaultType.SQUIB_LOAD)) {
                 nextFsm = WeaponFsmState.READY;
             }
         }
@@ -660,6 +770,11 @@ public final class WeaponFsmEngine {
         boolean usesDetachableMag = weapon.slots().contains(AttachmentSlot.MAGAZINE);
         boolean hasMountedMag = !usesDetachableMag || attachments.get(AttachmentSlot.MAGAZINE) != null;
 
+        if (fault.faultType() == FaultType.CHAMBER_RUPTURE) {
+            return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
+                    false, false, false, null, null, false, false, true, false, null);
+        }
+
         if (replacementMag != null && !MagazineOps.isCompatible(replacementMag, weapon)) {
             return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
                     false, false, false, null, null, false, false, true, false, null);
@@ -667,6 +782,9 @@ public final class WeaponFsmEngine {
 
         switch (pkt.op()) {
             case BOLT_LOCK -> {
+                if (fault.faultType() == FaultType.SQUIB_LOAD) {
+                    return clearSimpleFault(weapon, state, mag, opticState, attachments, serviceParts);
+                }
                 if (state.fsmState() == WeaponFsmState.FAULTED) {
                     if (fault.faultType() == FaultType.DOUBLE_FEED) {
                         // Step 1 of 4-step DOUBLE_FEED clearance: Alt+R locks bolt -> CLEARING_STAGE_1
@@ -683,7 +801,9 @@ public final class WeaponFsmEngine {
                         return buildResult(weapon, stage1, nextFault, mag, opticState, attachments, serviceParts,
                                 true, false, false, null, null, false, false, false, true, null);
                     }
-                    if (fault.faultType() == FaultType.FAILURE_TO_FEED || fault.faultType() == FaultType.STOVEPIPE) {
+                    if (fault.faultType() == FaultType.FAILURE_TO_FEED
+                            || fault.faultType() == FaultType.STOVEPIPE
+                            || fault.faultType() == FaultType.FTE) {
                         // Level 2 fault clear via Alt+R
                         return clearSimpleFault(weapon, state, mag, opticState, attachments, serviceParts);
                     }
@@ -748,7 +868,7 @@ public final class WeaponFsmEngine {
                                 fault.originTick()
                         );
                         return buildResult(weapon, clearedChamber, nextFault, mag, opticState, attachments, serviceParts,
-                                true, false, false, null, state.chamberedAmmoId(), false, false, false, true, null);
+                                true, false, false, null, null, false, false, false, true, null);
                     }
                     return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
                             false, false, false, null, null, false, false, true, false, null);
@@ -841,8 +961,8 @@ public final class WeaponFsmEngine {
                     return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
                             false, false, false, null, null, false, false, false, false, null);
                 }
-                if (state.fsmState() == WeaponFsmState.FAULTED) {
-                    // CRITICAL RULE: Plain G MUST FAIL when FAULTED (especially DOUBLE_FEED)
+                if (fault.faultType() == FaultType.CHAMBER_RUPTURE || state.fsmState() == WeaponFsmState.FAULTED) {
+                    // CRITICAL RULE: Plain G MUST FAIL when FAULTED (especially DOUBLE_FEED / CHAMBER_RUPTURE)
                     return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
                             false, false, false, null, null, false, false, true, false, null);
                 }
@@ -932,7 +1052,7 @@ public final class WeaponFsmEngine {
                     return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
                             false, false, false, null, null, false, false, false, false, null);
                 }
-                if (state.fsmState() == WeaponFsmState.FAULTED) {
+                if (fault.faultType() == FaultType.CHAMBER_RUPTURE || state.fsmState() == WeaponFsmState.FAULTED) {
                     return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
                             false, false, false, null, null, false, false, true, false, null);
                 }
@@ -1031,7 +1151,7 @@ public final class WeaponFsmEngine {
                             false, false, false, null, null, false, false, false, false, null);
                 }
                 WeaponFsmState returnState;
-                if (fault.isFaulted()) {
+                if (fault.isFaulted() && fault.faultType() != FaultType.SQUIB_LOAD) {
                     returnState = WeaponFsmState.FAULTED;
                 } else if (state.boltLocked()) {
                     returnState = WeaponFsmState.BOLT_LOCKED_EMPTY;
@@ -1046,20 +1166,27 @@ public final class WeaponFsmEngine {
                         true, false, false, null, null, false, false, false, false, null);
             }
             case RACK_OR_CLEAR -> {
+                if (fault.faultType() == FaultType.CHAMBER_RUPTURE) {
+                    return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
+                            false, false, false, null, null, false, false, true, false, null);
+                }
+                if (fault.faultType() == FaultType.SQUIB_LOAD) {
+                    return clearSimpleFault(weapon, state, mag, opticState, attachments, serviceParts);
+                }
                 if (state.fsmState() == WeaponFsmState.FAULTED) {
                     if (fault.faultType() == FaultType.DOUBLE_FEED) {
                         // CRITICAL RULE: Single RACK_OR_CLEAR MUST FAIL on DOUBLE_FEED
                         return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
                                 false, false, false, null, null, false, false, true, false, null);
                     }
-                    // Level 1 (MISFIRE) or Level 2 (FAILURE_TO_FEED / STOVEPIPE) clears via RACK_OR_CLEAR
+                    // Level 1 (MISFIRE) or Level 2 (FAILURE_TO_FEED / STOVEPIPE / FTE) clears via RACK_OR_CLEAR
                     return clearSimpleFault(weapon, state, mag, opticState, attachments, serviceParts);
                 }
 
                 if (state.fsmState() == WeaponFsmState.CLEARING_STAGE_2) {
                     if ((fault.clearanceMask() & CLEAR_BIT_MAG_STRIPPED) != 0
                             && (fault.clearanceMask() & CLEAR_BIT_RACKED) == 0) {
-                        // Step 3 of DOUBLE_FEED clearance: rack/clear jammed rounds
+                        // Step 3 of DOUBLE_FEED clearance: rack/clear jammed rounds (discard, never return to inventory)
                         WeaponStateData racked = new WeaponStateData(
                                 WeaponFsmState.CLEARING_STAGE_2, state.fireMode(), null,
                                 state.barrelTemp01K(), state.barrelWearBp(), state.foulingBp(),
@@ -1071,7 +1198,7 @@ public final class WeaponFsmEngine {
                                 fault.originTick()
                         );
                         return buildResult(weapon, racked, nextFault, mag, opticState, attachments, serviceParts,
-                                true, false, false, null, state.chamberedAmmoId(), false, false, false, true, null);
+                                true, false, false, null, null, false, false, false, true, null);
                     }
                     return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
                             false, false, false, null, null, false, false, true, false, null);
@@ -1224,7 +1351,7 @@ public final class WeaponFsmEngine {
             AttachmentsData attachments,
             ServicePartsData serviceParts
     ) {
-        ResourceLocation ejected = state.chamberedAmmoId();
+        // Dud/jammed/squib round is discarded on fault clearance, never returned as usable live ammo.
         MagazineStateData nextMag = mag;
         ResourceLocation nextChamber = null;
         WeaponFsmState nextFsm;
@@ -1250,7 +1377,7 @@ public final class WeaponFsmEngine {
                 boltLocked, 0, 0, FaultType.NONE, 0, 0
         );
         return buildResult(weapon, cleared, HiddenFaultData.NONE, nextMag, opticState, attachments, serviceParts,
-                true, false, false, null, ejected, false, false, false, true, null);
+                true, false, false, null, null, false, false, false, true, null);
     }
 
     private static FsmStepResult finishDoubleFeedClearance(
@@ -1302,21 +1429,38 @@ public final class WeaponFsmEngine {
         int ammoFoulingBp = ammo != null ? ammo.foulingBp() : MigConstants.BP_ONE;
 
         int cursor = 0;
-        for (FaultType type : List.of(FaultType.MISFIRE, FaultType.STOVEPIPE, FaultType.FAILURE_TO_FEED, FaultType.DOUBLE_FEED)) {
+        for (FaultType type : List.of(
+                FaultType.MISFIRE,
+                FaultType.STOVEPIPE,
+                FaultType.FAILURE_TO_FEED,
+                FaultType.FTE,
+                FaultType.DOUBLE_FEED,
+                FaultType.SQUIB_LOAD
+        )) {
             int baseRate = weapon.baseFaultRatesPer10k().getOrDefault(type, 0);
+            if (type == FaultType.SQUIB_LOAD && ammo != null && ammo.blackPowder()) {
+                baseRate += 2;
+            }
             if (baseRate <= 0) {
                 continue;
             }
             int partModBp = switch (type) {
                 case MISFIRE -> spEffects.misfireModBp();
                 case STOVEPIPE -> spEffects.stovepipeModBp();
+                case FTE -> spEffects.fteModBp();
                 case FAILURE_TO_FEED -> spEffects.ftfModBp();
                 case DOUBLE_FEED -> spEffects.doubleFeedModBp();
-                case NONE -> MigConstants.BP_ONE;
+                case SQUIB_LOAD, CHAMBER_RUPTURE, NONE -> MigConstants.BP_ONE;
             };
             long scaled = (((long) baseRate * conditionScaleBp) / MigConstants.BP_ONE)
                     * ammoFoulingBp / MigConstants.BP_ONE
                     * partModBp / MigConstants.BP_ONE;
+            if (type == FaultType.FTE) {
+                int chamberHeatScaleBp = state.barrelTemp01K() >= 3_732
+                        ? MigConstants.BP_ONE + Math.min(8_000, (state.barrelTemp01K() - 3_732) * 2)
+                        : MigConstants.BP_ONE;
+                scaled = (scaled * chamberHeatScaleBp) / MigConstants.BP_ONE;
+            }
             cursor += (int) Math.max(0L, scaled);
             if (clampedRoll < cursor) {
                 return type;

@@ -1696,4 +1696,101 @@ final class NitrationAndIndustryTest {
             assertFalse(c.getItem(7).isEmpty(), "Technical dossier must NOT be consumed for " + weaponId);
         }
     }
+
+    @Test
+    void gunsmithBenchRuptureRepairFteDiagnosisAndWearSeizureUnlock() {
+        ComponentStorageAdapter adapter = ComponentStorageAdapter.forTesting(env.itemResolver);
+        GunsmithBenchCore bench = new GunsmithBenchCore(adapter);
+        SimpleContainer c = new SimpleContainer(GunsmithBenchCore.CONTAINER_SIZE);
+
+        // 1. CHAMBER_RUPTURE rejects clearFault & cutting_fluid, ignores BOLT_CARRIER swap, unlocks on structural repair or BARREL swap
+        ItemStack m4 = env.stack("mig:weapon_m4a1", 1);
+        adapter.writeWeaponState(m4, new WeaponStateData(
+                WeaponFsmState.FAULTED, FireMode.SEMI, null,
+                4_200, 6_000, 1_500, true, 0, 0, FaultType.NONE
+        ));
+        adapter.writeHiddenFault(m4, new HiddenFaultData(FaultType.CHAMBER_RUPTURE, 0, 900L));
+
+        GunsmithBenchCore.FaultDiagnostic diag = bench.inspectFault(m4);
+        assertTrue(diag.faulted());
+        assertEquals(FaultType.CHAMBER_RUPTURE, diag.faultType());
+
+        c.setItem(GunsmithBenchCore.SLOT_WEAPON, m4);
+        var clearFail = bench.clearFault(c);
+        assertFalse(clearFail.success());
+        assertEquals("requires_bench_repair", clearFail.code());
+
+        c.setItem(GunsmithBenchCore.SLOT_PART, env.stack("mi:cutting_fluid", 1));
+        var fluidFail = bench.repairAndClean(c);
+        assertFalse(fluidFail.success());
+        assertEquals("requires_structural_repair", fluidFail.code());
+
+        // Swapping BOLT_CARRIER must NOT clear CHAMBER_RUPTURE or unlock bolt
+        c.setItem(GunsmithBenchCore.SLOT_PART, env.stack("mig:bolt_carrier_match", 1));
+        assertTrue(bench.swapServicePart(c).success());
+        assertEquals(FaultType.CHAMBER_RUPTURE, bench.inspectFault(m4).faultType());
+        assertEquals(WeaponFsmState.FAULTED, adapter.readWeaponState(m4).fsmState());
+        assertTrue(adapter.readWeaponState(m4).boltLocked());
+
+        // Structural repair (mi:steel_plate) clears CHAMBER_RUPTURE & unlocks
+        c.setItem(GunsmithBenchCore.SLOT_OUTPUT, ItemStack.EMPTY);
+        c.setItem(GunsmithBenchCore.SLOT_PART, env.stack("mi:steel_plate", 1));
+        assertTrue(bench.repairAndClean(c).success());
+        assertFalse(bench.inspectFault(m4).faulted());
+        assertEquals(FaultType.NONE, bench.inspectFault(m4).faultType());
+        assertFalse(adapter.readWeaponState(m4).boltLocked());
+        assertEquals(WeaponFsmState.IDLE, adapter.readWeaponState(m4).fsmState());
+
+        // BARREL swap also clears CHAMBER_RUPTURE & unlocks
+        adapter.writeWeaponState(m4, new WeaponStateData(
+                WeaponFsmState.FAULTED, FireMode.SEMI, MigCanonicalCatalog.AMMO_556_M855,
+                4_200, 9_500, 1_500, true, 0, 0, FaultType.NONE
+        ));
+        adapter.writeHiddenFault(m4, new HiddenFaultData(FaultType.CHAMBER_RUPTURE, 0, 910L));
+        c.setItem(GunsmithBenchCore.SLOT_OUTPUT, ItemStack.EMPTY);
+        c.setItem(GunsmithBenchCore.SLOT_PART, env.stack("mig:barrel_rifle_match", 1));
+        assertTrue(bench.swapServicePart(c).success());
+        assertFalse(bench.inspectFault(m4).faulted());
+        assertFalse(adapter.readWeaponState(m4).boltLocked());
+        assertEquals(WeaponFsmState.READY, adapter.readWeaponState(m4).fsmState());
+
+        // 2. Bench distinguishes FTE from STOVEPIPE
+        adapter.writeHiddenFault(m4, new HiddenFaultData(FaultType.FTE, 0, 920L));
+        assertEquals(FaultType.FTE, bench.inspectFault(m4).faultType());
+        adapter.writeHiddenFault(m4, new HiddenFaultData(FaultType.STOVEPIPE, 0, 921L));
+        assertEquals(FaultType.STOVEPIPE, bench.inspectFault(m4).faultType());
+        adapter.writeHiddenFault(m4, HiddenFaultData.NONE);
+
+        // 3. 100% wear seizure lockout & bench part replacement unlock across barrel and all 4 service parts
+        c.clearContent();
+        ItemStack wornM4 = env.stack("mig:weapon_m4a1", 1);
+        adapter.writeWeaponState(wornM4, new WeaponStateData(
+                WeaponFsmState.READY, FireMode.SEMI, MigCanonicalCatalog.AMMO_556_M855,
+                MigConstants.AMBIENT_TEMP_01K, MigConstants.BP_ONE, 0, false, 0, 0, FaultType.NONE
+        ));
+        assertTrue(bench.isWornOutLocked(wornM4), "barrelWearBp=10_000 must lock");
+        c.setItem(GunsmithBenchCore.SLOT_WEAPON, wornM4);
+        c.setItem(GunsmithBenchCore.SLOT_PART, env.stack("mig:barrel_rifle_match", 1));
+        assertTrue(bench.swapServicePart(c).success());
+        assertFalse(bench.isWornOutLocked(wornM4), "Swapping worn barrel must clear lockout");
+        assertEquals(0, adapter.readWeaponState(wornM4).barrelWearBp());
+
+        for (var entry : List.of(
+                new String[]{ServicePartSlot.BARREL.name(), "barrel_rifle_std", "mig:barrel_rifle_match"},
+                new String[]{ServicePartSlot.BOLT_CARRIER.name(), "bolt_carrier_group", "mig:bolt_carrier_match"},
+                new String[]{ServicePartSlot.TRIGGER_GROUP.name(), "trigger_assembly", "mig:trigger_match"},
+                new String[]{ServicePartSlot.RECOIL_SPRING.name(), "recoil_spring_std", "mig:recoil_spring_heavy"}
+        )) {
+            ServicePartSlot slot = ServicePartSlot.valueOf(entry[0]);
+            ServicePartsData sp = ServicePartsData.EMPTY.withPart(
+                    slot, new InstalledServicePart(ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, entry[1]), MigConstants.BP_ONE, 8, 0)
+            );
+            adapter.writeServiceParts(wornM4, sp);
+            assertTrue(bench.isWornOutLocked(wornM4), slot + " at 10_000 bp must report worn-out locked");
+            c.setItem(GunsmithBenchCore.SLOT_OUTPUT, ItemStack.EMPTY);
+            c.setItem(GunsmithBenchCore.SLOT_PART, env.stack(entry[2], 1));
+            assertTrue(bench.swapServicePart(c).success(), "Replacing " + slot + " must succeed");
+            assertFalse(bench.isWornOutLocked(wornM4), "Replacing " + slot + " must unlock weapon");
+        }
+    }
 }

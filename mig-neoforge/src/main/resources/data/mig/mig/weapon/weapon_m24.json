@@ -15,7 +15,7 @@
   ],
   "capacity": 5,
   "base_faults_per_10k": {
-    "stovepipe": 6,
+    "fte": 6,
     "misfire": 5
   },
   "slots": [

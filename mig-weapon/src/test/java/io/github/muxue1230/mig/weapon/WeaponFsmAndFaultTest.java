@@ -42,6 +42,7 @@ import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -1233,5 +1234,409 @@ class WeaponFsmAndFaultTest {
 
     private static ResourceLocation mig(String path) {
         return ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, path);
+    }
+
+    @Test
+    void faultClearanceDiscardsRoundsAndPreventsOpenBoltDuplication() {
+        WeaponSpec m4a1 = MigCanonicalCatalog.requireWeapon(MigCanonicalCatalog.WEAPON_M4A1);
+        WeaponSpec m240b = MigCanonicalCatalog.requireWeapon(MigCanonicalCatalog.WEAPON_M240B);
+        MagazineStateData m4Mag = MagazineOps.createFilled(m4a1.caliberId(), 30, MigCanonicalCatalog.AMMO_556_M855, 10);
+        AttachmentsData m4Att = AttachmentsData.EMPTY.withSlot(AttachmentSlot.MAGAZINE, MigCanonicalCatalog.PART_MAG_M4A1_30);
+
+        // Closed-bolt simple faults (MISFIRE, STOVEPIPE, FAILURE_TO_FEED, FTE) discard the dud/jammed round
+        for (FaultType ft : List.of(FaultType.MISFIRE, FaultType.STOVEPIPE, FaultType.FAILURE_TO_FEED, FaultType.FTE)) {
+            WeaponStateData faulted = new WeaponStateData(
+                    WeaponFsmState.FAULTED, FireMode.AUTO, MigCanonicalCatalog.AMMO_556_M855,
+                    MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE
+            );
+            HiddenFaultData hf = new HiddenFaultData(ft, 0, 100L);
+
+            // UNLOAD_CHAMBER must be rejected while faulted
+            var unloadRejected = WeaponFsmEngine.handleClearStep(
+                    m4a1, faulted, hf, m4Mag, OpticStateData.DEFAULT, m4Att,
+                    new C2SClearStepPacket(1, C2SClearStepPacket.ClearOp.UNLOAD_CHAMBER)
+            );
+            assertFalse(unloadRejected.actionAccepted(), ft + " must reject UNLOAD_CHAMBER");
+            assertNull(unloadRejected.ejectedAmmoId());
+
+            var cleared = WeaponFsmEngine.handleClearStep(
+                    m4a1, faulted, hf, m4Mag, OpticStateData.DEFAULT, m4Att,
+                    new C2SClearStepPacket(2, C2SClearStepPacket.ClearOp.RACK_OR_CLEAR)
+            );
+            assertTrue(cleared.actionAccepted(), ft + " must clear via RACK_OR_CLEAR");
+            assertEquals(HiddenFaultData.NONE, cleared.hiddenFault());
+            assertNull(cleared.ejectedAmmoId(), ft + " clearance must discard round without returning ammo");
+        }
+
+        // Closed-bolt MISFIRE via TAC_RELOAD (R) also discards dud round
+        WeaponStateData misfireState = new WeaponStateData(
+                WeaponFsmState.FAULTED, FireMode.SEMI, MigCanonicalCatalog.AMMO_556_M855,
+                MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE
+        );
+        var misfireTapRack = WeaponFsmEngine.handleReload(
+                m4a1, misfireState, new HiddenFaultData(FaultType.MISFIRE, 0, 105L),
+                m4Mag, null, OpticStateData.DEFAULT, m4Att,
+                new C2SReloadPacket(3, C2SReloadPacket.ReloadOp.TAC_RELOAD), 106L
+        );
+        assertTrue(misfireTapRack.actionAccepted());
+        assertNull(misfireTapRack.ejectedAmmoId(), "MISFIRE tap-rack must discard dud round");
+
+        // DOUBLE_FEED Step 3 rack (via RACK_OR_CLEAR and via TAC_RELOAD) discards jammed round
+        WeaponStateData stage2 = new WeaponStateData(
+                WeaponFsmState.CLEARING_STAGE_2, FireMode.AUTO, MigCanonicalCatalog.AMMO_556_M855,
+                MigConstants.AMBIENT_TEMP_01K, 0, 0, true, 0, 0, FaultType.NONE
+        );
+        HiddenFaultData dfMask = new HiddenFaultData(
+                FaultType.DOUBLE_FEED,
+                WeaponFsmEngine.CLEAR_BIT_BOLT_LOCK | WeaponFsmEngine.CLEAR_BIT_MAG_STRIPPED,
+                110L
+        );
+        var dfRack = WeaponFsmEngine.handleClearStep(
+                m4a1, stage2, dfMask, MagazineOps.createEmptyForWeapon(m4a1), OpticStateData.DEFAULT, AttachmentsData.EMPTY,
+                new C2SClearStepPacket(4, C2SClearStepPacket.ClearOp.RACK_OR_CLEAR)
+        );
+        assertTrue(dfRack.actionAccepted());
+        assertNull(dfRack.state().chamberedAmmoId());
+        assertNull(dfRack.ejectedAmmoId(), "DOUBLE_FEED Step 3 RACK_OR_CLEAR must discard jammed round");
+
+        var dfReloadRack = WeaponFsmEngine.handleReload(
+                m4a1, stage2, dfMask, MagazineOps.createEmptyForWeapon(m4a1), null, OpticStateData.DEFAULT, AttachmentsData.EMPTY,
+                new C2SReloadPacket(5, C2SReloadPacket.ReloadOp.TAC_RELOAD), 111L
+        );
+        assertTrue(dfReloadRack.actionAccepted());
+        assertNull(dfReloadRack.ejectedAmmoId(), "DOUBLE_FEED Step 3 reload-rack must discard jammed round");
+
+        // Open-bolt M240B faults: MISFIRE, STOVEPIPE, FAILURE_TO_FEED, FTE never duplicate rounds
+        MagazineStateData beltMag = MagazineOps.createFilled(m240b.caliberId(), 100, MigCanonicalCatalog.AMMO_762X51_M80, 20);
+        AttachmentsData beltAtt = AttachmentsData.EMPTY.withSlot(AttachmentSlot.MAGAZINE, MigCanonicalCatalog.PART_MAG_M240B_100);
+        WeaponStateData openReady = new WeaponStateData(
+                WeaponFsmState.READY, FireMode.AUTO, null,
+                MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE
+        );
+
+        // Open-bolt MISFIRE: round popped from belt into chamber during fault, discarded on clear
+        WeaponStateData openMisfireState = new WeaponStateData(
+                WeaponFsmState.FAULTED, FireMode.AUTO, MigCanonicalCatalog.AMMO_762X51_M80,
+                MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE
+        );
+        var openMisfireClear = WeaponFsmEngine.handleClearStep(
+                m240b, openMisfireState, new HiddenFaultData(FaultType.MISFIRE, 0, 120L),
+                beltMag, OpticStateData.DEFAULT, beltAtt,
+                new C2SClearStepPacket(6, C2SClearStepPacket.ClearOp.RACK_OR_CLEAR)
+        );
+        assertTrue(openMisfireClear.actionAccepted());
+        assertNull(openMisfireClear.ejectedAmmoId(), "Open-bolt MISFIRE clear must discard dud round");
+        assertNull(openMisfireClear.state().chamberedAmmoId(), "Open-bolt must remain empty-chambered after clear");
+        assertEquals(20, openMisfireClear.magazine().count(), "Open-bolt clear must not touch remaining belt count");
+
+        // Open-bolt FTE (roll 10: failure_to_feed=8, fte=6 -> 10 hits FTE): round fired, chamber null, clear yields null
+        var openFteFire = WeaponFsmEngine.handleFire(
+                m240b, openReady, HiddenFaultData.NONE, beltMag, OpticStateData.DEFAULT, beltAtt,
+                new C2SFirePacket(7, 0, 0, 0, false), 130L, 10
+        );
+        assertTrue(openFteFire.shotFired());
+        assertEquals(FaultType.FTE, openFteFire.hiddenFault().faultType());
+        assertNull(openFteFire.state().chamberedAmmoId());
+        assertEquals(19, openFteFire.magazine().count());
+
+        var openFteClear = WeaponFsmEngine.handleReload(
+                m240b, openFteFire.state(), openFteFire.hiddenFault(), openFteFire.magazine(), null,
+                OpticStateData.DEFAULT, beltAtt, new C2SReloadPacket(8, C2SReloadPacket.ReloadOp.BOLT_LOCK), 131L
+        );
+        assertTrue(openFteClear.actionAccepted());
+        assertNull(openFteClear.ejectedAmmoId(), "Open-bolt FTE clear must never duplicate a round");
+        assertEquals(19, openFteClear.magazine().count());
+
+        // Intentional UNLOAD_CHAMBER (U) on unfaulted live chamber still returns 1 live round
+        WeaponStateData unfaultedLive = new WeaponStateData(
+                WeaponFsmState.READY, FireMode.SEMI, MigCanonicalCatalog.AMMO_556_M855,
+                MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE
+        );
+        var unloaded = WeaponFsmEngine.handleClearStep(
+                m4a1, unfaultedLive, HiddenFaultData.NONE, m4Mag, OpticStateData.DEFAULT, m4Att,
+                new C2SClearStepPacket(9, C2SClearStepPacket.ClearOp.UNLOAD_CHAMBER)
+        );
+        assertTrue(unloaded.actionAccepted());
+        assertEquals(MigCanonicalCatalog.AMMO_556_M855, unloaded.ejectedAmmoId(),
+                "Intentional UNLOAD on unfaulted live chamber must return live round");
+        assertNull(unloaded.state().chamberedAmmoId());
+    }
+
+    @Test
+    void overpressureChamberRuptureAndSquibLoadLifecycle() {
+        WeaponSpec m4a1 = MigCanonicalCatalog.requireWeapon(MigCanonicalCatalog.WEAPON_M4A1);
+        MagazineStateData mag = MagazineOps.createFilled(m4a1.caliberId(), 30, MigCanonicalCatalog.AMMO_556_M855, 10);
+        AttachmentsData att = AttachmentsData.EMPTY.withSlot(AttachmentSlot.MAGAZINE, MigCanonicalCatalog.PART_MAG_M4A1_30);
+
+        // 1. Direct overpressure: degraded barrel (workmanship=0, annealed ht=2, wear=9_500) + extreme temp (8_500 0.1 K)
+        ServicePartsData degradedParts = ServicePartsData.EMPTY.withPart(
+                ServicePartSlot.BARREL,
+                new InstalledServicePart(mig("barrel_rifle_std"), 9_500, 0, 2)
+        );
+        WeaponStateData hotOverpressureState = new WeaponStateData(
+                WeaponFsmState.READY, FireMode.SEMI, MigCanonicalCatalog.AMMO_556_M855,
+                8_500, 9_500, 0, false, 0, 0, FaultType.NONE
+        );
+        WeaponFireCoordinator.FireResolution overpressureRes = WeaponFireCoordinator.resolveFire(
+                1, 0, m4a1, hotOverpressureState, HiddenFaultData.NONE, mag, OpticStateData.DEFAULT,
+                att, degradedParts, new C2SFirePacket(1, 0, 0, 0, false),
+                0L, 1_620_000L, 0L, 2_000_000L,
+                MigConstants.AMBIENT_TEMP_01K, 0, 200L, 9_999, 1L, false
+        );
+        assertTrue(overpressureRes.chamberRuptured(), "Unsafe chamber pressure must trigger CHAMBER_RUPTURE");
+        assertFalse(overpressureRes.shotFired());
+        assertTrue(overpressureRes.spawnedProjectiles().isEmpty());
+        assertTrue(overpressureRes.shooterDamageMilliHp() >= 6_000);
+        assertEquals(FaultType.CHAMBER_RUPTURE, overpressureRes.fsmResult().hiddenFault().faultType());
+        assertEquals(WeaponFsmState.FAULTED, overpressureRes.fsmResult().state().fsmState());
+        assertTrue(overpressureRes.fsmResult().state().boltLocked());
+        assertEquals(9_000, overpressureRes.fsmResult().boltOffsetBp());
+
+        // Ruptured weapon blocks field fire, reload, bolt-lock, rack-clear, unload, and mag ops
+        WeaponStateData rupturedState = overpressureRes.fsmResult().state();
+        HiddenFaultData rupturedFault = overpressureRes.fsmResult().hiddenFault();
+        assertFalse(WeaponFsmEngine.handleFire(m4a1, rupturedState, rupturedFault, mag, OpticStateData.DEFAULT, att,
+                degradedParts, new C2SFirePacket(2, 0, 0, 0, false), 201L, 9_999).actionAccepted());
+        assertFalse(WeaponFsmEngine.handleReload(m4a1, rupturedState, rupturedFault, mag, mag, OpticStateData.DEFAULT, att,
+                degradedParts, new C2SReloadPacket(3, C2SReloadPacket.ReloadOp.BOLT_LOCK), 202L).actionAccepted());
+        assertFalse(WeaponFsmEngine.handleClearStep(m4a1, rupturedState, rupturedFault, mag, OpticStateData.DEFAULT, att,
+                degradedParts, new C2SClearStepPacket(4, C2SClearStepPacket.ClearOp.RACK_OR_CLEAR)).actionAccepted());
+        assertFalse(WeaponFsmEngine.handleClearStep(m4a1, rupturedState, rupturedFault, mag, OpticStateData.DEFAULT, att,
+                degradedParts, new C2SClearStepPacket(5, C2SClearStepPacket.ClearOp.UNLOAD_CHAMBER)).actionAccepted());
+        assertFalse(WeaponFsmEngine.handleMagOp(m4a1, rupturedState, rupturedFault, mag, null, OpticStateData.DEFAULT, att,
+                degradedParts, new C2SMagOpPacket(6, C2SMagOpPacket.MagOp.EJECT_MAG)).actionAccepted());
+
+        // 2. Same-weapon black-powder squib induction + follow-up CHAMBER_RUPTURE on M357 + ammo_357_bp (including ht=1)
+        WeaponSpec m357 = MigCanonicalCatalog.requireWeapon(MigCanonicalCatalog.WEAPON_M357_SERVICE);
+        MagazineStateData bpMag = MagazineOps.createFilled(m357.caliberId(), 6, MigCanonicalCatalog.AMMO_357_BP, 5);
+        WeaponStateData bpReady = new WeaponStateData(
+                WeaponFsmState.READY, FireMode.SEMI, MigCanonicalCatalog.AMMO_357_BP,
+                MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE
+        );
+        ServicePartsData m357Ht1Parts = ServicePartsData.EMPTY.withPart(
+                ServicePartSlot.BARREL,
+                new InstalledServicePart(mig("barrel_pistol_match"), 0, 8, 1)
+        );
+        var squibInduce = WeaponFireCoordinator.resolveFire(
+                2, 0, m357, bpReady, HiddenFaultData.NONE, bpMag, OpticStateData.DEFAULT,
+                AttachmentsData.EMPTY, m357Ht1Parts, new C2SFirePacket(7, 0, 0, 0, false),
+                0L, 1_620_000L, 0L, 2_000_000L,
+                MigConstants.AMBIENT_TEMP_01K, 8, 210L, 55, 1L, false
+        );
+        assertFalse(squibInduce.chamberRuptured());
+        assertFalse(squibInduce.shotFired());
+        assertEquals(FaultType.SQUIB_LOAD, squibInduce.fsmResult().hiddenFault().faultType());
+
+        var m357SameWeaponRupture = WeaponFireCoordinator.resolveFire(
+                2, 0, m357, squibInduce.fsmResult().state(), squibInduce.fsmResult().hiddenFault(),
+                squibInduce.fsmResult().magazine(), OpticStateData.DEFAULT,
+                AttachmentsData.EMPTY, m357Ht1Parts, new C2SFirePacket(8, 0, 0, 0, false),
+                0L, 1_620_000L, 0L, 2_000_000L,
+                MigConstants.AMBIENT_TEMP_01K, 8, 211L, 0, 1L, false
+        );
+        assertTrue(m357SameWeaponRupture.chamberRuptured(),
+                "Same-weapon M357 + ammo_357_bp follow-up with ht=1 barrel must rupture on uncleared SQUIB_LOAD");
+        assertTrue(m357SameWeaponRupture.shooterDamageMilliHp() >= 6_000);
+        assertEquals(FaultType.CHAMBER_RUPTURE, m357SameWeaponRupture.fsmResult().hiddenFault().faultType());
+
+        // 2b. Same-weapon low-pressure black-powder squib follow-up CHAMBER_RUPTURE on M870 + ammo_12ga_buck00_bp (ht=1)
+        WeaponSpec m870 = MigCanonicalCatalog.requireWeapon(MigCanonicalCatalog.WEAPON_M870);
+        MagazineStateData m870Mag = MagazineOps.createFilled(m870.caliberId(), 8, MigCanonicalCatalog.AMMO_12GA_BUCK00_BP, 5);
+        WeaponStateData m870SquibReady = new WeaponStateData(
+                WeaponFsmState.READY, FireMode.PUMP, MigCanonicalCatalog.AMMO_12GA_BUCK00_BP,
+                MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE
+        );
+        ServicePartsData m870Ht1Parts = ServicePartsData.EMPTY.withPart(
+                ServicePartSlot.BARREL,
+                new InstalledServicePart(mig("barrel_shotgun_std"), 0, 8, 1)
+        );
+        var m870SameWeaponRupture = WeaponFireCoordinator.resolveFire(
+                2, 0, m870, m870SquibReady, new HiddenFaultData(FaultType.SQUIB_LOAD, 0, 215L),
+                m870Mag, OpticStateData.DEFAULT, AttachmentsData.EMPTY, m870Ht1Parts,
+                new C2SFirePacket(9, 0, 0, 0, false),
+                0L, 1_620_000L, 0L, 2_000_000L,
+                MigConstants.AMBIENT_TEMP_01K, 8, 216L, 0, 1L, false
+        );
+        assertTrue(m870SameWeaponRupture.chamberRuptured(),
+                "Same-weapon M870 + ammo_12ga_buck00_bp (55 MPa) with ht=1 barrel must rupture on uncleared SQUIB_LOAD");
+        assertEquals(FaultType.CHAMBER_RUPTURE, m870SameWeaponRupture.fsmResult().hiddenFault().faultType());
+
+        // Mag reload alone MUST NOT clear SQUIB_LOAD
+        var reloadWhileSquib = WeaponFsmEngine.handleReload(
+                m4a1,
+                new WeaponStateData(WeaponFsmState.READY, FireMode.SEMI, MigCanonicalCatalog.AMMO_556_M855,
+                        MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE),
+                new HiddenFaultData(FaultType.SQUIB_LOAD, 0, 220L),
+                mag, mag, OpticStateData.DEFAULT, att,
+                new C2SReloadPacket(8, C2SReloadPacket.ReloadOp.TAC_RELOAD), 221L
+        );
+        assertTrue(reloadWhileSquib.actionAccepted());
+        assertEquals(FaultType.SQUIB_LOAD, reloadWhileSquib.hiddenFault().faultType());
+
+        // Firing again with uncleared SQUIB_LOAD triggers CHAMBER_RUPTURE even with faultRoll10k = 0
+        WeaponStateData m4SquibReady = new WeaponStateData(
+                WeaponFsmState.READY, FireMode.SEMI, MigCanonicalCatalog.AMMO_556_M855,
+                MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE
+        );
+        var squibRupture = WeaponFireCoordinator.resolveFire(
+                3, 0, m4a1, m4SquibReady, new HiddenFaultData(FaultType.SQUIB_LOAD, 0, 220L),
+                mag, OpticStateData.DEFAULT, att, ServicePartsData.EMPTY,
+                new C2SFirePacket(9, 0, 0, 0, false),
+                0L, 1_620_000L, 0L, 2_000_000L,
+                MigConstants.AMBIENT_TEMP_01K, 8, 225L, 0, 1L, false
+        );
+        assertTrue(squibRupture.chamberRuptured(), "Firing into uncleared SQUIB_LOAD must rupture even at faultRoll10k=0");
+        assertTrue(squibRupture.shooterDamageMilliHp() >= 6_000);
+        assertEquals(FaultType.CHAMBER_RUPTURE, squibRupture.fsmResult().hiddenFault().faultType());
+        assertTrue(squibRupture.spawnedProjectiles().isEmpty());
+
+        // Clearing SQUIB_LOAD via RACK_OR_CLEAR (or BOLT_LOCK) avoids rupture and allows safe firing
+        var squibCleared = WeaponFsmEngine.handleClearStep(
+                m4a1, m4SquibReady, new HiddenFaultData(FaultType.SQUIB_LOAD, 0, 220L),
+                mag, OpticStateData.DEFAULT, att,
+                new C2SClearStepPacket(10, C2SClearStepPacket.ClearOp.RACK_OR_CLEAR)
+        );
+        assertTrue(squibCleared.actionAccepted());
+        assertEquals(HiddenFaultData.NONE, squibCleared.hiddenFault());
+        assertNull(squibCleared.ejectedAmmoId());
+
+        var safeAfterClear = WeaponFireCoordinator.resolveFire(
+                3, 0, m4a1, squibCleared.state(), squibCleared.hiddenFault(),
+                squibCleared.magazine(), OpticStateData.DEFAULT, att, ServicePartsData.EMPTY,
+                new C2SFirePacket(11, 0, 0, 0, false),
+                0L, 1_620_000L, 0L, 2_000_000L,
+                MigConstants.AMBIENT_TEMP_01K, 8, 226L, 9_999, 1L, false
+        );
+        assertFalse(safeAfterClear.chamberRuptured());
+        assertTrue(safeAfterClear.shotFired());
+        assertEquals(1, safeAfterClear.spawnedProjectiles().size());
+    }
+
+    @Test
+    void independentFteFaultHasDedicatedThermalAndExtractorTriggers() {
+        WeaponSpec m240b = MigCanonicalCatalog.requireWeapon(MigCanonicalCatalog.WEAPON_M240B);
+        WeaponSpec m870 = MigCanonicalCatalog.requireWeapon(MigCanonicalCatalog.WEAPON_M870);
+        assertNotEquals(FaultType.STOVEPIPE, FaultType.FTE);
+        assertTrue(m240b.baseFaultRatesPer10k().getOrDefault(FaultType.FTE, 0) > 0);
+        assertTrue(m870.baseFaultRatesPer10k().getOrDefault(FaultType.FTE, 0) > 0);
+
+        // Distinct bolt offset cue for FTE (2_000) vs STOVEPIPE (4_500)
+        WeaponStateData faulted = new WeaponStateData(
+                WeaponFsmState.FAULTED, FireMode.AUTO, null,
+                MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE
+        );
+        assertEquals(2_000, WeaponFsmEngine.computeBoltOffsetBp(m240b, faulted, new HiddenFaultData(FaultType.FTE, 0, 1L)));
+        assertEquals(4_500, WeaponFsmEngine.computeBoltOffsetBp(m240b, faulted, new HiddenFaultData(FaultType.STOVEPIPE, 0, 1L)));
+
+        // Thermal chamber-grip + worn bolt_carrier extractor triggers FTE at a roll where cold/mint fires cleanly
+        MagazineStateData beltMag = MagazineOps.createFilled(m240b.caliberId(), 100, MigCanonicalCatalog.AMMO_762X51_M80, 20);
+        AttachmentsData beltAtt = AttachmentsData.EMPTY.withSlot(AttachmentSlot.MAGAZINE, MigCanonicalCatalog.PART_MAG_M240B_100);
+        WeaponStateData coldMint = new WeaponStateData(
+                WeaponFsmState.READY, FireMode.AUTO, null,
+                MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE
+        );
+        var coldRes = WeaponFsmEngine.handleFire(
+                m240b, coldMint, HiddenFaultData.NONE, beltMag, OpticStateData.DEFAULT, beltAtt,
+                ServicePartsData.EMPTY, new C2SFirePacket(1, 0, 0, 0, false), 300L, 15
+        );
+        assertFalse(coldRes.hiddenFault().isFaulted(), "Cold/mint M240B must fire cleanly at roll=15");
+
+        ServicePartsData wornExtractor = ServicePartsData.EMPTY.withPart(
+                ServicePartSlot.BOLT_CARRIER,
+                new InstalledServicePart(mig("bolt_carrier_group"), 9_500, 6, 0)
+        );
+        WeaponStateData hotChamber = new WeaponStateData(
+                WeaponFsmState.READY, FireMode.AUTO, null,
+                5_500, 0, 0, false, 0, 0, FaultType.NONE
+        );
+        var hotRes = WeaponFsmEngine.handleFire(
+                m240b, hotChamber, HiddenFaultData.NONE, beltMag, OpticStateData.DEFAULT, beltAtt,
+                wornExtractor, new C2SFirePacket(2, 0, 0, 0, false), 301L, 15
+        );
+        assertEquals(FaultType.FTE, hotRes.hiddenFault().faultType(),
+                "Hot chamber + worn bolt carrier must scale FTE trigger independently at roll=15");
+
+        // FTE is Level 2: rejects plain R, clears via Alt+R (BOLT_LOCK) without returning ammo
+        var plainR = WeaponFsmEngine.handleReload(
+                m240b, hotRes.state(), hotRes.hiddenFault(), hotRes.magazine(), null,
+                OpticStateData.DEFAULT, beltAtt, wornExtractor,
+                new C2SReloadPacket(3, C2SReloadPacket.ReloadOp.TAC_RELOAD), 302L
+        );
+        assertFalse(plainR.actionAccepted());
+        var altR = WeaponFsmEngine.handleReload(
+                m240b, hotRes.state(), hotRes.hiddenFault(), hotRes.magazine(), null,
+                OpticStateData.DEFAULT, beltAtt, wornExtractor,
+                new C2SReloadPacket(4, C2SReloadPacket.ReloadOp.BOLT_LOCK), 303L
+        );
+        assertTrue(altR.actionAccepted());
+        assertEquals(HiddenFaultData.NONE, altR.hiddenFault());
+        assertNull(altR.ejectedAmmoId());
+    }
+
+    @Test
+    void wearSeizureAt10000BpLocksFiringPreservingItemAndAllowsUnload() {
+        WeaponSpec m4a1 = MigCanonicalCatalog.requireWeapon(MigCanonicalCatalog.WEAPON_M4A1);
+        MagazineStateData mag = MagazineOps.createFilled(m4a1.caliberId(), 30, MigCanonicalCatalog.AMMO_556_M855, 10);
+        AttachmentsData att = AttachmentsData.EMPTY.withSlot(AttachmentSlot.MAGAZINE, MigCanonicalCatalog.PART_MAG_M4A1_30);
+
+        // 9_999 bp barrel wear still fires
+        WeaponStateData nearLimit = new WeaponStateData(
+                WeaponFsmState.READY, FireMode.SEMI, MigCanonicalCatalog.AMMO_556_M855,
+                MigConstants.AMBIENT_TEMP_01K, 9_999, 0, false, 0, 0, FaultType.NONE
+        );
+        assertFalse(WeaponFsmEngine.isWornOutLocked(nearLimit, ServicePartsData.EMPTY));
+        assertTrue(WeaponFsmEngine.handleFire(m4a1, nearLimit, HiddenFaultData.NONE, mag, OpticStateData.DEFAULT, att,
+                ServicePartsData.EMPTY, new C2SFirePacket(1, 0, 0, 0, false), 400L, 9_999).shotFired());
+
+        // 10_000 bp barrel wear locks firing while preserving chambered round, magazine, and UNLOAD_CHAMBER
+        WeaponStateData wornBarrel = new WeaponStateData(
+                WeaponFsmState.READY, FireMode.SEMI, MigCanonicalCatalog.AMMO_556_M855,
+                MigConstants.AMBIENT_TEMP_01K, 10_000, 0, false, 0, 0, FaultType.NONE
+        );
+        assertTrue(WeaponFsmEngine.isWornOutLocked(wornBarrel, ServicePartsData.EMPTY));
+        var lockedFire = WeaponFireCoordinator.resolveFire(
+                1, 0, m4a1, wornBarrel, HiddenFaultData.NONE, mag, OpticStateData.DEFAULT, att, ServicePartsData.EMPTY,
+                new C2SFirePacket(2, 0, 0, 0, false), 0L, 1_620_000L, 0L, 2_000_000L,
+                MigConstants.AMBIENT_TEMP_01K, 8, 401L, 9_999, 1L, false
+        );
+        assertFalse(lockedFire.fsmResult().actionAccepted());
+        assertFalse(lockedFire.shotFired());
+        assertTrue(lockedFire.fsmResult().soundClick());
+        assertTrue(lockedFire.spawnedProjectiles().isEmpty());
+        assertEquals(MigCanonicalCatalog.AMMO_556_M855, lockedFire.fsmResult().state().chamberedAmmoId());
+        assertEquals(10, lockedFire.fsmResult().magazine().count());
+
+        var unloadWorn = WeaponFsmEngine.handleClearStep(
+                m4a1, wornBarrel, HiddenFaultData.NONE, mag, OpticStateData.DEFAULT, att, ServicePartsData.EMPTY,
+                new C2SClearStepPacket(3, C2SClearStepPacket.ClearOp.UNLOAD_CHAMBER)
+        );
+        assertTrue(unloadWorn.actionAccepted());
+        assertEquals(MigCanonicalCatalog.AMMO_556_M855, unloadWorn.ejectedAmmoId());
+
+        // Each of the 4 ServicePartSlots at 10_000 bp individually locks firing
+        WeaponStateData mintState = new WeaponStateData(
+                WeaponFsmState.READY, FireMode.SEMI, MigCanonicalCatalog.AMMO_556_M855,
+                MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE
+        );
+        for (var entry : List.of(
+                Map.entry(ServicePartSlot.BARREL, "barrel_rifle_std"),
+                Map.entry(ServicePartSlot.BOLT_CARRIER, "bolt_carrier_group"),
+                Map.entry(ServicePartSlot.TRIGGER_GROUP, "trigger_assembly"),
+                Map.entry(ServicePartSlot.RECOIL_SPRING, "recoil_spring_std")
+        )) {
+            ServicePartsData wornPart = ServicePartsData.EMPTY.withPart(
+                    entry.getKey(),
+                    new InstalledServicePart(mig(entry.getValue()), MigConstants.BP_ONE, 8, 0)
+            );
+            assertTrue(WeaponFsmEngine.isWornOutLocked(mintState, wornPart),
+                    entry.getKey() + " at 10_000 bp must lock firing");
+            var res = WeaponFsmEngine.handleFire(
+                    m4a1, mintState, HiddenFaultData.NONE, mag, OpticStateData.DEFAULT, att, wornPart,
+                    new C2SFirePacket(4, 0, 0, 0, false), 410L, 9_999
+            );
+            assertFalse(res.actionAccepted(), entry.getKey() + " at 10_000 bp must block handleFire");
+            assertFalse(res.shotFired());
+            assertTrue(res.soundClick());
+        }
     }
 }

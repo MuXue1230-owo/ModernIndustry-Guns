@@ -165,6 +165,19 @@ public final class GunsmithBenchCore {
     }
 
     /**
+     * Returns {@code true} when the firearm in {@code weaponStack} is locked out due to 100% wear
+     * ({@code barrelWearBp >= 10_000} or any installed service part at {@code wearBp >= 10_000}).
+     */
+    public boolean isWornOutLocked(ItemStack weaponStack) {
+        if (weaponStack.isEmpty() || resolveWeaponSpec(weaponStack) == null) {
+            return false;
+        }
+        WeaponStateData state = storage.readWeaponState(weaponStack);
+        ServicePartsData serviceParts = storage.readServiceParts(weaponStack);
+        return state.barrelWearBp() >= MigConstants.BP_ONE || serviceParts.hasWornOutPart();
+    }
+
+    /**
      * Server-side bench diagnostic inspection (reveals {@link HiddenFaultData} on the gunsmith bench UI only).
      */
     public FaultDiagnostic inspectFault(ItemStack weaponStack) {
@@ -177,6 +190,7 @@ public final class GunsmithBenchCore {
 
     /**
      * Clears any server-side fault on the firearm in {@link #SLOT_WEAPON}.
+     * {@link FaultType#CHAMBER_RUPTURE} cannot be field-cleared and requires structural bench repair or barrel swap.
      */
     public OperationResult clearFault(Container container) {
         ItemStack weaponStack = container.getItem(SLOT_WEAPON);
@@ -194,6 +208,9 @@ public final class GunsmithBenchCore {
                 && state.fsmState() != WeaponFsmState.CLEARING_STAGE_1
                 && state.fsmState() != WeaponFsmState.CLEARING_STAGE_2) {
             return OperationResult.fail("no_fault");
+        }
+        if (fault.faultType() == FaultType.CHAMBER_RUPTURE) {
+            return OperationResult.fail("requires_bench_repair");
         }
         WeaponFsmState nextFsm = (!spec.openBolt() && state.hasChamberedRound() && state.fireMode() != FireMode.SAFE)
                 ? WeaponFsmState.READY
@@ -501,10 +518,14 @@ public final class GunsmithBenchCore {
 
         if (slot == ServicePartSlot.BARREL || slot == ServicePartSlot.BOLT_CARRIER) {
             HiddenFaultData existingFault = storage.readHiddenFault(weaponStack);
-            boolean clearingFault = existingFault.isFaulted()
+            boolean rupture = existingFault.faultType() == FaultType.CHAMBER_RUPTURE;
+            boolean faulted = existingFault.isFaulted()
                     || state.fsmState() == WeaponFsmState.FAULTED
                     || state.fsmState() == WeaponFsmState.CLEARING_STAGE_1
                     || state.fsmState() == WeaponFsmState.CLEARING_STAGE_2;
+            // Only swapping the BARREL can clear a catastrophic CHAMBER_RUPTURE; swapping BOLT_CARRIER
+            // (or TRIGGER_GROUP / RECOIL_SPRING) must preserve FAULTED + CHAMBER_RUPTURE + boltLocked.
+            boolean clearingFault = faulted && (!rupture || slot == ServicePartSlot.BARREL);
             WeaponFsmState nextFsm = clearingFault
                     ? ((!weapon.openBolt() && state.hasChamberedRound() && state.fireMode() != FireMode.SAFE)
                             ? WeaponFsmState.READY
@@ -593,6 +614,9 @@ public final class GunsmithBenchCore {
         }
         WeaponStateData state = storage.readWeaponState(weaponStack);
         HiddenFaultData existingFault = storage.readHiddenFault(weaponStack);
+        if (existingFault.faultType() == FaultType.CHAMBER_RUPTURE && wearRestoreBp == 0) {
+            return OperationResult.fail("requires_structural_repair");
+        }
         ServicePartsData serviceParts = storage.readServiceParts(weaponStack);
         boolean anyPartWorn = serviceParts.parts().values().stream().anyMatch(p -> p.wearBp() > 0);
         boolean faulted = existingFault.isFaulted()
@@ -605,7 +629,8 @@ public final class GunsmithBenchCore {
 
         int nextWear = Math.max(0, state.barrelWearBp() - wearRestoreBp);
         int nextFouling = Math.max(0, state.foulingBp() - foulingClearBp);
-        boolean clearFault = faulted && (wearRestoreBp > 0 || foulingClearBp > 0);
+        boolean clearFault = faulted && (wearRestoreBp > 0
+                || (foulingClearBp > 0 && existingFault.faultType() != FaultType.CHAMBER_RUPTURE));
         WeaponFsmState nextFsm = clearFault
                 ? ((!weapon.openBolt() && state.hasChamberedRound() && state.fireMode() != FireMode.SAFE)
                         ? WeaponFsmState.READY

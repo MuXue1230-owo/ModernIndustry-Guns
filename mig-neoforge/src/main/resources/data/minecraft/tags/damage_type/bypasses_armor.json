@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "mig:bullet"
+    "mig:bullet",
+    "mig:chamber_rupture"
   ]
 }

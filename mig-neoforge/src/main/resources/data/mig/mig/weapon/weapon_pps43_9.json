@@ -14,7 +14,7 @@
   "capacity": 35,
   "base_faults_per_10k": {
     "failure_to_feed": 9,
-    "stovepipe": 7
+    "fte": 7
   },
   "slots": [
     "optic",

@@ -107,11 +107,12 @@ public class GunsmithBenchMenu extends AbstractContainerMenu {
                     if (w.isEmpty()) return -1;
                     ServicePartsData sp = w.getOrDefault(MigRegistriesNeo.SERVICE_PARTS.get(), ServicePartsData.EMPTY);
                     var inst = sp.get(spSlot);
-                    if (inst != null) return inst.wearBp() / 100;
                     if (spSlot == ServicePartSlot.BARREL) {
                         WeaponStateData st = w.getOrDefault(MigRegistriesNeo.WEAPON_STATE.get(), WeaponStateData.DEFAULT);
-                        return st.barrelWearBp() / 100;
+                        int bp = inst != null ? Math.max(inst.wearBp(), st.barrelWearBp()) : st.barrelWearBp();
+                        return bp / 100;
                     }
+                    if (inst != null) return inst.wearBp() / 100;
                     return -1;
                 }
 
@@ -125,6 +126,15 @@ public class GunsmithBenchMenu extends AbstractContainerMenu {
 
     public int serviceWearPercent(ServicePartSlot slot) {
         return serviceWearPct[slot.ordinal()];
+    }
+
+    public boolean isWornOutLocked() {
+        for (ServicePartSlot slot : ServicePartSlot.values()) {
+            if (serviceWearPercent(slot) >= 100) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public FaultType diagnosedFault() {

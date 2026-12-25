@@ -168,11 +168,17 @@ public final class MigClientEvents {
             gg.drawString(font, Component.translatable("gui.mig.bench.slot.weapon"), 8, 56, 0xFF8FA0B8, false);
             FaultType diag = menu.diagnosedFault();
             boolean hasItem = menu.getSlot(0).hasItem();
+            boolean wornOut = hasItem && menu.isWornOutLocked();
             Component diagText = !hasItem ? Component.translatable("gui.mig.bench.status.ready")
-                    : (diag == FaultType.NONE ? Component.translatable("gui.mig.bench.status.ok")
-                    : Component.translatable("gui.mig.bench.status.fail",
-                    Component.translatable("gui.mig.fault." + diag.name().toLowerCase(java.util.Locale.ROOT))));
-            int diagColor = !hasItem ? 0xFF88909C : (diag == FaultType.NONE ? 0xFF60D080 : 0xFFE86050);
+                    : (diag != FaultType.NONE
+                    ? Component.translatable("gui.mig.bench.status.fail",
+                    Component.translatable("gui.mig.fault." + diag.id()))
+                    : (wornOut
+                    ? Component.translatable("gui.mig.bench.status.worn_out")
+                    : Component.translatable("gui.mig.bench.status.ok")));
+            int diagColor = !hasItem ? 0xFF88909C
+                    : (diag != FaultType.NONE ? 0xFFE86050
+                    : (wornOut ? 0xFFE89040 : 0xFF60D080));
             gg.drawString(font, diagText, 8, 92, diagColor, false);
             if (hasItem) {
                 Component wear = Component.translatable("gui.mig.bench.wear",

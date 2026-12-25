@@ -1550,8 +1550,16 @@ def generate_tags_and_loot(data_dir: Path) -> None:
         },
     )
     write_json(
+        data_dir / "mig" / "damage_type" / "chamber_rupture.json",
+        {
+            "exhaustion": 0.2,
+            "message_id": "mig.chamber_rupture",
+            "scaling": "never",
+        },
+    )
+    write_json(
         data_dir / "minecraft" / "tags" / "damage_type" / "bypasses_armor.json",
-        {"replace": False, "values": ["mig:bullet"]},
+        {"replace": False, "values": ["mig:bullet", "mig:chamber_rupture"]},
     )
     write_json(
         data_dir / "minecraft" / "tags" / "damage_type" / "is_projectile.json",

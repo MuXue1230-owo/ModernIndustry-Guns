@@ -14,7 +14,7 @@
   "capacity": 5,
   "base_faults_per_10k": {
     "misfire": 5,
-    "stovepipe": 4
+    "fte": 4
   },
   "slots": [
     "optic",

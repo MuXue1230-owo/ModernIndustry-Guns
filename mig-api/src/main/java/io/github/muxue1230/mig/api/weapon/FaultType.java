@@ -12,8 +12,14 @@ public enum FaultType {
     FAILURE_TO_FEED("failure_to_feed", FaultLevel.LEVEL_2),
     /** Level 2: Failure to eject / stovepipe — cleared via rack/eject. */
     STOVEPIPE("stovepipe", FaultLevel.LEVEL_2),
+    /** Level 2: Failure to extract / broken casing — cleared via bolt lock/rack. */
+    FTE("fte", FaultLevel.LEVEL_2),
+    /** Level 2: Squib load / bore obstruction — cleared via rod/rack before firing next round. */
+    SQUIB_LOAD("squib_load", FaultLevel.LEVEL_2),
     /** Level 3: Double feed — requires strict 4-step clearance (Alt+R -> G -> R -> G). */
-    DOUBLE_FEED("double_feed", FaultLevel.LEVEL_3);
+    DOUBLE_FEED("double_feed", FaultLevel.LEVEL_3),
+    /** Level 3: Overpressure chamber rupture — locks weapon pending gunsmith bench repair. */
+    CHAMBER_RUPTURE("chamber_rupture", FaultLevel.LEVEL_3);
 
     private final String id;
     private final FaultLevel level;

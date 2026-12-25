@@ -33,13 +33,19 @@ import io.github.muxue1230.mig.weapon.catalog.MigCanonicalCatalog;
 import io.github.muxue1230.mig.weapon.fsm.WeaponFsmEngine;
 import io.github.muxue1230.mig.weapon.mag.MagazineOps;
 import io.github.muxue1230.mig.weapon.service.WeaponFireCoordinator;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -58,6 +64,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * Server-authoritative weapon packet handler &amp; per-tick FSM/thermal coordinator.
  */
 public final class MigServerWeaponHandler {
+    public static final ResourceKey<DamageType> CHAMBER_RUPTURE_DAMAGE_TYPE = ResourceKey.create(
+            Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, "chamber_rupture")
+    );
     private static final double ACOUSTIC_RADIUS = 256.0;
     /** ±15 degrees lag tolerance for client aim validation in 0.01 mrad. */
     public static final int MAX_AIM_TOLERANCE_001_MRAD = 26_200;
@@ -176,7 +185,11 @@ public final class MigServerWeaponHandler {
             PLAYER_BURST.remove(player.getUUID());
         }
 
-        applyFsmResult(player, held, spec, res.fsmResult(), res.burstShotFired() || res.fsmResult().soundClick(), true);
+        applyFsmResult(player, held, spec, res.fsmResult(),
+                res.burstShotFired() || res.fsmResult().soundClick() || res.chamberRuptured(), true);
+        if (res.chamberRuptured()) {
+            applyChamberRuptureEffect(player, res.shooterDamageMilliHp());
+        }
         if ((res.fsmResult().cookOffFired() || res.burstShotFired()) && res.fsmResult().firedAmmoId() != null) {
             AmmoSpec ammo = MigCanonicalCatalog.findAmmo(res.fsmResult().firedAmmoId()).orElse(null);
             if (ammo != null && !res.cookOffProjectiles().isEmpty()) {
@@ -193,7 +206,8 @@ public final class MigServerWeaponHandler {
                 }
             }
         }
-        if (res.burstShotFired()
+        if (res.chamberRuptured()
+                || res.burstShotFired()
                 || res.fsmResult().cookOffFired()
                 || res.fsmResult().state().fsmState() != state.fsmState()
                 || !Objects.equals(res.fsmResult().state().chamberedAmmoId(), state.chamberedAmmoId())
@@ -258,6 +272,9 @@ public final class MigServerWeaponHandler {
         }
 
         applyFsmResult(player, held, spec, res.fsmResult(), true, true);
+        if (res.chamberRuptured()) {
+            applyChamberRuptureEffect(player, res.shooterDamageMilliHp());
+        }
 
         if (res.shotFired() && res.fsmResult().firedAmmoId() != null) {
             AmmoSpec ammo = MigCanonicalCatalog.findAmmo(res.fsmResult().firedAmmoId()).orElse(null);
@@ -318,15 +335,23 @@ public final class MigServerWeaponHandler {
             }
         }
 
+        WeaponStateData preState = readState(held, spec);
+        HiddenFaultData preFault = readHiddenFault(held);
+        WeaponFsmState preFsm = preState.fsmState();
+
         WeaponFsmEngine.FsmStepResult res = WeaponFsmEngine.handleReload(
-                spec, readState(held, spec), readHiddenFault(held), currentMag, replacementMag,
+                spec, preState, preFault, currentMag, replacementMag,
                 held.getOrDefault(MigRegistriesNeo.OPTIC_STATE.get(), OpticStateData.DEFAULT),
                 heldAttach,
                 serviceParts,
                 pkt, player.serverLevel().getGameTime()
         );
 
-        if (res.ejectedAmmoId() != null) {
+        if (res.ejectedAmmoId() != null
+                && !preFault.isFaulted()
+                && preFsm != WeaponFsmState.FAULTED
+                && preFsm != WeaponFsmState.CLEARING_STAGE_1
+                && preFsm != WeaponFsmState.CLEARING_STAGE_2) {
             MigPlatform.registries().findItem(res.ejectedAmmoId()).ifPresent(item ->
                     player.getInventory().placeItemBackInInventory(new ItemStack(item, 1)));
         }
@@ -432,14 +457,22 @@ public final class MigServerWeaponHandler {
         WeaponSpec spec = MigCanonicalCatalog.findWeapon(weaponItem.weaponId()).orElse(null);
         if (spec == null) return;
 
+        WeaponStateData preState = readState(held, spec);
+        HiddenFaultData preFault = readHiddenFault(held);
+        WeaponFsmState preFsm = preState.fsmState();
+
         WeaponFsmEngine.FsmStepResult res = WeaponFsmEngine.handleClearStep(
-                spec, readState(held, spec), readHiddenFault(held), readMag(held, spec),
+                spec, preState, preFault, readMag(held, spec),
                 held.getOrDefault(MigRegistriesNeo.OPTIC_STATE.get(), OpticStateData.DEFAULT),
                 held.getOrDefault(MigRegistriesNeo.ATTACHMENTS.get(), AttachmentsData.EMPTY),
                 held.getOrDefault(MigRegistriesNeo.SERVICE_PARTS.get(), ServicePartsData.EMPTY),
                 pkt
         );
-        if (res.ejectedAmmoId() != null) {
+        if (res.ejectedAmmoId() != null
+                && !preFault.isFaulted()
+                && preFsm != WeaponFsmState.FAULTED
+                && preFsm != WeaponFsmState.CLEARING_STAGE_1
+                && preFsm != WeaponFsmState.CLEARING_STAGE_2) {
             MigPlatform.registries().findItem(res.ejectedAmmoId()).ifPresent(item ->
                     player.getInventory().placeItemBackInInventory(new ItemStack(item, 1)));
         }
@@ -521,6 +554,29 @@ public final class MigServerWeaponHandler {
                 level.playSound(null, player.blockPosition(), MigRegistriesNeo.SOUND_MAG_IN.get(), SoundSource.PLAYERS, 0.7f, 1.0f);
             }
         }
+    }
+
+    private static void applyChamberRuptureEffect(ServerPlayer player, int shooterDamageMilliHp) {
+        ServerLevel level = player.serverLevel();
+        float damage = Math.max(0.5f, shooterDamageMilliHp / 1000.0f);
+        ResourceKey<DamageType> dmgKey = level.registryAccess()
+                .registryOrThrow(Registries.DAMAGE_TYPE)
+                .containsKey(CHAMBER_RUPTURE_DAMAGE_TYPE)
+                ? CHAMBER_RUPTURE_DAMAGE_TYPE
+                : DamageTypes.EXPLOSION;
+        var source = level.damageSources().source(dmgKey);
+        int prevInvuln = player.invulnerableTime;
+        player.invulnerableTime = 0;
+        boolean hurt = player.hurt(source, damage);
+        if (!hurt) {
+            player.invulnerableTime = prevInvuln;
+        }
+        level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(),
+                SoundSource.PLAYERS, 0.9f, 1.15f);
+        Vec3 eye = player.getEyePosition();
+        Vec3 muzzle = eye.add(player.getLookAngle().scale(0.45));
+        level.sendParticles(ParticleTypes.SMOKE, muzzle.x, muzzle.y, muzzle.z, 12, 0.12, 0.12, 0.12, 0.04);
+        level.sendParticles(ParticleTypes.FLAME, muzzle.x, muzzle.y, muzzle.z, 6, 0.08, 0.08, 0.08, 0.03);
     }
 
     private static void sendSync(ServerPlayer player, WeaponSpec spec, WeaponFsmEngine.FsmStepResult res) {

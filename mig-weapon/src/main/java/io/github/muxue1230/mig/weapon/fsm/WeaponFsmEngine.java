@@ -225,7 +225,8 @@ public final class WeaponFsmEngine {
         MigCanonicalCatalog.AttachmentModifiers attMods = MigCanonicalCatalog.aggregateModifiers(attachments);
         MigCanonicalCatalog.ServicePartEffects spEffects = MigCanonicalCatalog.aggregateServiceParts(serviceParts);
 
-        boolean liveChambered = !weapon.openBolt() && state.hasChamberedRound() && !fault.isFaulted();
+        boolean wornOutLocked = isWornOutLocked(state, serviceParts);
+        boolean liveChambered = !weapon.openBolt() && state.hasChamberedRound() && !fault.isFaulted() && !wornOutLocked;
         BarrelThermalModel.ThermalTickResult thermal = BarrelThermalModel.tick(weapon, state, liveChambered, attMods.heatModBp());
 
         WeaponStateData curState = new WeaponStateData(
@@ -247,7 +248,7 @@ public final class WeaponFsmEngine {
         boolean cookOffFired = false;
         ResourceLocation firedAmmoId = null;
 
-        if (thermal.cookOffDischarged() && curState.hasChamberedRound()) {
+        if (!wornOutLocked && thermal.cookOffDischarged() && curState.hasChamberedRound()) {
             ResourceLocation ammoId = curState.chamberedAmmoId();
             AmmoSpec ammo = ammoId != null ? MigCanonicalCatalog.findAmmo(ammoId).orElse(null) : null;
             int heatedTemp = ammo != null
@@ -517,7 +518,7 @@ public final class WeaponFsmEngine {
             AmmoSpec ammo = ammoId != null ? MigCanonicalCatalog.findAmmo(ammoId).orElse(null) : null;
             FaultType induced = squibActive
                     ? FaultType.NONE
-                    : rollMalfunction(weapon, state, ammo, spEffects, faultRoll10k);
+                    : rollMalfunction(weapon, state, ammo, serviceParts, spEffects, faultRoll10k);
             if (induced == FaultType.MISFIRE) {
                 WeaponStateData faultedState = new WeaponStateData(
                         WeaponFsmState.FAULTED, state.fireMode(), ammoId,
@@ -588,7 +589,7 @@ public final class WeaponFsmEngine {
         AmmoSpec ammo = ammoId != null ? MigCanonicalCatalog.findAmmo(ammoId).orElse(null) : null;
         FaultType induced = squibActive
                 ? FaultType.NONE
-                : rollMalfunction(weapon, state, ammo, spEffects, faultRoll10k);
+                : rollMalfunction(weapon, state, ammo, serviceParts, spEffects, faultRoll10k);
         if (induced == FaultType.MISFIRE) {
             WeaponStateData faultedState = new WeaponStateData(
                     WeaponFsmState.FAULTED, state.fireMode(), ammoId,
@@ -1358,9 +1359,14 @@ public final class WeaponFsmEngine {
         boolean boltLocked = false;
 
         if (weapon.openBolt()) {
-            nextFsm = (!nextMag.isEmpty() && state.fireMode() != FireMode.SAFE)
-                    ? WeaponFsmState.READY
-                    : WeaponFsmState.IDLE;
+            if (!nextMag.isEmpty() && state.fireMode() != FireMode.SAFE) {
+                nextFsm = WeaponFsmState.READY;
+            } else if (nextMag.isEmpty()) {
+                boltLocked = true;
+                nextFsm = WeaponFsmState.BOLT_LOCKED_EMPTY;
+            } else {
+                nextFsm = WeaponFsmState.IDLE;
+            }
         } else if (!nextMag.isEmpty()) {
             MagazineOps.PopResult pop = MagazineOps.popTopRound(nextMag);
             nextMag = pop.updated();
@@ -1391,11 +1397,17 @@ public final class WeaponFsmEngine {
         MagazineStateData nextMag = insertedMag;
         ResourceLocation nextChamber = null;
         WeaponFsmState nextFsm;
+        boolean boltLocked = false;
 
         if (weapon.openBolt()) {
-            nextFsm = (!nextMag.isEmpty() && state.fireMode() != FireMode.SAFE)
-                    ? WeaponFsmState.READY
-                    : WeaponFsmState.IDLE;
+            if (!nextMag.isEmpty() && state.fireMode() != FireMode.SAFE) {
+                nextFsm = WeaponFsmState.READY;
+            } else if (nextMag.isEmpty()) {
+                boltLocked = true;
+                nextFsm = WeaponFsmState.BOLT_LOCKED_EMPTY;
+            } else {
+                nextFsm = WeaponFsmState.IDLE;
+            }
         } else if (!nextMag.isEmpty()) {
             MagazineOps.PopResult pop = MagazineOps.popTopRound(nextMag);
             nextMag = pop.updated();
@@ -1408,7 +1420,7 @@ public final class WeaponFsmEngine {
         WeaponStateData ready = new WeaponStateData(
                 nextFsm, state.fireMode(), nextChamber,
                 state.barrelTemp01K(), state.barrelWearBp(), state.foulingBp(),
-                false, 0, 0, FaultType.NONE, 0, 0
+                boltLocked, 0, 0, FaultType.NONE, 0, 0
         );
         return buildResult(weapon, ready, HiddenFaultData.NONE, nextMag, opticState, attachments, serviceParts,
                 true, false, false, null, null, false, true, false, true, null);
@@ -1420,12 +1432,15 @@ public final class WeaponFsmEngine {
             WeaponSpec weapon,
             WeaponStateData state,
             @Nullable AmmoSpec ammo,
+            ServicePartsData serviceParts,
             MigCanonicalCatalog.ServicePartEffects spEffects,
             int roll10k
     ) {
         int clampedRoll = MigFixedMath.clamp(roll10k, 0, 9_999);
         int foulingScaled = (int) (((long) state.foulingBp() * weapon.handling().foulingSensitivityBp()) / MigConstants.BP_ONE);
-        int conditionScaleBp = MigConstants.BP_ONE + (foulingScaled / 2) + (state.barrelWearBp() / 2);
+        InstalledServicePart barrel = serviceParts.get(ServicePartSlot.BARREL);
+        int effBarrelWearBp = barrel != null ? Math.max(barrel.wearBp(), state.barrelWearBp()) : state.barrelWearBp();
+        int conditionScaleBp = MigConstants.BP_ONE + (foulingScaled / 2) + (effBarrelWearBp / 2);
         int ammoFoulingBp = ammo != null ? ammo.foulingBp() : MigConstants.BP_ONE;
 
         int cursor = 0;
@@ -1480,10 +1495,14 @@ public final class WeaponFsmEngine {
                 ? (int) Math.max(6_000L, Math.min(20_000L, (ammo.chamberPressurePa() * MigConstants.BP_ONE) / 380_000_000L))
                 : MigConstants.BP_ONE;
         int barrelDelta = scaledWearDelta(2, ammoWear, spEffects.barrelLifeBp());
-        int nextBarrelWear = Math.min(MAX_WEAR_BP, currentBarrelWearBp + barrelDelta);
+        InstalledServicePart existingBarrel = serviceParts.get(ServicePartSlot.BARREL);
+        int baseBarrelWear = existingBarrel != null
+                ? Math.max(existingBarrel.wearBp(), currentBarrelWearBp)
+                : currentBarrelWearBp;
+        int nextBarrelWear = Math.min(MAX_WEAR_BP, baseBarrelWear + barrelDelta);
 
         ServicePartsData nextParts = serviceParts;
-        if (nextParts.get(ServicePartSlot.BARREL) != null) {
+        if (existingBarrel != null) {
             nextParts = nextParts.withWear(ServicePartSlot.BARREL, nextBarrelWear);
         }
         InstalledServicePart bcg = nextParts.get(ServicePartSlot.BOLT_CARRIER);

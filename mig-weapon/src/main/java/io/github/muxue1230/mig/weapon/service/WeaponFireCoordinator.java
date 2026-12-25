@@ -53,6 +53,17 @@ public final class WeaponFireCoordinator {
 
     private WeaponFireCoordinator() {}
 
+    /**
+     * Per-shot ballistic payload preserved for every shot actually discharged within a tick
+     * (including multi-shot hyper-bursts and mixed-ammo magazines).
+     */
+    public record FiredShot(
+            ResourceLocation ammoId,
+            InternalBallistics.InternalSolution internalSolution,
+            List<ExternalBallistics.ProjectileState> projectiles,
+            List<S2CBallisticEventPacket> ballisticEvents
+    ) {}
+
     public record FireResolution(
             WeaponFsmEngine.FsmStepResult fsmResult,
             LeanKinematics.LeanPose leanPose,
@@ -63,7 +74,8 @@ public final class WeaponFireCoordinator {
             int soundModBp,
             boolean suppressed,
             boolean chamberRuptured,
-            int shooterDamageMilliHp
+            int shooterDamageMilliHp,
+            List<FiredShot> firedShots
     ) {
         /** Backwards-compatible 8-arg constructor. */
         public FireResolution(
@@ -77,11 +89,28 @@ public final class WeaponFireCoordinator {
                 boolean suppressed
         ) {
             this(fsmResult, leanPose, internalSolution, spawnedProjectiles, ballisticEvents,
-                    syncPacket, soundModBp, suppressed, false, 0);
+                    syncPacket, soundModBp, suppressed, false, 0, List.of());
+        }
+
+        /** Backwards-compatible 10-arg constructor. */
+        public FireResolution(
+                WeaponFsmEngine.FsmStepResult fsmResult,
+                LeanKinematics.LeanPose leanPose,
+                @Nullable InternalBallistics.InternalSolution internalSolution,
+                List<ExternalBallistics.ProjectileState> spawnedProjectiles,
+                List<S2CBallisticEventPacket> ballisticEvents,
+                S2CWeaponSyncPacket syncPacket,
+                int soundModBp,
+                boolean suppressed,
+                boolean chamberRuptured,
+                int shooterDamageMilliHp
+        ) {
+            this(fsmResult, leanPose, internalSolution, spawnedProjectiles, ballisticEvents,
+                    syncPacket, soundModBp, suppressed, chamberRuptured, shooterDamageMilliHp, List.of());
         }
 
         public boolean shotFired() {
-            return fsmResult.shotFired();
+            return !firedShots.isEmpty() || fsmResult.shotFired();
         }
     }
 
@@ -95,7 +124,8 @@ public final class WeaponFireCoordinator {
             int soundModBp,
             boolean suppressed,
             boolean chamberRuptured,
-            int shooterDamageMilliHp
+            int shooterDamageMilliHp,
+            List<FiredShot> firedShots
     ) {
         /** Backwards-compatible 5-arg constructor. */
         public TickResolution(
@@ -106,7 +136,7 @@ public final class WeaponFireCoordinator {
                 S2CWeaponSyncPacket syncPacket
         ) {
             this(fsmResult, cookOffInternalSolution, cookOffProjectiles, ballisticEvents, syncPacket,
-                    false, MigConstants.BP_ONE, false, false, 0);
+                    false, MigConstants.BP_ONE, false, false, 0, List.of());
         }
 
         /** Backwards-compatible 8-arg constructor. */
@@ -121,7 +151,24 @@ public final class WeaponFireCoordinator {
                 boolean suppressed
         ) {
             this(fsmResult, cookOffInternalSolution, cookOffProjectiles, ballisticEvents, syncPacket,
-                    burstShotFired, soundModBp, suppressed, false, 0);
+                    burstShotFired, soundModBp, suppressed, false, 0, List.of());
+        }
+
+        /** Backwards-compatible 10-arg constructor. */
+        public TickResolution(
+                WeaponFsmEngine.FsmStepResult fsmResult,
+                @Nullable InternalBallistics.InternalSolution cookOffInternalSolution,
+                List<ExternalBallistics.ProjectileState> cookOffProjectiles,
+                List<S2CBallisticEventPacket> ballisticEvents,
+                S2CWeaponSyncPacket syncPacket,
+                boolean burstShotFired,
+                int soundModBp,
+                boolean suppressed,
+                boolean chamberRuptured,
+                int shooterDamageMilliHp
+        ) {
+            this(fsmResult, cookOffInternalSolution, cookOffProjectiles, ballisticEvents, syncPacket,
+                    burstShotFired, soundModBp, suppressed, chamberRuptured, shooterDamageMilliHp, List.of());
         }
     }
 
@@ -155,11 +202,21 @@ public final class WeaponFireCoordinator {
             @Nullable ServicePartsData serviceParts,
             int workmanship
     ) {
+        return computeMaxSafePressurePa(weapon, state, serviceParts, workmanship, MigConstants.DEFAULT_HEAT_TREATMENT);
+    }
+
+    public static long computeMaxSafePressurePa(
+            WeaponSpec weapon,
+            WeaponStateData state,
+            @Nullable ServicePartsData serviceParts,
+            int workmanship,
+            int heatTreatment
+    ) {
         long baseSafePa = baseMaxSafePressurePa(weapon);
         InstalledServicePart barrel = serviceParts != null ? serviceParts.get(ServicePartSlot.BARREL) : null;
         int effWorkmanship = barrel != null ? Math.min(workmanship, barrel.workmanship()) : workmanship;
-        int effHeatTreatment = barrel != null ? barrel.heatTreatment() : MigConstants.DEFAULT_HEAT_TREATMENT;
-        int effBarrelWearBp = barrel != null ? barrel.wearBp() : state.barrelWearBp();
+        int effHeatTreatment = barrel != null ? barrel.heatTreatment() : heatTreatment;
+        int effBarrelWearBp = barrel != null ? Math.max(barrel.wearBp(), state.barrelWearBp()) : state.barrelWearBp();
         return InternalBallistics.effectiveSafePressurePa(baseSafePa, effWorkmanship, effHeatTreatment, effBarrelWearBp);
     }
 
@@ -263,6 +320,42 @@ public final class WeaponFireCoordinator {
             long dispersionSeed,
             boolean proneOrBrace
     ) {
+        return resolveFire(
+                entityId, handSlot, weapon, state, fault, mag, opticState, attachments, serviceParts, pkt,
+                baseEyeXUm, baseEyeYUm, baseEyeZUm, wallDistanceFromCenterUm,
+                ambientTemp01K, workmanship, MigConstants.DEFAULT_HEAT_TREATMENT,
+                gameTick, faultRoll10k, dispersionSeed, proneOrBrace
+        );
+    }
+
+    /**
+     * Resolves a client {@link C2SFirePacket} on the server with replaceable service-part modifiers,
+     * receiver {@code mi:heat_treatment}, integral suppression, brace/prone posture, optic zeroing,
+     * and attachment modifiers.
+     */
+    public static FireResolution resolveFire(
+            int entityId,
+            int handSlot,
+            WeaponSpec weapon,
+            WeaponStateData state,
+            HiddenFaultData fault,
+            MagazineStateData mag,
+            OpticStateData opticState,
+            AttachmentsData attachments,
+            @Nullable ServicePartsData serviceParts,
+            C2SFirePacket pkt,
+            long baseEyeXUm,
+            long baseEyeYUm,
+            long baseEyeZUm,
+            long wallDistanceFromCenterUm,
+            int ambientTemp01K,
+            int workmanship,
+            int heatTreatment,
+            long gameTick,
+            int faultRoll10k,
+            long dispersionSeed,
+            boolean proneOrBrace
+    ) {
         Objects.requireNonNull(weapon, "weapon");
         Objects.requireNonNull(state, "state");
         Objects.requireNonNull(fault, "fault");
@@ -289,6 +382,7 @@ public final class WeaponFireCoordinator {
         InternalBallistics.InternalSolution internal = null;
         List<ExternalBallistics.ProjectileState> projectiles = new ArrayList<>();
         List<S2CBallisticEventPacket> events = new ArrayList<>();
+        List<FiredShot> firedShots = new ArrayList<>();
         boolean chamberRuptured = false;
         int shooterDamageMilliHp = 0;
 
@@ -302,21 +396,26 @@ public final class WeaponFireCoordinator {
                 long effectivePressurePa = squibObstructed
                         ? InternalBallistics.squibObstructedPressurePa(sol.effectiveChamberPressurePa())
                         : sol.effectiveChamberPressurePa();
-                long maxSafePressurePa = computeMaxSafePressurePa(weapon, state, safeParts, workmanship);
+                long maxSafePressurePa = computeMaxSafePressurePa(weapon, state, safeParts, workmanship, heatTreatment);
                 if (!InternalBallistics.isChamberPressureSafe(effectivePressurePa, maxSafePressurePa)) {
                     fsm = WeaponFsmEngine.applyChamberRupture(weapon, fsm, gameTick);
                     chamberRuptured = true;
                     shooterDamageMilliHp = computeRuptureDamageMilliHp(effectivePressurePa, maxSafePressurePa, sol.totalEnergyJ());
                     internal = sol;
                 } else {
+                    List<ExternalBallistics.ProjectileState> shotProjectiles = new ArrayList<>();
+                    List<S2CBallisticEventPacket> shotEvents = new ArrayList<>();
                     internal = appendSolvedShotBallistics(
                             entityId, weapon, ammo, sol,
                             leanPose.eyeXUm(), leanPose.eyeYUm(), leanPose.eyeZUm(),
                             pkt.yaw001Mrad(), pkt.pitch001Mrad(),
                             opticState, attachments, mods, spEffects,
                             pkt.breathHold(), proneOrBrace,
-                            dispersionSeed, projectiles, events
+                            dispersionSeed, shotProjectiles, shotEvents
                     );
+                    projectiles.addAll(shotProjectiles);
+                    events.addAll(shotEvents);
+                    firedShots.add(new FiredShot(ammo.id(), internal, List.copyOf(shotProjectiles), List.copyOf(shotEvents)));
 
                     // Multi-shot-per-tick hyper-burst support (e.g. AN-94 1800 RPM 2-round burst)
                     int maxExtra = Math.max(0, weapon.handling().burstCount() - 1);
@@ -349,7 +448,7 @@ public final class WeaponFireCoordinator {
                         long followEffPressure = followSquib
                                 ? InternalBallistics.squibObstructedPressurePa(followSol.effectiveChamberPressurePa())
                                 : followSol.effectiveChamberPressurePa();
-                        long followMaxSafe = computeMaxSafePressurePa(weapon, burstPreState, followFsm.serviceParts(), workmanship);
+                        long followMaxSafe = computeMaxSafePressurePa(weapon, burstPreState, followFsm.serviceParts(), workmanship, heatTreatment);
                         if (!InternalBallistics.isChamberPressureSafe(followEffPressure, followMaxSafe)) {
                             fsm = WeaponFsmEngine.applyChamberRupture(weapon, followFsm, gameTick);
                             chamberRuptured = true;
@@ -364,14 +463,19 @@ public final class WeaponFireCoordinator {
                                 -MigTrigLut.QUARTER_TURN + 100,
                                 MigTrigLut.QUARTER_TURN - 100
                         );
+                        List<ExternalBallistics.ProjectileState> followProjectiles = new ArrayList<>();
+                        List<S2CBallisticEventPacket> followEvents = new ArrayList<>();
                         internal = appendSolvedShotBallistics(
                                 entityId, weapon, followAmmo, followSol,
                                 leanPose.eyeXUm(), leanPose.eyeYUm(), leanPose.eyeZUm(),
                                 pkt.yaw001Mrad(), followPitch,
                                 opticState, attachments, mods, followSp,
                                 pkt.breathHold(), proneOrBrace,
-                                dispersionSeed ^ (0x9E3779B97F4A7C15L * (extra + 1)), projectiles, events
+                                dispersionSeed ^ (0x9E3779B97F4A7C15L * (extra + 1)), followProjectiles, followEvents
                         );
+                        projectiles.addAll(followProjectiles);
+                        events.addAll(followEvents);
+                        firedShots.add(new FiredShot(followAmmo.id(), internal, List.copyOf(followProjectiles), List.copyOf(followEvents)));
                     }
                 }
             }
@@ -381,7 +485,7 @@ public final class WeaponFireCoordinator {
                 entityId, handSlot, fsm.state(), fsm.magazine().count(), fsm.boltOffsetBp()
         );
         return new FireResolution(fsm, leanPose, internal, List.copyOf(projectiles), List.copyOf(events),
-                sync, soundModBp, suppressed, chamberRuptured, shooterDamageMilliHp);
+                sync, soundModBp, suppressed, chamberRuptured, shooterDamageMilliHp, List.copyOf(firedShots));
     }
 
     private static InternalBallistics.InternalSolution appendSolvedShotBallistics(
@@ -544,6 +648,45 @@ public final class WeaponFireCoordinator {
             boolean breathHold,
             boolean proneOrBrace
     ) {
+        return tickWeapon(
+                entityId, handSlot, weapon, state, fault, mag, opticState, attachments, serviceParts,
+                baseEyeXUm, baseEyeYUm, baseEyeZUm, yaw001Mrad, pitch001Mrad,
+                leanBp, wallDistanceFromCenterUm,
+                ambientTemp01K, workmanship, MigConstants.DEFAULT_HEAT_TREATMENT,
+                gameTick, faultRoll10k, breathHold, proneOrBrace
+        );
+    }
+
+    /**
+     * Advances weapon FSM, replaceable service parts, receiver {@code mi:heat_treatment},
+     * burst follow-up shots (preserving active lean, wall-clearance, and breath-hold),
+     * and barrel cooling by one server tick.
+     */
+    public static TickResolution tickWeapon(
+            int entityId,
+            int handSlot,
+            WeaponSpec weapon,
+            WeaponStateData state,
+            HiddenFaultData fault,
+            MagazineStateData mag,
+            OpticStateData opticState,
+            AttachmentsData attachments,
+            @Nullable ServicePartsData serviceParts,
+            long baseEyeXUm,
+            long baseEyeYUm,
+            long baseEyeZUm,
+            int yaw001Mrad,
+            int pitch001Mrad,
+            int leanBp,
+            long wallDistanceFromCenterUm,
+            int ambientTemp01K,
+            int workmanship,
+            int heatTreatment,
+            long gameTick,
+            int faultRoll10k,
+            boolean breathHold,
+            boolean proneOrBrace
+    ) {
         Objects.requireNonNull(weapon, "weapon");
         ServicePartsData safeParts = serviceParts != null ? serviceParts : ServicePartsData.EMPTY;
         MigCanonicalCatalog.AttachmentModifiers mods = MigCanonicalCatalog.aggregateModifiers(attachments);
@@ -558,6 +701,7 @@ public final class WeaponFireCoordinator {
         InternalBallistics.InternalSolution solution = null;
         List<ExternalBallistics.ProjectileState> projectiles = new ArrayList<>();
         List<S2CBallisticEventPacket> events = new ArrayList<>();
+        List<FiredShot> firedShots = new ArrayList<>();
         boolean burstShotFired = false;
         boolean chamberRuptured = false;
         int shooterDamageMilliHp = 0;
@@ -571,19 +715,19 @@ public final class WeaponFireCoordinator {
                 long effectivePressurePa = squibObstructed
                         ? InternalBallistics.squibObstructedPressurePa(solution.effectiveChamberPressurePa())
                         : solution.effectiveChamberPressurePa();
-                long maxSafePressurePa = computeMaxSafePressurePa(weapon, state, safeParts, workmanship);
+                long maxSafePressurePa = computeMaxSafePressurePa(weapon, state, safeParts, workmanship, heatTreatment);
                 if (!InternalBallistics.isChamberPressureSafe(effectivePressurePa, maxSafePressurePa)) {
                     fsm = WeaponFsmEngine.applyChamberRupture(weapon, fsm, gameTick);
                     chamberRuptured = true;
                     shooterDamageMilliHp = computeRuptureDamageMilliHp(effectivePressurePa, maxSafePressurePa, solution.totalEnergyJ());
                 } else {
-                    projectiles.addAll(spawnProjectiles(
+                    List<ExternalBallistics.ProjectileState> cookProjectiles = spawnProjectiles(
                             ammo, solution.muzzleVelocityMmS(),
                             baseEyeXUm, baseEyeYUm, baseEyeZUm,
                             yaw001Mrad, pitch001Mrad,
                             weapon.baseDispersion001Mrad() * 2, gameTick
-                    ));
-                    events.add(new S2CBallisticEventPacket(
+                    );
+                    List<S2CBallisticEventPacket> cookEvents = List.of(new S2CBallisticEventPacket(
                             S2CBallisticEventPacket.EventType.MUZZLE_REPORT,
                             ammo.id(),
                             baseEyeXUm, baseEyeYUm, baseEyeZUm,
@@ -593,6 +737,9 @@ public final class WeaponFireCoordinator {
                             ammo.tracer(),
                             entityId
                     ));
+                    projectiles.addAll(cookProjectiles);
+                    events.addAll(cookEvents);
+                    firedShots.add(new FiredShot(ammo.id(), solution, cookProjectiles, cookEvents));
                 }
             }
         } else if (fsm.state().burstRemaining() > 0
@@ -631,7 +778,7 @@ public final class WeaponFireCoordinator {
                 long effPressure = burstSquib
                         ? InternalBallistics.squibObstructedPressurePa(sol.effectiveChamberPressurePa())
                         : sol.effectiveChamberPressurePa();
-                long maxSafe = computeMaxSafePressurePa(weapon, burstPreState, burstFsm.serviceParts(), workmanship);
+                long maxSafe = computeMaxSafePressurePa(weapon, burstPreState, burstFsm.serviceParts(), workmanship, heatTreatment);
                 if (!InternalBallistics.isChamberPressureSafe(effPressure, maxSafe)) {
                     fsm = WeaponFsmEngine.applyChamberRupture(weapon, burstFsm, gameTick);
                     chamberRuptured = true;
@@ -642,6 +789,8 @@ public final class WeaponFireCoordinator {
                 burstShotFired = true;
                 firedInTick++;
                 MigCanonicalCatalog.ServicePartEffects burstSp = MigCanonicalCatalog.aggregateServiceParts(burstFsm.serviceParts());
+                List<ExternalBallistics.ProjectileState> shotProjectiles = new ArrayList<>();
+                List<S2CBallisticEventPacket> shotEvents = new ArrayList<>();
                 solution = appendSolvedShotBallistics(
                         entityId, weapon, burstAmmo, sol,
                         leanPose.eyeXUm(), leanPose.eyeYUm(), leanPose.eyeZUm(),
@@ -649,8 +798,11 @@ public final class WeaponFireCoordinator {
                         opticState, attachments, mods, burstSp,
                         breathHold, proneOrBrace,
                         gameTick ^ ((long) entityId << 16) ^ (firedInTick * 0x9E3779B97F4A7C15L),
-                        projectiles, events
+                        shotProjectiles, shotEvents
                 );
+                projectiles.addAll(shotProjectiles);
+                events.addAll(shotEvents);
+                firedShots.add(new FiredShot(burstAmmo.id(), solution, List.copyOf(shotProjectiles), List.copyOf(shotEvents)));
             }
         }
 
@@ -658,7 +810,7 @@ public final class WeaponFireCoordinator {
                 entityId, handSlot, fsm.state(), fsm.magazine().count(), fsm.boltOffsetBp()
         );
         return new TickResolution(fsm, solution, List.copyOf(projectiles), List.copyOf(events),
-                sync, burstShotFired, soundModBp, suppressed, chamberRuptured, shooterDamageMilliHp);
+                sync, burstShotFired, soundModBp, suppressed, chamberRuptured, shooterDamageMilliHp, List.copyOf(firedShots));
     }
 
     /**

@@ -48,11 +48,14 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import java.util.Locale;
@@ -952,12 +955,14 @@ public final class MigGameTests {
         Item ammo556Item = requireItem("mig:ammo_556_m855");
         Item ammo762Item = requireItem("mig:ammo_762x51_m80");
 
-        // 1. Closed-bolt M4A1 simple faults (MISFIRE, STOVEPIPE, FAILURE_TO_FEED, FTE) discard round (0 returned to inventory)
-        for (FaultType ft : List.of(FaultType.MISFIRE, FaultType.STOVEPIPE, FaultType.FAILURE_TO_FEED, FaultType.FTE)) {
+        // 1. Closed-bolt M4A1 simple faults (MISFIRE, STOVEPIPE, FAILURE_TO_FEED, FTE, SQUIB_LOAD) discard round
+        //    (0 returned to inventory) and advance mag.count() 10 -> 9 on re-chamber.
+        for (FaultType ft : List.of(FaultType.MISFIRE, FaultType.STOVEPIPE, FaultType.FAILURE_TO_FEED, FaultType.FTE, FaultType.SQUIB_LOAD)) {
             player.getInventory().clearContent();
             ItemStack m4 = new ItemStack(requireItem("mig:weapon_m4a1"), 1);
+            WeaponFsmState initialFsm = ft == FaultType.SQUIB_LOAD ? WeaponFsmState.READY : WeaponFsmState.FAULTED;
             m4.set(MigRegistriesNeo.WEAPON_STATE.get(), new WeaponStateData(
-                    WeaponFsmState.FAULTED, FireMode.AUTO, MigCanonicalCatalog.AMMO_556_M855,
+                    initialFsm, FireMode.AUTO, MigCanonicalCatalog.AMMO_556_M855,
                     MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE
             ));
             m4.set(MigRegistriesNeo.HIDDEN_FAULTS.get(), new HiddenFaultData(ft, 0, 10L));
@@ -972,50 +977,73 @@ public final class MigGameTests {
                     ft + " must clear via RACK_OR_CLEAR, got: " + afterFault);
             helper.assertTrue(!containsItem(player.getInventory(), ammo556Item),
                     "Clearing " + ft + " must discard dud/jammed round instead of returning ammo to inventory");
+            helper.assertTrue(m4.get(MigRegistriesNeo.MAGAZINE_STATE.get()).count() == 9,
+                    "Clearing closed-bolt " + ft + " must pop 1 replacement round (10 -> 9), got: "
+                            + m4.get(MigRegistriesNeo.MAGAZINE_STATE.get()).count());
         }
 
         // 2. Closed-bolt M4A1 DOUBLE_FEED 4-step clearance (Alt+R -> G -> R -> G) discards jammed round
-        player.getInventory().clearContent();
-        ItemStack dfM4 = new ItemStack(requireItem("mig:weapon_m4a1"), 1);
-        dfM4.set(MigRegistriesNeo.WEAPON_STATE.get(), new WeaponStateData(
-                WeaponFsmState.FAULTED, FireMode.AUTO, MigCanonicalCatalog.AMMO_556_M855,
-                MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE
-        ));
-        dfM4.set(MigRegistriesNeo.HIDDEN_FAULTS.get(), new HiddenFaultData(FaultType.DOUBLE_FEED, 0, 20L));
-        dfM4.set(MigRegistriesNeo.ATTACHMENTS.get(), AttachmentsData.EMPTY.withSlot(AttachmentSlot.MAGAZINE, MigCanonicalCatalog.PART_MAG_M4A1_30));
-        dfM4.set(MigRegistriesNeo.MAGAZINE_STATE.get(),
-                MagazineOps.createFilled(MigCanonicalCatalog.CALIBER_556X45, 30, MigCanonicalCatalog.AMMO_556_M855, 15));
-        player.setItemInHand(InteractionHand.MAIN_HAND, dfM4);
-
-        MigServerWeaponHandler.handleReload(player, new C2SReloadPacket(2, C2SReloadPacket.ReloadOp.BOLT_LOCK));
-        MigServerWeaponHandler.handleMagOp(player, new C2SMagOpPacket(3, C2SMagOpPacket.MagOp.STRIP_OR_INSERT));
-        MigServerWeaponHandler.handleClearStep(player, new C2SClearStepPacket(4, C2SClearStepPacket.ClearOp.RACK_OR_CLEAR));
-        helper.assertTrue(!containsItem(player.getInventory(), ammo556Item),
-                "DOUBLE_FEED Step 3 rack must discard jammed round without returning ammo to inventory");
-        MigServerWeaponHandler.handleMagOp(player, new C2SMagOpPacket(5, C2SMagOpPacket.MagOp.STRIP_OR_INSERT));
-        helper.assertTrue(dfM4.get(MigRegistriesNeo.WEAPON_STATE.get()).fsmState() == WeaponFsmState.READY,
-                "DOUBLE_FEED 4-step clearance must restore READY");
-
-        // 3. Open-bolt M240B faults (MISFIRE, STOVEPIPE, FAILURE_TO_FEED, FTE) never duplicate rounds
-        for (FaultType ft : List.of(FaultType.MISFIRE, FaultType.STOVEPIPE, FaultType.FAILURE_TO_FEED, FaultType.FTE)) {
+        //    Cover both empty-mag (count == 0 -> post-Step-4 count == 0) and full-mag (count == 30 -> post-Step-4 count == 29)
+        for (int magCount : new int[]{0, 30}) {
             player.getInventory().clearContent();
-            ItemStack m240 = new ItemStack(requireItem("mig:weapon_m240b"), 1);
-            ResourceLocation chambered = ft == FaultType.MISFIRE ? MigCanonicalCatalog.AMMO_762X51_M80 : null;
-            m240.set(MigRegistriesNeo.WEAPON_STATE.get(), new WeaponStateData(
-                    WeaponFsmState.FAULTED, FireMode.AUTO, chambered,
+            ItemStack dfM4 = new ItemStack(requireItem("mig:weapon_m4a1"), 1);
+            dfM4.set(MigRegistriesNeo.WEAPON_STATE.get(), new WeaponStateData(
+                    WeaponFsmState.FAULTED, FireMode.AUTO, MigCanonicalCatalog.AMMO_556_M855,
                     MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE
             ));
-            m240.set(MigRegistriesNeo.HIDDEN_FAULTS.get(), new HiddenFaultData(ft, 0, 30L));
-            m240.set(MigRegistriesNeo.ATTACHMENTS.get(), AttachmentsData.EMPTY.withSlot(AttachmentSlot.MAGAZINE, MigCanonicalCatalog.PART_MAG_M240B_100));
-            m240.set(MigRegistriesNeo.MAGAZINE_STATE.get(),
-                    MagazineOps.createFilled(MigCanonicalCatalog.CALIBER_762X51, 100, MigCanonicalCatalog.AMMO_762X51_M80, 20));
-            player.setItemInHand(InteractionHand.MAIN_HAND, m240);
+            dfM4.set(MigRegistriesNeo.HIDDEN_FAULTS.get(), new HiddenFaultData(FaultType.DOUBLE_FEED, 0, 20L));
+            dfM4.set(MigRegistriesNeo.ATTACHMENTS.get(), AttachmentsData.EMPTY.withSlot(AttachmentSlot.MAGAZINE, MigCanonicalCatalog.PART_MAG_M4A1_30));
+            dfM4.set(MigRegistriesNeo.MAGAZINE_STATE.get(),
+                    MagazineOps.createFilled(MigCanonicalCatalog.CALIBER_556X45, 30, MigCanonicalCatalog.AMMO_556_M855, magCount));
+            player.setItemInHand(InteractionHand.MAIN_HAND, dfM4);
 
-            MigServerWeaponHandler.handleClearStep(player, new C2SClearStepPacket(6, C2SClearStepPacket.ClearOp.RACK_OR_CLEAR));
-            helper.assertTrue(!containsItem(player.getInventory(), ammo762Item),
-                    "Open-bolt " + ft + " clearance must never return/duplicate rounds");
-            helper.assertTrue(m240.get(MigRegistriesNeo.MAGAZINE_STATE.get()).count() == 20,
-                    "Open-bolt " + ft + " clearance must preserve exact belt count (20)");
+            MigServerWeaponHandler.handleReload(player, new C2SReloadPacket(2, C2SReloadPacket.ReloadOp.BOLT_LOCK));
+            MigServerWeaponHandler.handleMagOp(player, new C2SMagOpPacket(3, C2SMagOpPacket.MagOp.STRIP_OR_INSERT));
+            MigServerWeaponHandler.handleClearStep(player, new C2SClearStepPacket(4, C2SClearStepPacket.ClearOp.RACK_OR_CLEAR));
+            helper.assertTrue(!containsItem(player.getInventory(), ammo556Item),
+                    "DOUBLE_FEED Step 3 rack (magCount=" + magCount + ") must discard jammed round without returning ammo");
+            MigServerWeaponHandler.handleMagOp(player, new C2SMagOpPacket(5, C2SMagOpPacket.MagOp.STRIP_OR_INSERT));
+            WeaponStateData postState = dfM4.get(MigRegistriesNeo.WEAPON_STATE.get());
+            MagazineStateData postMag = dfM4.get(MigRegistriesNeo.MAGAZINE_STATE.get());
+            if (magCount == 0) {
+                helper.assertTrue(postState.fsmState() == WeaponFsmState.IDLE && !postState.hasChamberedRound() && postMag.count() == 0,
+                        "DOUBLE_FEED empty-mag clear must yield IDLE, empty chamber, count=0; got " + postState + " mag=" + postMag);
+            } else {
+                helper.assertTrue(postState.fsmState() == WeaponFsmState.READY && postState.hasChamberedRound() && postMag.count() == 29,
+                        "DOUBLE_FEED full-mag clear must yield READY, chambered round, count=29; got " + postState + " mag=" + postMag);
+            }
+        }
+
+        // 3. Open-bolt M240B faults via RACK_OR_CLEAR, BOLT_LOCK (Level 2), and TAC_RELOAD (MISFIRE) never duplicate rounds
+        for (FaultType ft : List.of(FaultType.MISFIRE, FaultType.STOVEPIPE, FaultType.FAILURE_TO_FEED, FaultType.FTE)) {
+            for (String op : List.of("RACK", ft == FaultType.MISFIRE ? "TAC_RELOAD" : "BOLT_LOCK")) {
+                player.getInventory().clearContent();
+                ItemStack m240 = new ItemStack(requireItem("mig:weapon_m240b"), 1);
+                ResourceLocation chambered = ft == FaultType.MISFIRE ? MigCanonicalCatalog.AMMO_762X51_M80 : null;
+                m240.set(MigRegistriesNeo.WEAPON_STATE.get(), new WeaponStateData(
+                        WeaponFsmState.FAULTED, FireMode.AUTO, chambered,
+                        MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE
+                ));
+                m240.set(MigRegistriesNeo.HIDDEN_FAULTS.get(), new HiddenFaultData(ft, 0, 30L));
+                m240.set(MigRegistriesNeo.ATTACHMENTS.get(), AttachmentsData.EMPTY.withSlot(AttachmentSlot.MAGAZINE, MigCanonicalCatalog.PART_MAG_M240B_100));
+                m240.set(MigRegistriesNeo.MAGAZINE_STATE.get(),
+                        MagazineOps.createFilled(MigCanonicalCatalog.CALIBER_762X51, 100, MigCanonicalCatalog.AMMO_762X51_M80, 20));
+                player.setItemInHand(InteractionHand.MAIN_HAND, m240);
+
+                if ("RACK".equals(op)) {
+                    MigServerWeaponHandler.handleClearStep(player, new C2SClearStepPacket(6, C2SClearStepPacket.ClearOp.RACK_OR_CLEAR));
+                } else if ("TAC_RELOAD".equals(op)) {
+                    MigServerWeaponHandler.handleReload(player, new C2SReloadPacket(6, C2SReloadPacket.ReloadOp.TAC_RELOAD));
+                } else {
+                    MigServerWeaponHandler.handleReload(player, new C2SReloadPacket(6, C2SReloadPacket.ReloadOp.BOLT_LOCK));
+                }
+                helper.assertTrue(!m240.get(MigRegistriesNeo.HIDDEN_FAULTS.get()).isFaulted(),
+                        "Open-bolt " + ft + " via " + op + " must clear fault");
+                helper.assertTrue(!containsItem(player.getInventory(), ammo762Item),
+                        "Open-bolt " + ft + " via " + op + " must never return/duplicate rounds");
+                helper.assertTrue(m240.get(MigRegistriesNeo.MAGAZINE_STATE.get()).count() == 20,
+                        "Open-bolt " + ft + " via " + op + " must preserve exact belt count (20)");
+            }
         }
 
         // 4. Intentional UNLOAD_CHAMBER (U) on unfaulted live chamber still returns 1 live round
@@ -1068,18 +1096,32 @@ public final class MigGameTests {
 
         MigServerWeaponHandler.handleFireWithRoll(shooter, new C2SFirePacket(1, 0, 0, 0, false), 9_999);
         float hpAfterOverpressure = shooter.getHealth();
-        helper.assertTrue(hpAfterOverpressure < 20.0f,
-                "Overpressure chamber rupture must damage survival DamageableFakePlayer, hp=" + hpAfterOverpressure);
+        float overpressureDmg = 20.0f - hpAfterOverpressure;
+        DamageSource overpressureSrc = shooter.getLastDamageSource();
+        helper.assertTrue(overpressureSrc != null && overpressureSrc.is(MigServerWeaponHandler.CHAMBER_RUPTURE_DAMAGE_TYPE),
+                "Damage source must be mig:chamber_rupture (NOT EXPLOSION fallback), got: " + overpressureSrc);
+        helper.assertTrue(overpressureSrc.is(DamageTypeTags.BYPASSES_ARMOR),
+                "mig:chamber_rupture damage source must carry BYPASSES_ARMOR tag");
+        helper.assertTrue(overpressureDmg >= 6.0f && overpressureDmg <= 16.0f,
+                "Overpressure chamber rupture damage must be in [6.0, 16.0], got: " + overpressureDmg);
         HiddenFaultData ruptureFault = hotM4.get(MigRegistriesNeo.HIDDEN_FAULTS.get());
         helper.assertTrue(ruptureFault != null && ruptureFault.faultType() == FaultType.CHAMBER_RUPTURE,
                 "Expected CHAMBER_RUPTURE fault, got: " + ruptureFault);
         helper.assertTrue(hotM4.get(MigRegistriesNeo.WEAPON_STATE.get()).boltLocked(),
                 "CHAMBER_RUPTURE must lock bolt");
 
-        // Field clear & reload rejected while ruptured
+        // Field fire, clear, unload, reload, and mag eject all rejected while ruptured
+        MigServerWeaponHandler.handleFireWithRoll(shooter, new C2SFirePacket(2, 0, 0, 0, false), 9_999);
+        helper.assertTrue(shooter.getHealth() == hpAfterOverpressure,
+                "Firing ruptured weapon must be rejected without dealing repeat damage");
         MigServerWeaponHandler.handleClearStep(shooter, new C2SClearStepPacket(2, C2SClearStepPacket.ClearOp.RACK_OR_CLEAR));
+        MigServerWeaponHandler.handleClearStep(shooter, new C2SClearStepPacket(2, C2SClearStepPacket.ClearOp.UNLOAD_CHAMBER));
+        MigServerWeaponHandler.handleReload(shooter, new C2SReloadPacket(2, C2SReloadPacket.ReloadOp.TAC_RELOAD));
+        MigServerWeaponHandler.handleMagOp(shooter, new C2SMagOpPacket(2, C2SMagOpPacket.MagOp.EJECT_MAG));
         helper.assertTrue(hotM4.get(MigRegistriesNeo.HIDDEN_FAULTS.get()).faultType() == FaultType.CHAMBER_RUPTURE,
-                "Field RACK_OR_CLEAR must NOT clear CHAMBER_RUPTURE");
+                "Field ops must NOT clear CHAMBER_RUPTURE");
+        helper.assertTrue(hotM4.get(MigRegistriesNeo.ATTACHMENTS.get()).get(AttachmentSlot.MAGAZINE) != null,
+                "EJECT_MAG must be rejected while CHAMBER_RUPTURE is active");
 
         // Bench clearFault & BOLT_CARRIER swap rejected / do not clear rupture; steel_plate repairAndClean unlocks
         bench.setItem(GunsmithBenchCore.SLOT_WEAPON, hotM4);
@@ -1097,24 +1139,51 @@ public final class MigGameTests {
         helper.assertTrue(!bench.core().inspectFault(hotM4).faulted(),
                 "Bench repair must unlock CHAMBER_RUPTURE");
 
-        // 2. Squib-load obstructed bore: firing again without clearing triggers CHAMBER_RUPTURE + shooter damage (even at roll=0)
-        ItemStack squibM4 = new ItemStack(requireItem("mig:weapon_m4a1"), 1);
-        squibM4.set(MigRegistriesNeo.WEAPON_STATE.get(), new WeaponStateData(
-                WeaponFsmState.READY, FireMode.SEMI, MigCanonicalCatalog.AMMO_556_M855,
-                MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE
-        ));
-        squibM4.set(MigRegistriesNeo.HIDDEN_FAULTS.get(), new HiddenFaultData(FaultType.SQUIB_LOAD, 0, 50L));
-        squibM4.set(MigRegistriesNeo.ATTACHMENTS.get(), AttachmentsData.EMPTY.withSlot(AttachmentSlot.MAGAZINE, MigCanonicalCatalog.PART_MAG_M4A1_30));
-        squibM4.set(MigRegistriesNeo.MAGAZINE_STATE.get(),
-                MagazineOps.createFilled(MigCanonicalCatalog.CALIBER_556X45, 30, MigCanonicalCatalog.AMMO_556_M855, 10));
-        shooter.setHealth(20.0f);
-        shooter.setItemInHand(InteractionHand.MAIN_HAND, squibM4);
+        // 2. Squib-load obstructed bore: unarmored vs full diamond armor must take identical [6.0, 16.0] mig:chamber_rupture damage
+        float[] squibDmgs = new float[2];
+        for (int armored = 0; armored <= 1; armored++) {
+            shooter.setItemSlot(EquipmentSlot.HEAD, armored == 1 ? new ItemStack(Items.DIAMOND_HELMET) : ItemStack.EMPTY);
+            shooter.setItemSlot(EquipmentSlot.CHEST, armored == 1 ? new ItemStack(Items.DIAMOND_CHESTPLATE) : ItemStack.EMPTY);
+            shooter.setItemSlot(EquipmentSlot.LEGS, armored == 1 ? new ItemStack(Items.DIAMOND_LEGGINGS) : ItemStack.EMPTY);
+            shooter.setItemSlot(EquipmentSlot.FEET, armored == 1 ? new ItemStack(Items.DIAMOND_BOOTS) : ItemStack.EMPTY);
 
-        MigServerWeaponHandler.handleFireWithRoll(shooter, new C2SFirePacket(3, 0, 0, 0, false), 0);
-        helper.assertTrue(shooter.getHealth() < 20.0f,
-                "Firing into uncleared SQUIB_LOAD must damage shooter, hp=" + shooter.getHealth());
-        helper.assertTrue(squibM4.get(MigRegistriesNeo.HIDDEN_FAULTS.get()).faultType() == FaultType.CHAMBER_RUPTURE,
-                "Firing into uncleared SQUIB_LOAD must trigger CHAMBER_RUPTURE");
+            ItemStack squibM4 = new ItemStack(requireItem("mig:weapon_m4a1"), 1);
+            squibM4.set(MigRegistriesNeo.WEAPON_STATE.get(), new WeaponStateData(
+                    WeaponFsmState.READY, FireMode.SEMI, MigCanonicalCatalog.AMMO_556_M855,
+                    MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE
+            ));
+            squibM4.set(MigRegistriesNeo.HIDDEN_FAULTS.get(), new HiddenFaultData(FaultType.SQUIB_LOAD, 0, 50L));
+            squibM4.set(MigRegistriesNeo.ATTACHMENTS.get(), AttachmentsData.EMPTY.withSlot(AttachmentSlot.MAGAZINE, MigCanonicalCatalog.PART_MAG_M4A1_30));
+            squibM4.set(MigRegistriesNeo.MAGAZINE_STATE.get(),
+                    MagazineOps.createFilled(MigCanonicalCatalog.CALIBER_556X45, 30, MigCanonicalCatalog.AMMO_556_M855, 10));
+            shooter.setHealth(20.0f);
+            shooter.setItemInHand(InteractionHand.MAIN_HAND, squibM4);
+
+            MigServerWeaponHandler.handleFireWithRoll(shooter, new C2SFirePacket(3, 0, 0, 0, false), 0);
+            squibDmgs[armored] = 20.0f - shooter.getHealth();
+            DamageSource squibSrc = shooter.getLastDamageSource();
+            helper.assertTrue(squibSrc != null && squibSrc.is(MigServerWeaponHandler.CHAMBER_RUPTURE_DAMAGE_TYPE),
+                    "Squib rupture must deal mig:chamber_rupture, got: " + squibSrc);
+            helper.assertTrue(squibDmgs[armored] >= 6.0f && squibDmgs[armored] <= 16.0f,
+                    "Squib rupture damage must be in [6.0, 16.0], got: " + squibDmgs[armored]);
+            helper.assertTrue(squibM4.get(MigRegistriesNeo.HIDDEN_FAULTS.get()).faultType() == FaultType.CHAMBER_RUPTURE,
+                    "Firing into uncleared SQUIB_LOAD must trigger CHAMBER_RUPTURE");
+
+            if (armored == 1) {
+                // Verify BARREL swap clears CHAMBER_RUPTURE in E2E
+                bench.clearContent();
+                bench.setItem(GunsmithBenchCore.SLOT_WEAPON, squibM4);
+                bench.setItem(GunsmithBenchCore.SLOT_PART, new ItemStack(requireItem("mig:barrel_rifle_match"), 1));
+                helper.assertTrue(bench.core().swapServicePart(bench).success(),
+                        "BARREL swap on ruptured weapon must succeed in E2E");
+                helper.assertTrue(!bench.core().inspectFault(squibM4).faulted(),
+                        "BARREL swap must clear CHAMBER_RUPTURE in E2E");
+                helper.assertTrue(!squibM4.get(MigRegistriesNeo.WEAPON_STATE.get()).boltLocked(),
+                        "BARREL swap must unlock bolt in E2E");
+            }
+        }
+        helper.assertTrue(Math.abs(squibDmgs[0] - squibDmgs[1]) < 0.01f,
+                "mig:chamber_rupture must bypass full diamond armor: unarmored=" + squibDmgs[0] + " armored=" + squibDmgs[1]);
 
         // 3. Clearing SQUIB_LOAD via Alt+R (BOLT_LOCK) avoids rupture and restores safe firing
         ItemStack clearedSquibM4 = new ItemStack(requireItem("mig:weapon_m4a1"), 1);
@@ -1184,9 +1253,13 @@ public final class MigGameTests {
         helper.assertTrue(!containsItem(player.getInventory(), requireItem("mig:ammo_762x51_m80")),
                 "Clearing FTE in combat must discard spent casing without returning live ammo");
 
-        // 3. 3-tier zero-text rule: hidden_faults is persistent-only (no StreamCodec in MigDataComponents), packets/stream redact, tooltips never mention faults
+        // 3. 3-tier zero-text rule: hidden_faults persists on disk but MUST redact to zero bytes / HiddenFaultData.NONE
+        //    on the wire (MC 1.21.1 DataComponentType.Builder.build() falls back to a leaking codec if omitted).
         helper.assertTrue(MigRegistriesNeo.HIDDEN_FAULTS.get().codec() != null,
                 "mig:hidden_faults must retain persistent codec");
+        StreamCodec<? super RegistryFriendlyByteBuf, HiddenFaultData> hiddenStream =
+                MigRegistriesNeo.HIDDEN_FAULTS.get().streamCodec();
+        helper.assertTrue(hiddenStream != null, "mig:hidden_faults must register explicit redacting streamCodec");
         for (Field f : MigDataComponents.class.getDeclaredFields()) {
             if (StreamCodec.class.isAssignableFrom(f.getType()) && f.getGenericType() instanceof ParameterizedType pt) {
                 for (Type arg : pt.getActualTypeArguments()) {
@@ -1196,7 +1269,19 @@ public final class MigGameTests {
             }
         }
 
-        for (FaultType ft : List.of(FaultType.FTE, FaultType.SQUIB_LOAD, FaultType.CHAMBER_RUPTURE)) {
+        for (FaultType ft : List.of(
+                FaultType.MISFIRE, FaultType.STOVEPIPE, FaultType.FAILURE_TO_FEED,
+                FaultType.FTE, FaultType.DOUBLE_FEED, FaultType.SQUIB_LOAD, FaultType.CHAMBER_RUPTURE
+        )) {
+            RegistryFriendlyByteBuf hiddenBuf = new RegistryFriendlyByteBuf(
+                    Unpooled.buffer(), helper.getLevel().registryAccess());
+            hiddenStream.encode(hiddenBuf, new HiddenFaultData(ft, 7, 999L));
+            helper.assertTrue(hiddenBuf.readableBytes() == 0,
+                    "mig:hidden_faults streamCodec must write zero bytes for " + ft + ", wrote " + hiddenBuf.readableBytes());
+            HiddenFaultData decodedHidden = hiddenStream.decode(hiddenBuf);
+            helper.assertTrue(HiddenFaultData.NONE.equals(decodedHidden),
+                    "mig:hidden_faults streamCodec must decode HiddenFaultData.NONE for " + ft + ", got " + decodedHidden);
+
             WeaponStateData tainted = new WeaponStateData(
                     WeaponFsmState.FAULTED, FireMode.AUTO, MigCanonicalCatalog.AMMO_556_M855,
                     4_500, 100, 100, true, 0, 0, ft
@@ -1222,7 +1307,7 @@ public final class MigGameTests {
                 String lower = line.getString().toLowerCase(Locale.ROOT);
                 for (String forbidden : List.of("misfire", "stovepipe", "failure_to_feed", "fte", "double_feed", "squib", "rupture")) {
                     helper.assertTrue(!lower.contains(forbidden),
-                            "Weapon tooltip must NEVER expose fault text (" + forbidden + "): " + line.getString());
+                            "Weapon tooltip must NEVER expose fault text (" + forbidden + ") for " + ft + ": " + line.getString());
                 }
             }
         }
@@ -1240,23 +1325,66 @@ public final class MigGameTests {
         GunsmithBenchBlockEntity bench = (GunsmithBenchBlockEntity) helper.getBlockEntity(benchPos);
         helper.assertTrue(bench != null, "Missing GunsmithBenchBlockEntity");
 
-        // Test barrelWearBp == 10_000 and each of the 4 ServicePartSlots at 10_000 bp individually
+        // 1. Standalone barrelWearBp == 10_000 (no BARREL service part installed): blocks fire, allows UNLOAD_CHAMBER, unlocks via repairAndClean
+        ItemStack bareWorn = new ItemStack(requireItem("mig:weapon_m4a1"), 1);
+        bareWorn.set(MigRegistriesNeo.WEAPON_STATE.get(), new WeaponStateData(
+                WeaponFsmState.READY, FireMode.SEMI, MigCanonicalCatalog.AMMO_556_M855,
+                MigConstants.AMBIENT_TEMP_01K, MigConstants.BP_ONE, 0, false, 0, 0, FaultType.NONE
+        ));
+        bareWorn.set(MigRegistriesNeo.ATTACHMENTS.get(), AttachmentsData.EMPTY.withSlot(AttachmentSlot.MAGAZINE, MigCanonicalCatalog.PART_MAG_M4A1_30));
+        bareWorn.set(MigRegistriesNeo.MAGAZINE_STATE.get(),
+                MagazineOps.createFilled(MigCanonicalCatalog.CALIBER_556X45, 30, MigCanonicalCatalog.AMMO_556_M855, 10));
+        shooter.getInventory().clearContent();
+        shooter.setItemInHand(InteractionHand.MAIN_HAND, bareWorn);
+        MigServerWeaponHandler.handleFireWithRoll(shooter, new C2SFirePacket(1, 0, 0, 0, false), 9_999);
+        helper.assertTrue(bareWorn.get(MigRegistriesNeo.MAGAZINE_STATE.get()).count() == 10,
+                "Standalone barrelWearBp=10_000 must block fire without consuming ammo");
+        MigServerWeaponHandler.handleClearStep(shooter, new C2SClearStepPacket(2, C2SClearStepPacket.ClearOp.UNLOAD_CHAMBER));
+        helper.assertTrue(containsItem(shooter.getInventory(), requireItem("mig:ammo_556_m855")),
+                "UNLOAD_CHAMBER must still return live round while 10_000 bp wear-locked");
+        bench.clearContent();
+        bench.setItem(GunsmithBenchCore.SLOT_WEAPON, bareWorn);
+        bench.setItem(GunsmithBenchCore.SLOT_PART, new ItemStack(requireItem("mi:alloy_steel_plate"), 1));
+        helper.assertTrue(bench.core().repairAndClean(bench).success() && !bench.core().isWornOutLocked(bareWorn),
+                "repairAndClean with mi:alloy_steel_plate must unlock standalone barrelWearBp=10_000");
+
+        // 2. Burst follow-up lockout: M16A4 fires Shot 1 at 9_999 bp -> hits 10_000 bp -> burst follow-up ticks are locked out
+        ItemStack m16Edge = new ItemStack(requireItem("mig:weapon_m16a4"), 1);
+        m16Edge.set(MigRegistriesNeo.WEAPON_STATE.get(), new WeaponStateData(
+                WeaponFsmState.READY, FireMode.BURST, MigCanonicalCatalog.AMMO_556_M855,
+                MigConstants.AMBIENT_TEMP_01K, 9_999, 0, false, 0, 0, FaultType.NONE
+        ));
+        m16Edge.set(MigRegistriesNeo.ATTACHMENTS.get(), AttachmentsData.EMPTY.withSlot(AttachmentSlot.MAGAZINE, MigCanonicalCatalog.PART_MAG_M4A1_30));
+        m16Edge.set(MigRegistriesNeo.MAGAZINE_STATE.get(),
+                MagazineOps.createFilled(MigCanonicalCatalog.CALIBER_556X45, 30, MigCanonicalCatalog.AMMO_556_M855, 10));
+        shooter.getInventory().clearContent();
+        shooter.setItemInHand(InteractionHand.MAIN_HAND, m16Edge);
+        MigServerWeaponHandler.handleFireWithRoll(shooter, new C2SFirePacket(3, 0, 0, 0, false), 9_999);
+        for (int t = 0; t < 8; t++) {
+            MigServerWeaponHandler.tickPlayerWithRoll(shooter, 9_999);
+        }
+        WeaponStateData m16After = m16Edge.get(MigRegistriesNeo.WEAPON_STATE.get());
+        helper.assertTrue(m16After.barrelWearBp() == MigConstants.BP_ONE && m16After.burstRemaining() == 0 && m16After.hasChamberedRound(),
+                "M16A4 burst hitting 10_000 bp after Shot 1 must clear burstRemaining and preserve chambered Shot 2, got: " + m16After);
+        helper.assertTrue(m16Edge.get(MigRegistriesNeo.MAGAZINE_STATE.get()).count() == 9,
+                "M16A4 burst hitting 10_000 bp after Shot 1 must lock follow-up shots (mag count 9), got: "
+                        + m16Edge.get(MigRegistriesNeo.MAGAZINE_STATE.get()).count());
+
+        // 3. Each of the 4 ServicePartSlots at 10_000 bp independently (with barrelWearBp == 0)
         for (Object[] cfg : List.of(
-                new Object[]{ServicePartSlot.BARREL, "mig:barrel_rifle_std", "mig:barrel_rifle_match", true},
-                new Object[]{ServicePartSlot.BOLT_CARRIER, "mig:bolt_carrier_group", "mig:bolt_carrier_match", false},
-                new Object[]{ServicePartSlot.TRIGGER_GROUP, "mig:trigger_assembly", "mig:trigger_match", false},
-                new Object[]{ServicePartSlot.RECOIL_SPRING, "mig:recoil_spring_std", "mig:recoil_spring_heavy", false}
+                new Object[]{ServicePartSlot.BARREL, "mig:barrel_rifle_std", "mig:barrel_rifle_match"},
+                new Object[]{ServicePartSlot.BOLT_CARRIER, "mig:bolt_carrier_group", "mig:bolt_carrier_match"},
+                new Object[]{ServicePartSlot.TRIGGER_GROUP, "mig:trigger_assembly", "mig:trigger_match"},
+                new Object[]{ServicePartSlot.RECOIL_SPRING, "mig:recoil_spring_std", "mig:recoil_spring_heavy"}
         )) {
             ServicePartSlot slot = (ServicePartSlot) cfg[0];
             String wornPartId = (String) cfg[1];
             String freshPartId = (String) cfg[2];
-            boolean barrelWearAlso = (boolean) cfg[3];
 
             ItemStack m4 = new ItemStack(requireItem("mig:weapon_m4a1"), 1);
             m4.set(MigRegistriesNeo.WEAPON_STATE.get(), new WeaponStateData(
                     WeaponFsmState.READY, FireMode.SEMI, MigCanonicalCatalog.AMMO_556_M855,
-                    MigConstants.AMBIENT_TEMP_01K, barrelWearAlso ? MigConstants.BP_ONE : 0, 0,
-                    false, 0, 0, FaultType.NONE
+                    MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE
             ));
             m4.set(MigRegistriesNeo.ATTACHMENTS.get(), AttachmentsData.EMPTY.withSlot(AttachmentSlot.MAGAZINE, MigCanonicalCatalog.PART_MAG_M4A1_30));
             m4.set(MigRegistriesNeo.MAGAZINE_STATE.get(),
@@ -1265,7 +1393,7 @@ public final class MigGameTests {
                     slot, new InstalledServicePart(ResourceLocation.parse(wornPartId), MigConstants.BP_ONE, 8, 0)
             ));
 
-            // 1. Live handleFireWithRoll blocks firing while preserving the intact item and ammo
+            // Live handleFireWithRoll blocks firing while preserving the intact item and ammo
             shooter.setItemInHand(InteractionHand.MAIN_HAND, m4);
             MigServerWeaponHandler.handleFireWithRoll(shooter, new C2SFirePacket(1, 0, 0, 0, false), 9_999);
             ItemStack afterBlocked = shooter.getMainHandItem();
@@ -1276,7 +1404,7 @@ public final class MigGameTests {
             helper.assertTrue(MigCanonicalCatalog.AMMO_556_M855.equals(afterBlocked.get(MigRegistriesNeo.WEAPON_STATE.get()).chamberedAmmoId()),
                     slot + " wear lockout must preserve chambered round");
 
-            // 2. Bench menu reports 100% wear lockout; replacing worn part unlocks and restores live firing
+            // Bench menu reports 100% wear lockout; replacing worn part unlocks and restores live firing
             bench.clearContent();
             bench.setItem(GunsmithBenchCore.SLOT_WEAPON, m4);
             GunsmithBenchMenu menu = new GunsmithBenchMenu(2, shooter.getInventory(), bench);
@@ -1291,6 +1419,10 @@ public final class MigGameTests {
             menu.broadcastChanges();
             helper.assertTrue(!menu.isWornOutLocked(),
                     "Replacing 100%-worn " + slot + " must clear bench lockout");
+            if (slot == ServicePartSlot.BARREL) {
+                helper.assertTrue(m4.get(MigRegistriesNeo.WEAPON_STATE.get()).barrelWearBp() == 0,
+                        "Swapping fresh BARREL must reset barrelWearBp to 0");
+            }
 
             shooter.setItemInHand(InteractionHand.MAIN_HAND, m4);
             MigServerWeaponHandler.handleFireWithRoll(shooter, new C2SFirePacket(2, 0, 0, 0, false), 9_999);

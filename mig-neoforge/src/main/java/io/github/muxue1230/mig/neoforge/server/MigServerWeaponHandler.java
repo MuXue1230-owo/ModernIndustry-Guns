@@ -153,6 +153,7 @@ public final class MigServerWeaponHandler {
         int pitch001 = to001Mrad(-player.getXRot());
         Vec3 eye = player.getEyePosition();
         int workmanship = MigDataComponents.readWorkmanship(held);
+        int heatTreatment = MigDataComponents.readHeatTreatment(held);
         PlayerLeanState serverLean = leanStateFor(player);
         PlayerBurstContext burstCtx = PLAYER_BURST.get(player.getUUID());
         if (burstCtx != null && !spec.id().equals(burstCtx.weaponId())) {
@@ -178,7 +179,7 @@ public final class MigServerWeaponHandler {
                 player.getId(), 0, spec, state, fault, mag, optic, attach, serviceParts,
                 Math.round(eye.x * 1_000_000.0), Math.round(eye.y * 1_000_000.0), Math.round(eye.z * 1_000_000.0),
                 yaw001, pitch001, burstLeanBp, burstWallDistUm,
-                MigConstants.AMBIENT_TEMP_01K, workmanship, gameTick,
+                MigConstants.AMBIENT_TEMP_01K, workmanship, heatTreatment, gameTick,
                 roll10k, burstBreathHold, serverLean.proneOrBrace()
         );
         if (res.fsmResult().state().burstRemaining() <= 0 || res.fsmResult().hiddenFault().isFaulted()) {
@@ -190,16 +191,20 @@ public final class MigServerWeaponHandler {
         if (res.chamberRuptured()) {
             applyChamberRuptureEffect(player, res.shooterDamageMilliHp());
         }
-        if ((res.fsmResult().cookOffFired() || res.burstShotFired()) && res.fsmResult().firedAmmoId() != null) {
-            AmmoSpec ammo = MigCanonicalCatalog.findAmmo(res.fsmResult().firedAmmoId()).orElse(null);
-            if (ammo != null && !res.cookOffProjectiles().isEmpty()) {
-                MigProjectileTicker.spawn(player.serverLevel(), player.getUUID(), ammo, res.cookOffProjectiles());
-                int v0 = res.cookOffInternalSolution() != null
-                        ? res.cookOffInternalSolution().muzzleVelocityMmS()
-                        : ammo.refVelocityMmS();
-                double effectiveRadius = Math.max(24.0, ACOUSTIC_RADIUS * (res.soundModBp() / (double) MigConstants.BP_ONE));
+        if (!res.firedShots().isEmpty()) {
+            double effectiveRadius = Math.max(24.0, ACOUSTIC_RADIUS * (res.soundModBp() / (double) MigConstants.BP_ONE));
+            for (WeaponFireCoordinator.FiredShot shot : res.firedShots()) {
+                if (shot.projectiles().isEmpty()) {
+                    continue;
+                }
+                AmmoSpec ammo = MigCanonicalCatalog.findAmmo(shot.ammoId()).orElse(null);
+                if (ammo == null) {
+                    continue;
+                }
+                MigProjectileTicker.spawn(player.serverLevel(), player.getUUID(), ammo, shot.projectiles());
+                int v0 = shot.internalSolution().muzzleVelocityMmS();
                 broadcastAcousticReport(player, ammo, v0, eye, effectiveRadius, res.suppressed(), res.soundModBp());
-                for (S2CBallisticEventPacket ev : res.ballisticEvents()) {
+                for (S2CBallisticEventPacket ev : shot.ballisticEvents()) {
                     if (ev.eventType() == S2CBallisticEventPacket.EventType.TRACER) {
                         MigPlatform.network().sendToNear(player.serverLevel(), eye.x, eye.y, eye.z, effectiveRadius, ev);
                     }
@@ -209,6 +214,7 @@ public final class MigServerWeaponHandler {
         if (res.chamberRuptured()
                 || res.burstShotFired()
                 || res.fsmResult().cookOffFired()
+                || !res.firedShots().isEmpty()
                 || res.fsmResult().state().fsmState() != state.fsmState()
                 || !Objects.equals(res.fsmResult().state().chamberedAmmoId(), state.chamberedAmmoId())
                 || res.fsmResult().state().burstRemaining() != state.burstRemaining()
@@ -256,13 +262,14 @@ public final class MigServerWeaponHandler {
         Vec3 eye = player.getEyePosition();
         long wallDistUm = computeSphereWallDistanceUm(level, eye, validatedYaw, Integer.signum(validatedLeanBp));
         int workmanship = MigDataComponents.readWorkmanship(held);
+        int heatTreatment = MigDataComponents.readHeatTreatment(held);
         long gameTick = level.getGameTime();
         long seed = gameTick ^ ((long) pkt.sequence() << 16) ^ player.getUUID().getLeastSignificantBits();
 
         WeaponFireCoordinator.FireResolution res = WeaponFireCoordinator.resolveFire(
                 player.getId(), 0, spec, state, fault, mag, optic, attach, serviceParts, validatedPkt,
                 Math.round(eye.x * 1_000_000.0), Math.round(eye.y * 1_000_000.0), Math.round(eye.z * 1_000_000.0),
-                wallDistUm, MigConstants.AMBIENT_TEMP_01K, workmanship, gameTick, roll10k, seed,
+                wallDistUm, MigConstants.AMBIENT_TEMP_01K, workmanship, heatTreatment, gameTick, roll10k, seed,
                 serverLean.proneOrBrace()
         );
         if (res.fsmResult().state().burstRemaining() > 0 && !res.fsmResult().hiddenFault().isFaulted()) {
@@ -276,14 +283,20 @@ public final class MigServerWeaponHandler {
             applyChamberRuptureEffect(player, res.shooterDamageMilliHp());
         }
 
-        if (res.shotFired() && res.fsmResult().firedAmmoId() != null) {
-            AmmoSpec ammo = MigCanonicalCatalog.findAmmo(res.fsmResult().firedAmmoId()).orElse(null);
-            if (ammo != null && !res.spawnedProjectiles().isEmpty()) {
-                MigProjectileTicker.spawn(level, player.getUUID(), ammo, res.spawnedProjectiles());
-                int v0 = res.internalSolution() != null ? res.internalSolution().muzzleVelocityMmS() : ammo.refVelocityMmS();
-                double effectiveAcousticRadius = Math.max(24.0, ACOUSTIC_RADIUS * (res.soundModBp() / (double) MigConstants.BP_ONE));
+        if (!res.firedShots().isEmpty()) {
+            double effectiveAcousticRadius = Math.max(24.0, ACOUSTIC_RADIUS * (res.soundModBp() / (double) MigConstants.BP_ONE));
+            for (WeaponFireCoordinator.FiredShot shot : res.firedShots()) {
+                if (shot.projectiles().isEmpty()) {
+                    continue;
+                }
+                AmmoSpec ammo = MigCanonicalCatalog.findAmmo(shot.ammoId()).orElse(null);
+                if (ammo == null) {
+                    continue;
+                }
+                MigProjectileTicker.spawn(level, player.getUUID(), ammo, shot.projectiles());
+                int v0 = shot.internalSolution().muzzleVelocityMmS();
                 broadcastAcousticReport(player, ammo, v0, eye, effectiveAcousticRadius, res.suppressed(), res.soundModBp());
-                for (S2CBallisticEventPacket ev : res.ballisticEvents()) {
+                for (S2CBallisticEventPacket ev : shot.ballisticEvents()) {
                     if (ev.eventType() == S2CBallisticEventPacket.EventType.TRACER) {
                         MigPlatform.network().sendToNear(level, eye.x, eye.y, eye.z, effectiveAcousticRadius, ev);
                     }

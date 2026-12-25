@@ -1639,4 +1639,303 @@ class WeaponFsmAndFaultTest {
             assertTrue(res.soundClick());
         }
     }
+
+    @Test
+    void hyperBurstAndTickBurstFollowUpPreserveShotOneOnShotTwoFailure() {
+        WeaponSpec an94 = MigCanonicalCatalog.requireWeapon(ResourceLocation.fromNamespaceAndPath("mig", "weapon_an94_hb"));
+        ResourceLocation ammo545Ps = ResourceLocation.fromNamespaceAndPath("mig", "ammo_545x39_ps");
+        ResourceLocation ammo545Bp = ResourceLocation.fromNamespaceAndPath("mig", "ammo_545x39_bp");
+        AttachmentsData anAtt = AttachmentsData.EMPTY.withSlot(AttachmentSlot.MAGAZINE, mig("mag_545_30"));
+
+        // 1. Real AN-94 mixed-ammo hyper-burst preserves per-shot ammoId in firing order
+        MagazineStateData mixedMag = MagazineOps.loadMixedSequence(
+                MagazineOps.createEmpty(an94.caliberId(), 30),
+                List.of(MigCanonicalCatalog.requireAmmo(ammo545Bp))
+        ).updated();
+        WeaponStateData mixedReady = new WeaponStateData(
+                WeaponFsmState.READY, FireMode.BURST, ammo545Ps,
+                MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE
+        );
+        var mixedRes = WeaponFireCoordinator.resolveFire(
+                1, 0, an94, mixedReady, HiddenFaultData.NONE, mixedMag, OpticStateData.DEFAULT,
+                anAtt, ServicePartsData.EMPTY, new C2SFirePacket(1, 0, 0, 0, false),
+                0L, 1_620_000L, 0L, 2_000_000L,
+                MigConstants.AMBIENT_TEMP_01K, 8, MigConstants.DEFAULT_HEAT_TREATMENT, 10L, 9_999, 1L, false
+        );
+        assertEquals(2, mixedRes.firedShots().size());
+        assertEquals(ammo545Ps, mixedRes.firedShots().get(0).ammoId());
+        assertEquals(ammo545Bp, mixedRes.firedShots().get(1).ammoId());
+        assertEquals(2, mixedRes.spawnedProjectiles().size());
+
+        // 2. Real AN-94 hyper-burst: Shot 1 fires cleanly, Shot 2 heats over degraded barrel safe pressure -> CHAMBER_RUPTURE
+        //    Shot 1 MUST remain in firedShots & spawnedProjectiles while Shot 2 rupture state is preserved.
+        ServicePartsData degradedBarrel = ServicePartsData.EMPTY.withPart(
+                ServicePartSlot.BARREL,
+                new InstalledServicePart(mig("barrel_rifle_std"), 9_500, 0, 2)
+        );
+        WeaponStateData edgeTempReady = new WeaponStateData(
+                WeaponFsmState.READY, FireMode.BURST, ammo545Ps,
+                MigConstants.AMBIENT_TEMP_01K, 9_500, 0, false, 0, 0, FaultType.NONE
+        );
+        MagazineStateData anMag = MagazineOps.createFilled(an94.caliberId(), 30, ammo545Ps, 10);
+        var anRuptureShot2 = WeaponFireCoordinator.resolveFire(
+                1, 0, an94, edgeTempReady, HiddenFaultData.NONE, anMag, OpticStateData.DEFAULT,
+                anAtt, degradedBarrel, new C2SFirePacket(2, 0, 0, 0, false),
+                0L, 1_620_000L, 0L, 2_000_000L,
+                MigConstants.AMBIENT_TEMP_01K, 0, 2, 20L, 9_999, 1L, false
+        );
+        assertTrue(anRuptureShot2.shotFired(), "Shot 1 fired, so shotFired() must remain true");
+        assertEquals(1, anRuptureShot2.firedShots().size(), "Shot 1 payload must not be dropped when Shot 2 ruptures");
+        assertEquals(1, anRuptureShot2.spawnedProjectiles().size());
+        assertEquals(ammo545Ps, anRuptureShot2.firedShots().get(0).ammoId());
+        assertTrue(anRuptureShot2.chamberRuptured(), "Shot 2 must report CHAMBER_RUPTURE");
+        assertTrue(anRuptureShot2.shooterDamageMilliHp() >= 6_000);
+        assertEquals(FaultType.CHAMBER_RUPTURE, anRuptureShot2.fsmResult().hiddenFault().faultType());
+        assertEquals(WeaponFsmState.FAULTED, anRuptureShot2.fsmResult().state().fsmState());
+        assertTrue(anRuptureShot2.fsmResult().state().boltLocked());
+        assertEquals(9, anRuptureShot2.fsmResult().magazine().count());
+
+        // 3. Real AN-94 hyper-burst: Shot 1 pushes barrelWearBp 9_999 -> 10_000, Shot 2 hits wear lockout; Shot 1 preserved
+        WeaponStateData nearSeizure = new WeaponStateData(
+                WeaponFsmState.READY, FireMode.BURST, ammo545Ps,
+                MigConstants.AMBIENT_TEMP_01K, 9_999, 0, false, 0, 0, FaultType.NONE
+        );
+        var wearLockShot2 = WeaponFireCoordinator.resolveFire(
+                1, 0, an94, nearSeizure, HiddenFaultData.NONE, anMag, OpticStateData.DEFAULT,
+                anAtt, ServicePartsData.EMPTY, new C2SFirePacket(3, 0, 0, 0, false),
+                0L, 1_620_000L, 0L, 2_000_000L,
+                MigConstants.AMBIENT_TEMP_01K, 8, MigConstants.DEFAULT_HEAT_TREATMENT, 25L, 9_999, 1L, false
+        );
+        assertTrue(wearLockShot2.shotFired());
+        assertEquals(1, wearLockShot2.firedShots().size());
+        assertEquals(1, wearLockShot2.spawnedProjectiles().size());
+        assertEquals(10_000, wearLockShot2.fsmResult().state().barrelWearBp());
+        assertEquals(0, wearLockShot2.fsmResult().state().burstRemaining());
+        assertTrue(wearLockShot2.fsmResult().soundClick());
+
+        // 4. tickWeapon burst follow-up hitting CHAMBER_RUPTURE on Shot 2 preserves Shot 1
+        WeaponStateData tickEdgeState = new WeaponStateData(
+                WeaponFsmState.READY, FireMode.BURST, ammo545Ps,
+                MigConstants.AMBIENT_TEMP_01K, 9_500, 0, false, 0, 0, FaultType.NONE, 2, 0
+        );
+        var tickRuptureShot2 = WeaponFireCoordinator.tickWeapon(
+                1, 0, an94, tickEdgeState, HiddenFaultData.NONE, anMag, OpticStateData.DEFAULT,
+                anAtt, degradedBarrel, 0L, 1_620_000L, 0L, 0, 0, 0, 2_000_000L,
+                MigConstants.AMBIENT_TEMP_01K, 0, 2, 30L, 9_999, false, false
+        );
+        assertTrue(tickRuptureShot2.burstShotFired());
+        assertEquals(1, tickRuptureShot2.firedShots().size());
+        assertEquals(1, tickRuptureShot2.cookOffProjectiles().size());
+        assertTrue(tickRuptureShot2.chamberRuptured());
+        assertEquals(FaultType.CHAMBER_RUPTURE, tickRuptureShot2.fsmResult().hiddenFault().faultType());
+        assertTrue(tickRuptureShot2.fsmResult().state().boltLocked());
+
+        // 5. Hyper-burst (resolveFire & tickWeapon) hitting MISFIRE and SQUIB_LOAD on Shot 2 preserves Shot 1
+        for (FaultType shot2Fault : List.of(FaultType.MISFIRE, FaultType.SQUIB_LOAD)) {
+            WeaponSpec faultHyper = new WeaponSpec(
+                    an94.id(), an94.displayName(), an94.tier(), an94.caliberId(), an94.barrelMm(),
+                    an94.feedAction(), false, an94.fireModes(), an94.rpm(), an94.railStandards(), an94.capacity(),
+                    Map.of(shot2Fault, 4_000), an94.slots(), an94.baseDispersion001Mrad(), an94.thermalMassJPerK(),
+                    an94.handling()
+            );
+            WeaponStateData cleanBurst = new WeaponStateData(
+                    WeaponFsmState.READY, FireMode.BURST, ammo545Ps,
+                    MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE
+            );
+            // Roll 4_400: Shot 1 (fouling=0, wear=0) -> threshold 4_400 (fires cleanly); Shot 2 (fouling=5, wear=2) -> threshold 4_401 (faults!)
+            var rf = WeaponFireCoordinator.resolveFire(
+                    1, 0, faultHyper, cleanBurst, HiddenFaultData.NONE, anMag, OpticStateData.DEFAULT,
+                    anAtt, ServicePartsData.EMPTY, new C2SFirePacket(4, 0, 0, 0, false),
+                    0L, 1_620_000L, 0L, 2_000_000L,
+                    MigConstants.AMBIENT_TEMP_01K, 8, MigConstants.DEFAULT_HEAT_TREATMENT, 40L, 4_400, 1L, false
+            );
+            assertTrue(rf.shotFired(), "resolveFire Shot 1 must count as fired when Shot 2 hits " + shot2Fault);
+            assertEquals(1, rf.firedShots().size(), "resolveFire must keep Shot 1 when Shot 2 hits " + shot2Fault);
+            assertEquals(1, rf.spawnedProjectiles().size());
+            assertEquals(shot2Fault, rf.fsmResult().hiddenFault().faultType());
+            assertFalse(rf.chamberRuptured());
+
+            WeaponStateData tickCleanBurst = new WeaponStateData(
+                    WeaponFsmState.READY, FireMode.BURST, ammo545Ps,
+                    MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE, 2, 0
+            );
+            var tf = WeaponFireCoordinator.tickWeapon(
+                    1, 0, faultHyper, tickCleanBurst, HiddenFaultData.NONE, anMag, OpticStateData.DEFAULT,
+                    anAtt, ServicePartsData.EMPTY, 0L, 1_620_000L, 0L, 0, 0, 0, 2_000_000L,
+                    MigConstants.AMBIENT_TEMP_01K, 8, MigConstants.DEFAULT_HEAT_TREATMENT, 50L, 4_400, false, false
+            );
+            assertTrue(tf.burstShotFired(), "tickWeapon Shot 1 must remain flagged when Shot 2 hits " + shot2Fault);
+            assertEquals(1, tf.firedShots().size(), "tickWeapon must keep Shot 1 when Shot 2 hits " + shot2Fault);
+            assertEquals(1, tf.cookOffProjectiles().size());
+            assertEquals(shot2Fault, tf.fsmResult().hiddenFault().faultType());
+            assertFalse(tf.chamberRuptured());
+        }
+    }
+
+    @Test
+    void safePressureWearSyncHeatTreatmentCookOffLockoutAndOpenBoltSquib() {
+        WeaponSpec m4a1 = MigCanonicalCatalog.requireWeapon(MigCanonicalCatalog.WEAPON_M4A1);
+        MagazineStateData mag = MagazineOps.createFilled(m4a1.caliberId(), 30, MigCanonicalCatalog.AMMO_556_M855, 10);
+        AttachmentsData att = AttachmentsData.EMPTY.withSlot(AttachmentSlot.MAGAZINE, MigCanonicalCatalog.PART_MAG_M4A1_30);
+
+        // 1. computeMaxSafePressurePa honors receiver mi:heat_treatment when barrel == null
+        WeaponStateData mintState = new WeaponStateData(
+                WeaponFsmState.READY, FireMode.SEMI, MigCanonicalCatalog.AMMO_556_M855,
+                MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE
+        );
+        long safeHt0 = WeaponFireCoordinator.computeMaxSafePressurePa(m4a1, mintState, ServicePartsData.EMPTY, 8, 0);
+        long safeHt1 = WeaponFireCoordinator.computeMaxSafePressurePa(m4a1, mintState, ServicePartsData.EMPTY, 8, 1);
+        long safeHt2 = WeaponFireCoordinator.computeMaxSafePressurePa(m4a1, mintState, ServicePartsData.EMPTY, 8, 2);
+        long safeHt3 = WeaponFireCoordinator.computeMaxSafePressurePa(m4a1, mintState, ServicePartsData.EMPTY, 8, 3);
+        assertTrue(safeHt1 > safeHt3 && safeHt3 > safeHt0 && safeHt0 > safeHt2,
+                "Receiver heat treatment must scale safe pressure when no barrel service part is installed");
+
+        // 2. computeMaxSafePressurePa uses max(barrel.wearBp, state.barrelWearBp)
+        WeaponStateData wornState = new WeaponStateData(
+                WeaponFsmState.READY, FireMode.SEMI, MigCanonicalCatalog.AMMO_556_M855,
+                MigConstants.AMBIENT_TEMP_01K, 8_000, 0, false, 0, 0, FaultType.NONE
+        );
+        ServicePartsData freshBarrel = ServicePartsData.EMPTY.withPart(
+                ServicePartSlot.BARREL, new InstalledServicePart(mig("barrel_rifle_std"), 1_000, 8, 0)
+        );
+        ServicePartsData wornBarrelPart = ServicePartsData.EMPTY.withPart(
+                ServicePartSlot.BARREL, new InstalledServicePart(mig("barrel_rifle_std"), 8_000, 8, 0)
+        );
+        assertEquals(
+                WeaponFireCoordinator.computeMaxSafePressurePa(m4a1, mintState, wornBarrelPart, 8, 0),
+                WeaponFireCoordinator.computeMaxSafePressurePa(m4a1, wornState, freshBarrel, 8, 0),
+                "computeMaxSafePressurePa must use max(barrel.wearBp, state.barrelWearBp)"
+        );
+
+        // 3. applyShotWear never lowers a higher SERVICE_PARTS.BARREL.wearBp(), and keeps both in sync
+        WeaponStateData lowStateWear = new WeaponStateData(
+                WeaponFsmState.READY, FireMode.SEMI, MigCanonicalCatalog.AMMO_556_M855,
+                MigConstants.AMBIENT_TEMP_01K, 1_000, 0, false, 0, 0, FaultType.NONE
+        );
+        var shotRes = WeaponFsmEngine.handleFire(
+                m4a1, lowStateWear, HiddenFaultData.NONE, mag, OpticStateData.DEFAULT, att,
+                wornBarrelPart, new C2SFirePacket(1, 0, 0, 0, false), 100L, 9_999
+        );
+        assertTrue(shotRes.shotFired());
+        int postBarrelWear = shotRes.serviceParts().get(ServicePartSlot.BARREL).wearBp();
+        assertTrue(postBarrelWear > 8_000, "applyShotWear must never lower higher installed barrel wear, got " + postBarrelWear);
+        assertEquals(postBarrelWear, shotRes.state().barrelWearBp(), "state.barrelWearBp and BARREL part wear must stay synced");
+
+        // 4. rollMalfunction uses max(barrel.wearBp, state.barrelWearBp) when state wear is lower
+        WeaponSpec m240b = MigCanonicalCatalog.requireWeapon(MigCanonicalCatalog.WEAPON_M240B);
+        MagazineStateData belt = MagazineOps.createFilled(m240b.caliberId(), 100, MigCanonicalCatalog.AMMO_762X51_M80, 10);
+        AttachmentsData beltAtt = AttachmentsData.EMPTY.withSlot(AttachmentSlot.MAGAZINE, MigCanonicalCatalog.PART_MAG_M240B_100);
+        WeaponStateData m240ZeroStateWear = new WeaponStateData(
+                WeaponFsmState.READY, FireMode.AUTO, null,
+                MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE
+        );
+        // Fresh barrel_heavy_match: FTF=7, FTE=5 (cursor=12). Worn barrel (8_000 bp, state=0): conditionScaleBp=14_000 -> FTF=10, FTE=10 (cursor=20).
+        ServicePartsData m240FreshPart = ServicePartsData.EMPTY.withPart(
+                ServicePartSlot.BARREL, new InstalledServicePart(mig("barrel_heavy_match"), 0, 8, 0));
+        ServicePartsData m240WornPart = ServicePartsData.EMPTY.withPart(
+                ServicePartSlot.BARREL, new InstalledServicePart(mig("barrel_heavy_match"), 8_000, 8, 0));
+        var m240FreshBarrel = WeaponFsmEngine.handleFire(
+                m240b, m240ZeroStateWear, HiddenFaultData.NONE, belt, OpticStateData.DEFAULT, beltAtt,
+                m240FreshPart, new C2SFirePacket(2, 0, 0, 0, false), 101L, 12
+        );
+        assertEquals(FaultType.NONE, m240FreshBarrel.hiddenFault().faultType());
+        var m240WornBarrel = WeaponFsmEngine.handleFire(
+                m240b, m240ZeroStateWear, HiddenFaultData.NONE, belt, OpticStateData.DEFAULT, beltAtt,
+                m240WornPart, new C2SFirePacket(3, 0, 0, 0, false), 102L, 12
+        );
+        assertEquals(FaultType.FTE, m240WornBarrel.hiddenFault().faultType(),
+                "rollMalfunction must reflect higher installed BARREL wear even when state.barrelWearBp() == 0");
+        // Verify conditionScaleBp itself (FTF is unaffected by barrel ftfModBp): roll=9 misses FTF (7) when fresh, hits FTF (10) when barrel=8_000
+        var m240FreshRoll9 = WeaponFsmEngine.handleFire(
+                m240b, m240ZeroStateWear, HiddenFaultData.NONE, belt, OpticStateData.DEFAULT, beltAtt,
+                m240FreshPart, new C2SFirePacket(3, 0, 0, 0, false), 103L, 9
+        );
+        var m240WornRoll9 = WeaponFsmEngine.handleFire(
+                m240b, m240ZeroStateWear, HiddenFaultData.NONE, belt, OpticStateData.DEFAULT, beltAtt,
+                m240WornPart, new C2SFirePacket(3, 0, 0, 0, false), 104L, 9
+        );
+        assertNotEquals(FaultType.FAILURE_TO_FEED, m240FreshRoll9.hiddenFault().faultType());
+        assertEquals(FaultType.FAILURE_TO_FEED, m240WornRoll9.hiddenFault().faultType(),
+                "conditionScaleBp in rollMalfunction must include higher installed BARREL wear");
+
+        // 5. 10_000 bp wear blocks cook-off discharge (both barrelWearBp and SERVICE_PARTS.BARREL, even with cookOffTicks == 1)
+        WeaponStateData hotWornBarrel = new WeaponStateData(
+                WeaponFsmState.READY, FireMode.SEMI, MigCanonicalCatalog.AMMO_556_M855,
+                5_000, 10_000, 0, false, 0, 1, FaultType.NONE
+        );
+        var blockedCook1 = WeaponFsmEngine.tick(m4a1, hotWornBarrel, HiddenFaultData.NONE, mag,
+                OpticStateData.DEFAULT, att, ServicePartsData.EMPTY, 200L);
+        assertFalse(blockedCook1.cookOffFired(), "10_000 bp barrelWearBp must block cook-off discharge");
+        assertEquals(0, blockedCook1.state().cookOffTicks());
+        assertTrue(blockedCook1.state().barrelTemp01K() < 5_000, "Barrel must still cool while wear-locked");
+
+        WeaponStateData hotWornPartState = new WeaponStateData(
+                WeaponFsmState.READY, FireMode.SEMI, MigCanonicalCatalog.AMMO_556_M855,
+                5_000, 0, 0, false, 0, 1, FaultType.NONE
+        );
+        ServicePartsData seizedBarrel = ServicePartsData.EMPTY.withPart(
+                ServicePartSlot.BARREL, new InstalledServicePart(mig("barrel_rifle_std"), MigConstants.BP_ONE, 8, 0)
+        );
+        var blockedCook2 = WeaponFsmEngine.tick(m4a1, hotWornPartState, HiddenFaultData.NONE, mag,
+                OpticStateData.DEFAULT, att, seizedBarrel, 201L);
+        assertFalse(blockedCook2.cookOffFired(), "10_000 bp SERVICE_PARTS.BARREL must block cook-off discharge");
+        assertEquals(0, blockedCook2.state().cookOffTicks());
+
+        // 6. Open-bolt SQUIB_LOAD on weapon_m3_grease + ammo_45acp_bp (induction, empty-mag clear -> BOLT_LOCKED_EMPTY, follow-up rupture)
+        WeaponSpec m3 = MigCanonicalCatalog.requireWeapon(ResourceLocation.fromNamespaceAndPath("mig", "weapon_m3_grease"));
+        ResourceLocation ammo45Bp = ResourceLocation.fromNamespaceAndPath("mig", "ammo_45acp_bp");
+        AttachmentsData m3Att = AttachmentsData.EMPTY.withSlot(AttachmentSlot.MAGAZINE, mig("mag_45acp_30"));
+        WeaponStateData m3Ready = new WeaponStateData(
+                WeaponFsmState.READY, FireMode.AUTO, null,
+                MigConstants.AMBIENT_TEMP_01K, 0, 0, false, 0, 0, FaultType.NONE
+        );
+        MagazineStateData m3OneRound = MagazineOps.createFilled(m3.caliberId(), 30, ammo45Bp, 1);
+        // M3 FTF=14, FTE=8, ammo_45acp_bp blackPowder (+2 SQUIB_LOAD), fouling=34_000 -> FTF=47, FTE=27 (cursor=74), SQUIB_LOAD=6 (cursor=80)
+        var m3Squib = WeaponFireCoordinator.resolveFire(
+                1, 0, m3, m3Ready, HiddenFaultData.NONE, m3OneRound, OpticStateData.DEFAULT,
+                m3Att, ServicePartsData.EMPTY, new C2SFirePacket(5, 0, 0, 0, false),
+                0L, 1_620_000L, 0L, 2_000_000L,
+                MigConstants.AMBIENT_TEMP_01K, 8, MigConstants.DEFAULT_HEAT_TREATMENT, 300L, 75, 1L, false
+        );
+        assertEquals(FaultType.SQUIB_LOAD, m3Squib.fsmResult().hiddenFault().faultType());
+        assertFalse(m3Squib.shotFired());
+        assertEquals(WeaponFsmState.BOLT_LOCKED_EMPTY, m3Squib.fsmResult().state().fsmState());
+        assertTrue(m3Squib.fsmResult().state().boltLocked());
+
+        // Clearing open-bolt SQUIB_LOAD on empty mag keeps BOLT_LOCKED_EMPTY & boltLocked = true
+        var m3ClearedEmpty = WeaponFsmEngine.handleClearStep(
+                m3, m3Squib.fsmResult().state(), m3Squib.fsmResult().hiddenFault(),
+                m3Squib.fsmResult().magazine(), OpticStateData.DEFAULT, m3Att, ServicePartsData.EMPTY,
+                new C2SClearStepPacket(6, C2SClearStepPacket.ClearOp.RACK_OR_CLEAR)
+        );
+        assertTrue(m3ClearedEmpty.actionAccepted());
+        assertEquals(HiddenFaultData.NONE, m3ClearedEmpty.hiddenFault());
+        assertEquals(WeaponFsmState.BOLT_LOCKED_EMPTY, m3ClearedEmpty.state().fsmState());
+        assertTrue(m3ClearedEmpty.state().boltLocked());
+        assertNull(m3ClearedEmpty.ejectedAmmoId());
+
+        // Firing into uncleared open-bolt SQUIB_LOAD with ammo_45acp_bp ruptures
+        MagazineStateData m3FiveRounds = MagazineOps.createFilled(m3.caliberId(), 30, ammo45Bp, 5);
+        var m3Rupture = WeaponFireCoordinator.resolveFire(
+                1, 0, m3, m3Ready, new HiddenFaultData(FaultType.SQUIB_LOAD, 0, 300L), m3FiveRounds,
+                OpticStateData.DEFAULT, m3Att, ServicePartsData.EMPTY, new C2SFirePacket(7, 0, 0, 0, false),
+                0L, 1_620_000L, 0L, 2_000_000L,
+                MigConstants.AMBIENT_TEMP_01K, 8, MigConstants.DEFAULT_HEAT_TREATMENT, 301L, 9_999, 1L, false
+        );
+        assertTrue(m3Rupture.chamberRuptured());
+        assertEquals(FaultType.CHAMBER_RUPTURE, m3Rupture.fsmResult().hiddenFault().faultType());
+
+        // 7. BARREL wear scales FTE (not STOVEPIPE), RECOIL_SPRING wear scales STOVEPIPE (not FTE)
+        MigCanonicalCatalog.ServicePartEffects wornBarrelEff = MigCanonicalCatalog.aggregateServiceParts(
+                ServicePartsData.EMPTY.withPart(ServicePartSlot.BARREL, new InstalledServicePart(mig("barrel_rifle_std"), 8_000, 8, 0))
+        );
+        assertTrue(wornBarrelEff.fteModBp() > MigConstants.BP_ONE, "BARREL wear must scale FTE");
+        assertEquals(MigConstants.BP_ONE, wornBarrelEff.stovepipeModBp(), "BARREL wear must not scale STOVEPIPE");
+
+        MigCanonicalCatalog.ServicePartEffects wornSpringEff = MigCanonicalCatalog.aggregateServiceParts(
+                ServicePartsData.EMPTY.withPart(ServicePartSlot.RECOIL_SPRING, new InstalledServicePart(mig("recoil_spring_std"), 8_000, 8, 0))
+        );
+        assertTrue(wornSpringEff.stovepipeModBp() > MigConstants.BP_ONE, "RECOIL_SPRING wear must scale STOVEPIPE");
+        assertEquals(MigConstants.BP_ONE, wornSpringEff.fteModBp(), "RECOIL_SPRING wear must not scale FTE");
+    }
 }

@@ -1792,5 +1792,29 @@ final class NitrationAndIndustryTest {
             assertTrue(bench.swapServicePart(c).success(), "Replacing " + slot + " must succeed");
             assertFalse(bench.isWornOutLocked(wornM4), "Replacing " + slot + " must unlock weapon");
         }
+
+        // 4. repairAndClean unlocks 10_000 bp wear on barrelWearBp and all 4 service part slots
+        c.clearContent();
+        ItemStack repairedM4 = env.stack("mig:weapon_m4a1", 1);
+        adapter.writeWeaponState(repairedM4, new WeaponStateData(
+                WeaponFsmState.READY, FireMode.SEMI, MigCanonicalCatalog.AMMO_556_M855,
+                MigConstants.AMBIENT_TEMP_01K, MigConstants.BP_ONE, 0, false, 0, 0, FaultType.NONE
+        ));
+        adapter.writeServiceParts(repairedM4, ServicePartsData.EMPTY
+                .withPart(ServicePartSlot.BARREL, new InstalledServicePart(ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, "barrel_rifle_std"), MigConstants.BP_ONE, 8, 0))
+                .withPart(ServicePartSlot.BOLT_CARRIER, new InstalledServicePart(ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, "bolt_carrier_group"), MigConstants.BP_ONE, 8, 0))
+                .withPart(ServicePartSlot.TRIGGER_GROUP, new InstalledServicePart(ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, "trigger_assembly"), MigConstants.BP_ONE, 8, 0))
+                .withPart(ServicePartSlot.RECOIL_SPRING, new InstalledServicePart(ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, "recoil_spring_std"), MigConstants.BP_ONE, 8, 0))
+        );
+        assertTrue(bench.isWornOutLocked(repairedM4));
+        c.setItem(GunsmithBenchCore.SLOT_WEAPON, repairedM4);
+        c.setItem(GunsmithBenchCore.SLOT_PART, env.stack("mi:alloy_steel_plate", 1));
+        assertTrue(bench.repairAndClean(c).success());
+        assertFalse(bench.isWornOutLocked(repairedM4), "One mi:alloy_steel_plate repair must drop barrel & service parts below 10_000 bp lockout");
+        assertEquals(5_000, adapter.readWeaponState(repairedM4).barrelWearBp());
+        assertEquals(5_000, adapter.readServiceParts(repairedM4).get(ServicePartSlot.BARREL).wearBp());
+        assertEquals(7_500, adapter.readServiceParts(repairedM4).get(ServicePartSlot.BOLT_CARRIER).wearBp());
+        assertEquals(7_500, adapter.readServiceParts(repairedM4).get(ServicePartSlot.TRIGGER_GROUP).wearBp());
+        assertEquals(7_500, adapter.readServiceParts(repairedM4).get(ServicePartSlot.RECOIL_SPRING).wearBp());
     }
 }

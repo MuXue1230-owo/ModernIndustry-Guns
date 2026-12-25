@@ -32,7 +32,9 @@ import io.github.muxue1230.mig.neoforge.menu.MagLoaderMenu;
 import io.github.muxue1230.mig.weapon.catalog.MigCanonicalCatalog;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.inventory.MenuType;
@@ -87,11 +89,32 @@ public final class MigRegistriesNeo {
                     .networkSynchronized(MigDataComponents.WEAPON_STATE_STREAM_CODEC));
 
     /**
-     * Server-only hidden fault storage: NEVER call {@code .networkSynchronized(...)}.
+     * Minecraft 1.21.1's {@code DataComponentType.Builder.build()} auto-generates
+     * {@code ByteBufCodecs.fromCodecWithRegistries(codec)} when {@code networkSynchronized} is omitted,
+     * which would leak {@link HiddenFaultData} over the wire in {@code ItemStack} sync packets.
+     * This explicit redacting stream codec writes zero bytes and always decodes {@link HiddenFaultData#NONE}.
+     */
+    private static final StreamCodec<RegistryFriendlyByteBuf, HiddenFaultData> REDACTED_HIDDEN_FAULT_STREAM_CODEC =
+            new StreamCodec<>() {
+                @Override
+                public HiddenFaultData decode(RegistryFriendlyByteBuf buf) {
+                    return HiddenFaultData.NONE;
+                }
+
+                @Override
+                public void encode(RegistryFriendlyByteBuf buf, HiddenFaultData value) {
+                    // Intentionally write zero bytes: hidden fault identity is strictly server-only.
+                }
+            };
+
+    /**
+     * Server-only hidden fault storage: persists via {@link MigDataComponents#HIDDEN_FAULT_CODEC}
+     * and redacts to zero bytes / {@link HiddenFaultData#NONE} on the network stream.
      */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<HiddenFaultData>> HIDDEN_FAULTS =
             DATA_COMPONENTS.registerComponentType("hidden_faults", builder -> builder
-                    .persistent(MigDataComponents.HIDDEN_FAULT_CODEC));
+                    .persistent(MigDataComponents.HIDDEN_FAULT_CODEC)
+                    .networkSynchronized(REDACTED_HIDDEN_FAULT_STREAM_CODEC));
 
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<MagazineStateData>> MAGAZINE_STATE =
             DATA_COMPONENTS.registerComponentType("magazine_state", builder -> builder

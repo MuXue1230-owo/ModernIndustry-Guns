@@ -692,6 +692,22 @@ public final class GunsmithBenchCore {
             return OperationResult.fail("weapon_item_unregistered");
         }
         Map<ServicePartSlot, InstalledServicePart> initialParts = captureServicePartsFromInputs(container, recipe.inputs());
+        int receiverWorkmanship = MigConstants.DEFAULT_WORKMANSHIP;
+        int receiverHeatTreatment = MigConstants.DEFAULT_HEAT_TREATMENT;
+        int inputLimit = Math.min(SLOT_OUTPUT, container.getContainerSize());
+        for (ItemReq req : recipe.inputs()) {
+            if (req.itemId().getPath().startsWith("receiver_")) {
+                for (int slot = 0; slot < inputLimit; slot++) {
+                    ItemStack s = container.getItem(slot);
+                    if (!s.isEmpty() && req.itemId().equals(storage.itemId(s))) {
+                        receiverWorkmanship = storage.readWorkmanship(s);
+                        receiverHeatTreatment = storage.readHeatTreatment(s);
+                        break;
+                    }
+                }
+                break;
+            }
+        }
         AttachmentsData initialAttachments = captureDefaultMagazineFromInputs(container, spec, recipe.inputs());
         ResourceLocation mountedMagId = initialAttachments.get(AttachmentSlot.MAGAZINE);
         MagazineStateData mountedMagState = null;
@@ -700,6 +716,8 @@ public final class GunsmithBenchCore {
         }
         consumeInputs(container, recipe.inputs());
         ItemStack out = new ItemStack(weaponItem.get(), 1);
+        storage.writeWorkmanship(out, receiverWorkmanship);
+        storage.writeHeatTreatment(out, receiverHeatTreatment);
         FireMode initialMode = spec.fireModes().isEmpty() ? FireMode.SEMI : spec.fireModes().get(0);
         int initialWear = initialParts.containsKey(ServicePartSlot.BARREL)
                 ? initialParts.get(ServicePartSlot.BARREL).wearBp()

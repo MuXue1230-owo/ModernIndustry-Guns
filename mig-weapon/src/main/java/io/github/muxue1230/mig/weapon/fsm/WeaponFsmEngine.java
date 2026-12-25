@@ -762,8 +762,8 @@ public final class WeaponFsmEngine {
                 if (state.fsmState() == WeaponFsmState.READY
                         || state.fsmState() == WeaponFsmState.IDLE
                         || state.fsmState() == WeaponFsmState.BOLT_LOCKED_EMPTY) {
-                    if (usesDetachableMag && replacementMag == null) {
-                        // Never perform a fake reload with no spare magazine.
+                    if (replacementMag == null) {
+                        // Never perform a fake reload with no spare magazine or no loose ammo to load.
                         return buildResult(weapon, state, fault, mag, opticState, attachments, serviceParts,
                                 false, false, false, null, null, false, false, true, false, null);
                     }
@@ -892,13 +892,15 @@ public final class WeaponFsmEngine {
                                     false, false, false, null, null, false, false, true, false, null);
                         }
                         WeaponFsmState nextFsm = state.fsmState();
+                        boolean nextBoltLocked = state.boltLocked();
                         if (weapon.openBolt() && !magToInsert.isEmpty() && state.fireMode() != FireMode.SAFE) {
                             nextFsm = WeaponFsmState.READY;
+                            nextBoltLocked = false;
                         }
                         WeaponStateData updated = new WeaponStateData(
                                 nextFsm, state.fireMode(), state.chamberedAmmoId(),
                                 state.barrelTemp01K(), state.barrelWearBp(), state.foulingBp(),
-                                state.boltLocked(), 0, state.cookOffTicks(), FaultType.NONE, 0, 0
+                                nextBoltLocked, 0, state.cookOffTicks(), FaultType.NONE, 0, 0
                         );
                         return buildResult(weapon, updated, fault, magToInsert, opticState, attachments, serviceParts,
                                 true, false, false, null, null, false, true, false, true, null);

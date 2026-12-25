@@ -209,8 +209,10 @@ public final class MigKeybinds {
         boolean altDown = InputConstants.isKeyDown(win, GLFW.GLFW_KEY_LEFT_ALT)
                 || InputConstants.isKeyDown(win, GLFW.GLFW_KEY_RIGHT_ALT);
 
-        // Breath-hold (Left Alt)
-        MigClientState.setBreathHoldActive(KEY_BREATH_HOLD.isDown() || InputConstants.isKeyDown(win, GLFW.GLFW_KEY_LEFT_ALT));
+        // Breath-hold (respects rebound KEY_BREATH_HOLD; falls back to Left Alt only when unbound)
+        MigClientState.setBreathHoldActive(KEY_BREATH_HOLD.isUnbound()
+                ? InputConstants.isKeyDown(win, GLFW.GLFW_KEY_LEFT_ALT)
+                : KEY_BREATH_HOLD.isDown());
 
         // Continuous automatic fire while LMB held in AUTO (do not block on RTT waiting for READY; server enforces cyclic rate)
         WeaponSpec spec = MigClientState.heldWeaponSpec(player);

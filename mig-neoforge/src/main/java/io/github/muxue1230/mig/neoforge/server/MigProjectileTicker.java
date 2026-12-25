@@ -24,6 +24,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -33,6 +34,7 @@ import net.minecraft.world.item.ArmorMaterials;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -53,6 +55,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * Server-side fixed-point external &amp; terminal ballistics simulation ticker.
  */
 public final class MigProjectileTicker {
+    public static final ResourceKey<DamageType> BULLET_DAMAGE_TYPE = ResourceKey.create(
+            Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(MigConstants.MOD_ID, "bullet")
+    );
     private static final int MAX_FLIGHT_TICKS = 120; // 6 seconds
     private static final Map<ResourceKey<Level>, List<ActiveProjectile>> ACTIVE = new ConcurrentHashMap<>();
 
@@ -171,6 +176,13 @@ public final class MigProjectileTicker {
             );
             if (res.shattered() && blockState.getDestroySpeed(level, hitPos) >= 0f) {
                 level.destroyBlock(hitPos, false);
+            }
+            if (isIncendiaryAmmo(proj.ammo) && blockState.isFlammable(level, hitPos, blockHit.getDirection())) {
+                BlockPos firePos = hitPos.relative(blockHit.getDirection());
+                BlockState fireState = Blocks.FIRE.defaultBlockState();
+                if (level.getBlockState(firePos).isAir() && fireState.canSurvive(level, firePos)) {
+                    level.setBlockAndUpdate(firePos, fireState);
+                }
             }
 
             S2CBallisticEventPacket.EventType evType = switch (res.outcome()) {
@@ -454,7 +466,9 @@ public final class MigProjectileTicker {
 
         float damage;
         if (res.penetrated()) {
-            long joules = FixedMath.mulDiv(proj.ammo.projMassMg(), (long) eh.speedMmS() * eh.speedMmS(), 2_000_000_000_000L);
+            // Use post-armor residual velocity so defeated armor still absorbs kinetic energy.
+            int dmgVelMmS = res.residualVelocityMmS();
+            long joules = FixedMath.mulDiv(proj.ammo.projMassMg(), (long) dmgVelMmS * dmgVelMmS, 2_000_000_000_000L);
             float baseDmg = Math.max(2.0f, (float) Math.sqrt(Math.max(1L, joules)) * 0.35f);
             float zoneScale = eh.hit().multiplierBp() / (float) MigConstants.BP_ONE;
             float expScale = res.effectiveExpansionBp() / (float) MigConstants.BP_ONE;
@@ -468,15 +482,25 @@ public final class MigProjectileTicker {
         }
 
         Player shooter = level.getPlayerByUUID(proj.shooterId);
+        // TerminalBallistics already resolved vanilla armor + NIJ plate RHA; use mig:bullet (bypasses_armor)
+        // when present so armor points are not double-applied on top of ballistic attenuation.
+        ResourceKey<DamageType> dmgKey = level.registryAccess()
+                .registryOrThrow(Registries.DAMAGE_TYPE)
+                .containsKey(BULLET_DAMAGE_TYPE)
+                ? BULLET_DAMAGE_TYPE
+                : net.minecraft.world.damagesource.DamageTypes.ARROW;
         var source = shooter != null
-                ? level.damageSources().source(net.minecraft.world.damagesource.DamageTypes.ARROW, null, shooter)
-                : level.damageSources().source(net.minecraft.world.damagesource.DamageTypes.ARROW);
+                ? level.damageSources().source(dmgKey, null, shooter)
+                : level.damageSources().source(dmgKey);
         // Gunfire ignores the victim's hurt-immunity window (multi-pellet / full-auto), but we must not
         // wipe the window afterwards: vanilla keeps its normal post-hit invulnerability against other sources.
         int prevInvuln = target.invulnerableTime;
         target.invulnerableTime = 0;
-        if (!target.hurt(source, damage)) {
+        boolean hurt = target.hurt(source, damage);
+        if (!hurt) {
             target.invulnerableTime = prevInvuln;
+        } else if (isIncendiaryAmmo(proj.ammo) && !res.ricocheted()) {
+            target.setRemainingFireTicks(Math.max(target.getRemainingFireTicks(), 80));
         }
 
         S2CBallisticEventPacket.EventType evType = switch (res.outcome()) {
@@ -503,30 +527,32 @@ public final class MigProjectileTicker {
         if (armor.isEmpty()) {
             return 0;
         }
+        int vanillaRha = 0;
+        if (armor.getItem() instanceof ArmorItem armorItem) {
+            var mat = armorItem.getMaterial();
+            if (mat.equals(ArmorMaterials.NETHERITE)) vanillaRha = MigConstants.RHA_NETHERITE_UM;
+            else if (mat.equals(ArmorMaterials.DIAMOND)) vanillaRha = MigConstants.RHA_DIAMOND_UM;
+            else if (mat.equals(ArmorMaterials.IRON) || mat.equals(ArmorMaterials.CHAIN)) vanillaRha = MigConstants.RHA_CHAIN_IRON_UM;
+            else if (mat.equals(ArmorMaterials.GOLD)) vanillaRha = MigConstants.RHA_GOLD_UM;
+            else if (mat.equals(ArmorMaterials.LEATHER)) vanillaRha = MigConstants.RHA_LEATHER_UM;
+        }
+        int plateRha = 0;
         if (zone == SegmentedHitbox.BodyZone.TORSO) {
             ArmorPlateData plateData = armor.get(MigRegistriesNeo.ARMOR_PLATE.get());
             if (plateData != null && plateData.isIntact()) {
                 ArmorPlateSpec spec = MigCanonicalCatalog.findArmorPlate(plateData.plateId()).orElse(null);
                 if (spec != null) {
-                    return TerminalBallistics.nijPlateEffectiveRhaUm(spec, plateData.integrityBp());
+                    plateRha = TerminalBallistics.nijPlateEffectiveRhaUm(spec, plateData.integrityBp());
                 }
-            }
-            if (armor.getItem() instanceof MigArmorPlateItem plateItem) {
+            } else if (armor.getItem() instanceof MigArmorPlateItem plateItem) {
                 ArmorPlateSpec spec = MigCanonicalCatalog.findArmorPlate(plateItem.plateId()).orElse(null);
                 if (spec != null) {
-                    return spec.rhaUm();
+                    plateRha = spec.rhaUm();
                 }
             }
         }
-        if (armor.getItem() instanceof ArmorItem armorItem) {
-            var mat = armorItem.getMaterial();
-            if (mat.equals(ArmorMaterials.NETHERITE)) return MigConstants.RHA_NETHERITE_UM;
-            if (mat.equals(ArmorMaterials.DIAMOND)) return MigConstants.RHA_DIAMOND_UM;
-            if (mat.equals(ArmorMaterials.IRON) || mat.equals(ArmorMaterials.CHAIN)) return MigConstants.RHA_CHAIN_IRON_UM;
-            if (mat.equals(ArmorMaterials.GOLD)) return MigConstants.RHA_GOLD_UM;
-            if (mat.equals(ArmorMaterials.LEATHER)) return MigConstants.RHA_LEATHER_UM;
-        }
-        return 0;
+        // A low-tier or damaged insert must never downgrade the host chestplate's base RHA.
+        return Math.max(vanillaRha, plateRha);
     }
 
     private static void damagePlateOnTarget(LivingEntity target, int damageBp) {
@@ -581,6 +607,10 @@ public final class MigProjectileTicker {
         }
         int rha = (int) Math.min(200_000L, Math.round(hardness * 1_200.0));
         return new BlockBallisticsSpec(blockId, false, rha, 60, false, 1_000);
+    }
+
+    private static boolean isIncendiaryAmmo(AmmoSpec ammo) {
+        return ammo.id().getPath().contains("_api");
     }
 
     private static Vec3 toVec3(ExternalBallistics.ProjectileState s) {

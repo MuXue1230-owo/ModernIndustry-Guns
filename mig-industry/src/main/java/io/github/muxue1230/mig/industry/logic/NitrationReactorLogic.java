@@ -305,7 +305,11 @@ public final class NitrationReactorLogic implements StructureLogic, MaintenanceT
         int requestedWaterMb = (int) (((long) MAX_COOLING_WATER_MB_PER_TICK * coolingValveBp) / MigConstants.BP_ONE);
         int actualWaterMb = 0;
         if (requestedWaterMb > 0) {
-            TemperedFluid drawn = MultiblockPortAccess.consumeFluid(ctx, portAccess, WATER_ID, requestedWaterMb);
+            long availWaterMb = MultiblockPortAccess.availableFluidMb(ctx, portAccess, WATER_ID);
+            long drawMb = Math.min(requestedWaterMb, availWaterMb);
+            TemperedFluid drawn = drawMb > 0L
+                    ? MultiblockPortAccess.consumeFluid(ctx, portAccess, WATER_ID, drawMb)
+                    : null;
             if (drawn != null) {
                 actualWaterMb = (int) drawn.amount();
                 Optional<Fluid> steamFluid = portAccess.findFluid(STEAM_ID);

@@ -546,7 +546,7 @@ def gen_models_and_blockstates(assets_dir: Path) -> None:
                 },
                 "display": {
                     "thirdperson_righthand": {"rotation": [0, -90, 55], "translation": [0, 3.0, 1.0], "scale": [0.95, 0.95, 0.95]},
-                    "firstperson_righthand": {"rotation": [0, -90, 25], "translation": [1.5, 3.2, 1.0], "scale": [0.85, 0.85, 0.85]},
+                    "firstperson_righthand": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [1.0, 1.0, 1.0]},
                     "gui": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [1.0, 1.0, 1.0]},
                 },
             },
@@ -782,6 +782,11 @@ def gen_lang(assets_dir: Path) -> None:
         "gui.mig.mag_loader.ammo": "Ammo",
         "gui.mig.mag_loader.progress": "Loading: %s%%",
         "condition.mig.munitions_safety": "Requires Sealed Storage <= 35°C",
+        "tooltip.mig.installed_plate": "Armor Plate: %s (%s%%)",
+        "tooltip.mig.installed_plate_broken": "Armor Plate: %s (Shattered)",
+        "death.attack.mig.bullet": "%1$s was shot",
+        "death.attack.mig.bullet.player": "%1$s was shot by %2$s",
+        "death.attack.mig.bullet.item": "%1$s was shot by %2$s using %3$s",
     }
     zh: dict[str, str] = {
         "itemGroup.mig": "现代工业：枪械",
@@ -884,6 +889,11 @@ def gen_lang(assets_dir: Path) -> None:
         "gui.mig.mag_loader.ammo": "弹药",
         "gui.mig.mag_loader.progress": "装弹进度：%s%%",
         "condition.mig.munitions_safety": "需要密封仓储且温度 <= 35°C",
+        "tooltip.mig.installed_plate": "已装防弹插板：%s（%s%%）",
+        "tooltip.mig.installed_plate_broken": "已装防弹插板：%s（已碎裂）",
+        "death.attack.mig.bullet": "%1$s 中弹身亡",
+        "death.attack.mig.bullet.player": "%1$s 被 %2$s 击毙",
+        "death.attack.mig.bullet.item": "%1$s 被 %2$s 使用 %3$s 击毙",
     }
 
     temperament_labels: dict[str, tuple[str, str]] = {

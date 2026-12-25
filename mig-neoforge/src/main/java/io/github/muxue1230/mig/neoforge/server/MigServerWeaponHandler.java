@@ -63,6 +63,7 @@ public final class MigServerWeaponHandler {
     public static final int MAX_AIM_TOLERANCE_001_MRAD = 26_200;
     private static final Map<UUID, PlayerLeanState> PLAYER_LEAN = new ConcurrentHashMap<>();
     private static final Map<UUID, PlayerBurstContext> PLAYER_BURST = new ConcurrentHashMap<>();
+    private static final Map<UUID, Integer> PLAYER_LAST_SLOT = new ConcurrentHashMap<>();
 
     private MigServerWeaponHandler() {}
 
@@ -75,6 +76,7 @@ public final class MigServerWeaponHandler {
     public static void clearPlayerState(UUID playerId) {
         PLAYER_LEAN.remove(playerId);
         PLAYER_BURST.remove(playerId);
+        PLAYER_LAST_SLOT.remove(playerId);
     }
 
     /**
@@ -115,6 +117,14 @@ public final class MigServerWeaponHandler {
      * Deterministic roll overload for repeatable server GameTests.
      */
     public static void tickPlayerWithRoll(ServerPlayer player, int roll10k) {
+        int selectedSlot = player.getInventory().selected;
+        Integer prevSlot = PLAYER_LAST_SLOT.put(player.getUUID(), selectedSlot);
+        if (prevSlot != null && prevSlot != selectedSlot) {
+            PLAYER_BURST.remove(player.getUUID());
+            if (prevSlot >= 0 && prevSlot < player.getInventory().getContainerSize()) {
+                clearDanglingBurst(player.getInventory().getItem(prevSlot));
+            }
+        }
         ItemStack held = player.getMainHandItem();
         if (!(held.getItem() instanceof MigWeaponItem weaponItem)) {
             PLAYER_BURST.remove(player.getUUID());
@@ -139,6 +149,16 @@ public final class MigServerWeaponHandler {
         if (burstCtx != null && !spec.id().equals(burstCtx.weaponId())) {
             PLAYER_BURST.remove(player.getUUID());
             burstCtx = null;
+        }
+        // Cancel stale persisted burstRemaining (e.g. switched back to an interrupted burst weapon or picked one up).
+        if (state.burstRemaining() > 0 && burstCtx == null) {
+            state = new WeaponStateData(
+                    state.fsmState(), state.fireMode(), state.chamberedAmmoId(),
+                    state.barrelTemp01K(), state.barrelWearBp(), state.foulingBp(),
+                    state.boltLocked(), state.stateTimerTicks(), state.cookOffTicks(),
+                    io.github.muxue1230.mig.api.weapon.FaultType.NONE, 0, state.cycleDebtMticks()
+            );
+            held.set(MigRegistriesNeo.WEAPON_STATE.get(), state.forServerStorage());
         }
         int burstLeanBp = burstCtx != null ? burstCtx.leanBp() : serverLean.leanBp();
         long burstWallDistUm = computeSphereWallDistanceUm(player.serverLevel(), eye, yaw001, Integer.signum(burstLeanBp));
@@ -764,6 +784,20 @@ public final class MigServerWeaponHandler {
     private static MagazineStateData readMag(ItemStack stack, WeaponSpec spec) {
         MagazineStateData data = stack.get(MigRegistriesNeo.MAGAZINE_STATE.get());
         return data != null ? data : MagazineOps.createEmptyForWeapon(spec);
+    }
+
+    private static void clearDanglingBurst(ItemStack stack) {
+        if (!(stack.getItem() instanceof MigWeaponItem)) return;
+        WeaponStateData st = stack.get(MigRegistriesNeo.WEAPON_STATE.get());
+        if (st != null && st.burstRemaining() > 0) {
+            WeaponStateData cleared = new WeaponStateData(
+                    st.fsmState(), st.fireMode(), st.chamberedAmmoId(),
+                    st.barrelTemp01K(), st.barrelWearBp(), st.foulingBp(),
+                    st.boltLocked(), st.stateTimerTicks(), st.cookOffTicks(),
+                    io.github.muxue1230.mig.api.weapon.FaultType.NONE, 0, st.cycleDebtMticks()
+            );
+            stack.set(MigRegistriesNeo.WEAPON_STATE.get(), cleared.forServerStorage());
+        }
     }
 
     private static int to001Mrad(float deg) {

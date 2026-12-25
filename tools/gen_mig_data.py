@@ -1541,6 +1541,22 @@ def generate_tags_and_loot(data_dir: Path) -> None:
         data_dir / "minecraft" / "tags" / "block" / "needs_iron_tool.json",
         {"replace": False, "values": cat.all_block_ids()},
     )
+    write_json(
+        data_dir / "mig" / "damage_type" / "bullet.json",
+        {
+            "exhaustion": 0.1,
+            "message_id": "mig.bullet",
+            "scaling": "when_caused_by_living_non_player",
+        },
+    )
+    write_json(
+        data_dir / "minecraft" / "tags" / "damage_type" / "bypasses_armor.json",
+        {"replace": False, "values": ["mig:bullet"]},
+    )
+    write_json(
+        data_dir / "minecraft" / "tags" / "damage_type" / "is_projectile.json",
+        {"replace": False, "values": ["mig:bullet"]},
+    )
     for b in cat.BLOCKS:
         bid = b["id"]
         write_json(

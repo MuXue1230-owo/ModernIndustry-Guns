@@ -25,6 +25,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -323,22 +324,63 @@ public final class MigClientState {
     private static void playAcousticNow(S2CBallisticEventPacket pkt) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
-        double x = pkt.startXUm() * 1e-6;
-        double y = pkt.startYUm() * 1e-6;
-        double z = pkt.startZUm() * 1e-6;
+        double mx = pkt.startXUm() * 1e-6;
+        double my = pkt.startYUm() * 1e-6;
+        double mz = pkt.startZUm() * 1e-6;
         SoundEvent sound = switch (pkt.eventType()) {
             case SUPERSONIC_CRACK -> MigRegistriesNeo.SOUND_SUPERSONIC_CRACK.get();
-            case MUZZLE_REPORT -> selectMuzzleSound(mc, x, y, z, pkt);
+            case MUZZLE_REPORT -> selectMuzzleSound(mc, mx, my, mz, pkt);
             case RICOCHET -> MigRegistriesNeo.SOUND_FAULT_JAM.get();
             default -> null;
         };
-        if (sound != null) {
-            float vol = pkt.eventType() == S2CBallisticEventPacket.EventType.SUPERSONIC_CRACK ? 0.75f : 1.6f;
+        if (sound == null) return;
+
+        double playX = mx;
+        double playY = my;
+        double playZ = mz;
+        float vol;
+        float pitch = 0.95f + mc.level.random.nextFloat() * 0.1f;
+
+        if (pkt.eventType() == S2CBallisticEventPacket.EventType.SUPERSONIC_CRACK) {
+            // Mach cone snaps near the listener (end pos), not at the distant shooter's muzzle.
+            double lx = pkt.endXUm() * 1e-6;
+            double ly = pkt.endYUm() * 1e-6;
+            double lz = pkt.endZUm() * 1e-6;
+            double dx = lx - mx;
+            double dy = ly - my;
+            double dz = lz - mz;
+            double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            if (dist < 4.0) {
+                return;
+            }
+            playX = lx;
+            playY = ly;
+            playZ = lz;
+            vol = Math.max(0.28f, 0.85f - (float) (dist / 360.0));
+        } else if (pkt.eventType() == S2CBallisticEventPacket.EventType.MUZZLE_REPORT && mc.player != null) {
+            Vec3 eye = mc.player.getEyePosition();
+            double dx = mx - eye.x;
+            double dy = my - eye.y;
+            double dz = mz - eye.z;
+            double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
             if (sound == MigRegistriesNeo.SOUND_FIRE_SUPPRESSED.get()) {
                 vol = 0.65f;
+            } else if (dist <= 16.0) {
+                vol = 1.6f;
+            } else {
+                // Project distant gunshots onto a 4m directional sphere so OpenAL preserves stereo
+                // direction without cutting off delayed acoustic reports beyond 25.6 blocks.
+                double inv = 4.0 / dist;
+                playX = eye.x + dx * inv;
+                playY = eye.y + dy * inv;
+                playZ = eye.z + dz * inv;
+                vol = Math.max(0.14f, 1.0f - (float) (dist / 270.0));
+                pitch = Math.max(0.72f, pitch - (float) (dist / 1200.0));
             }
-            mc.level.playLocalSound(x, y, z, sound, SoundSource.PLAYERS, vol, 0.95f + mc.level.random.nextFloat() * 0.1f, false);
+        } else {
+            vol = 0.75f;
         }
+        mc.level.playLocalSound(playX, playY, playZ, sound, SoundSource.PLAYERS, vol, pitch, false);
     }
 
     private static SoundEvent selectMuzzleSound(Minecraft mc, double x, double y, double z, S2CBallisticEventPacket pkt) {

@@ -2,11 +2,16 @@ package io.github.muxue1230.mig.neoforge.client;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import io.github.muxue1230.mig.api.MigConstants;
+import io.github.muxue1230.mig.api.component.ArmorPlateData;
+import io.github.muxue1230.mig.api.spec.ArmorPlateSpec;
 import io.github.muxue1230.mig.api.spec.ServicePartSlot;
 import io.github.muxue1230.mig.api.weapon.FaultType;
+import io.github.muxue1230.mig.neoforge.item.MigArmorPlateItem;
 import io.github.muxue1230.mig.neoforge.menu.GunsmithBenchMenu;
 import io.github.muxue1230.mig.neoforge.menu.MagLoaderMenu;
 import io.github.muxue1230.mig.neoforge.registry.MigRegistriesNeo;
+import io.github.muxue1230.mig.weapon.catalog.MigCanonicalCatalog;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -16,12 +21,14 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
 /**
  * Isolated client-only event registration entry point (only loaded on {@code Dist.CLIENT}).
@@ -46,6 +53,7 @@ public final class MigClientEvents {
         NeoForge.EVENT_BUS.addListener(MigClientRenderer::onRenderGuiPost);
         NeoForge.EVENT_BUS.addListener(MigClientRenderer::onRenderLevelStage);
         NeoForge.EVENT_BUS.addListener(MigClientEvents::onClientLogout);
+        NeoForge.EVENT_BUS.addListener(MigClientEvents::onItemTooltip);
     }
 
     private static void onClientSetup(FMLClientSetupEvent event) {
@@ -60,6 +68,26 @@ public final class MigClientEvents {
 
     private static void onClientLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         MigClientState.resetAll();
+    }
+
+    private static void onItemTooltip(ItemTooltipEvent event) {
+        ItemStack stack = event.getItemStack();
+        if (stack.isEmpty() || stack.getItem() instanceof MigArmorPlateItem) {
+            return;
+        }
+        ArmorPlateData plate = stack.get(MigRegistriesNeo.ARMOR_PLATE.get());
+        if (plate == null) {
+            return;
+        }
+        ArmorPlateSpec spec = MigCanonicalCatalog.findArmorPlate(plate.plateId()).orElse(null);
+        String label = spec != null ? ("NIJ " + spec.level().name()) : plate.plateId().getPath();
+        if (plate.isIntact()) {
+            int pct = plate.integrityBp() / 100;
+            ChatFormatting color = pct >= 50 ? ChatFormatting.AQUA : ChatFormatting.YELLOW;
+            event.getToolTip().add(Component.translatable("tooltip.mig.installed_plate", label, pct).withStyle(color));
+        } else {
+            event.getToolTip().add(Component.translatable("tooltip.mig.installed_plate_broken", label).withStyle(ChatFormatting.RED));
+        }
     }
 
     private static void onRegisterClientReloadListeners(RegisterClientReloadListenersEvent event) {

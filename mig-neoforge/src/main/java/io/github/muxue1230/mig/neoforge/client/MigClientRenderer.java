@@ -10,6 +10,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.math.Axis;
 import io.github.muxue1230.mig.api.MigConstants;
 import io.github.muxue1230.mig.api.component.AttachmentsData;
 import io.github.muxue1230.mig.api.component.OpticStateData;
@@ -651,7 +652,15 @@ public final class MigClientRenderer {
         ) {
             poseStack.pushPose();
             if (evaluated != null && ctx == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND && evaluated.hierarchy().hasBone(boneName)) {
+                // Apply PoseEvaluator transforms in camera-aligned space (-Z forward, +X right, +Y up),
+                // then orient the flat 2D sprite leaf forward so recoil/ADS/lean operate on true axes.
+                poseStack.translate(0.5f, 0.5f, 0.5f);
                 evaluated.hierarchy().applyToPoseStack(poseStack, boneName, evaluated.localBoneTransforms());
+                poseStack.translate(0.094f, 0.20f, 0.0625f);
+                poseStack.scale(0.85f, 0.85f, 0.85f);
+                poseStack.mulPose(Axis.YP.rotationDegrees(-90.0f));
+                poseStack.mulPose(Axis.ZP.rotationDegrees(25.0f));
+                poseStack.translate(-0.5f, -0.5f, -0.5f);
             }
             itemRenderer.renderModelLists(model, stack, packedLight, packedOverlay, poseStack, vc);
             poseStack.popPose();
@@ -679,11 +688,17 @@ public final class MigClientRenderer {
             BakedModel partModel = itemRenderer.getModel(partStack, null, null, 0);
             poseStack.pushPose();
             poseStack.translate(0.5f, 0.5f, 0.5f);
-            if (evaluated != null && ctx == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND && evaluated.hierarchy().hasBone(boneName)) {
+            boolean firstPerson = evaluated != null && ctx == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND;
+            if (firstPerson && evaluated.hierarchy().hasBone(boneName)) {
                 evaluated.hierarchy().applyToPoseStack(poseStack, boneName, evaluated.localBoneTransforms());
+                poseStack.translate(0.094f, 0.20f, 0.0625f);
             }
             if (offsetX != 0f || offsetY != 0f || offsetZ != 0f) {
                 poseStack.translate(offsetX, offsetY, offsetZ);
+            }
+            if (firstPerson) {
+                poseStack.mulPose(Axis.YP.rotationDegrees(-90.0f));
+                poseStack.mulPose(Axis.ZP.rotationDegrees(25.0f));
             }
             poseStack.scale(scale, scale, scale);
             poseStack.translate(-0.5f, -0.5f, -0.5f);
